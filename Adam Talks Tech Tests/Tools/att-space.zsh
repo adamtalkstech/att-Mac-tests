@@ -191,15 +191,18 @@ if [[ $MODE != auto ]]; then
   }
   for rel in "Final Cut Test" "Logic Test" "Logic Test - Big Session" "Lightroom Test" "Puget Test/Assets" "Image Gen Test" "WebKit Test" "Xcode Test/XcodeBenchmark-master" "Blender Test" "HandBrake Test" "Apps & Installers" "AI Tests/LM Studio Models" "AI Tests/Whisper Test"; do
     p="$ROOT/$rel"; [[ -e $p ]] || continue; (( $(kb "$p") < 1048576 )) && continue
+    # Nov 29: Run This Next passes the folders its walk-away run needs (ATT_KEEP), so they aren't offered
+    [[ "|${ATT_KEEP}|" == *"|$rel|"* ]] && { print "  keeping $rel (the tests about to run need it)"; continue; }
     if drv=$(oncopy "$rel"); then ask "test folder: $rel (full copy on $drv, comes back by itself)" "$p"
     else ask "test folder: $rel (NO full copy on a plugged-in drive!)" "$p"; fi
   done
   for m in $HOME/.lmstudio/models/*/*(N/); do
     [[ ${SAFE[(I)$m]} -gt 0 ]] && continue; (( $(kb "$m") < 1048576 )) && continue
+    [[ "|${ATT_KEEP}|" == *"|AI Tests/LM Studio Models|"* ]] && { print "  keeping model ${m:t} (the AI tests about to run need it)"; continue; }
     ask "model ${m:t}" "$m"
   done
   [[ -d $HOME/.cache/huggingface ]] && ask "Hugging Face cache (image gen models, redownload)" $HOME/.cache/huggingface
-  [[ -d "$HOME/Downloads/Adam Talks Tech Games" ]] && ask "games folder (Cyberpunk, War Thunder; on the drives)" "$HOME/Downloads/Adam Talks Tech Games"
+  [[ -d "$HOME/Downloads/Adam Talks Tech Games" && "|${ATT_KEEP}|" != *"|Games|"* ]] && ask "games folder (Cyberpunk, War Thunder; on the drives)" "$HOME/Downloads/Adam Talks Tech Games"
   for g in "$HOME/Library/Application Support/Steam/steamapps/common"/*(N/); do ask "Steam game ${g:t}" "$g"; done
   for f in $HOME/Downloads/*.(dmg|pkg|zip|iso|xip)(N.) /Applications/Install\ macOS*.app(N/); do
     (( $(kb "$f") > 488281 )) && ask "installer ${f:t}" "$f"

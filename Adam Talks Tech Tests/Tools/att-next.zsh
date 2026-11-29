@@ -279,6 +279,37 @@ if [[ $1 == go ]]; then
     [[ -n $nxt ]] && print "Next is hands-on: $nxt  (full steps in the RUN THIS NEXT window)"
     osascript -e 'tell application "TextEdit" to close (every document whose name contains "RUN THIS NEXT") saving no' >/dev/null 2>&1; open -a TextEdit "$OUT" 2>/dev/null; exit 0
   fi
+  # Nov 29 (Adam: "include the clear space code in Run This Next"): free space BEFORE the queue starts,
+  # with you there to say yes to the big folders (the queue's own cleanup only does the no-question stuff).
+  # The Internal SSD test (20) is only clean at 75% full or less, so it aims for 25% of the drive free
+  # (at least 85 GB) when ssdint is on the list; otherwise 45 GB. NOSPACE=1 in front skips this.
+  if [[ -z $NOSPACE ]]; then
+    sp_free() { df -k / | awk 'NR==2{print int($4/1048576)}'; }
+    sp_total=$(df -k / | awk 'NR==2{print int($2/1048576)}')
+    sp_need=45
+    if [[ " $GO " == *" ssdint "* ]]; then sp_need=$(( sp_total / 4 + 2 )); (( sp_need < 85 )) && sp_need=85; fi
+    if (( $(sp_free) < sp_need )); then
+      # folders the tests about to run need: never offered for deleting (same list the queue keeps)
+      typeset -A SPN; SPN=(xcode "Xcode Test" blender "Blender Test" redautumn "Blender Test" sustained "Blender Test"
+        handbrake "HandBrake Test" appmem "Final Cut Test|Logic Test" realdaycreator "Final Cut Test|Logic Test")
+      sp_keep=(); for t in ${=GO}; do sp_keep+=(${(s:|:)SPN[$t]}); done
+      [[ " $GO " == *" "(qwen9b|qwen27b|gemma|ladder|realdaycreator)" "* ]] && sp_keep+=("AI Tests/LM Studio Models")
+      print "\n$(sp_free) GB free, this run wants ${sp_need} GB$([[ " $GO " == *" ssdint "* ]] && print " (the Internal SSD test is only clean at 75% full or less)")."
+      print "Clearing space first. Say y to big test folders that show a full copy on the drive (they come back by themselves when a test needs them).\n"
+      if [[ -t 0 ]]; then
+        ATT_KEEP=${(j:|:)${(u)sp_keep}} ATT_SPACE_TARGET=$sp_need zsh "$TOOLS/att-space.zsh"
+      else
+        ATT_KEEP=${(j:|:)${(u)sp_keep}} ATT_SPACE_TARGET=$sp_need zsh "$TOOLS/att-space.zsh" auto
+      fi
+      if (( $(sp_free) < sp_need )) && [[ " $GO " == *" ssdint "* ]]; then
+        GO=${${GO//ssdint/}//  / }; GO=${GO## }; GO=${GO%% }
+        print "\n!! Still only $(sp_free) GB free (needs ${sp_need}), so the Internal SSD test is left out of this run (it would come back NOT CLEAN)."
+        print "   After freeing more:  QUEUE=\"ssdint\" zsh ~/Downloads/\"Adam Talks Tech Tests\"/Tools/att-queue.zsh"
+        [[ -z ${GO// /} ]] && { print "Nothing else to run right now."; exit 0; }
+      fi
+      print ""
+    fi
+  fi
   print "Starting this Mac's walk-away tests: $GO"
   QUEUE="$GO" exec zsh "$TOOLS/att-queue.zsh"
 fi

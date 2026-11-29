@@ -119,7 +119,9 @@ att_fetch_dir() {   # $1 = folder inside "Adam Talks Tech Tests"
 # render files, caches, duplicate model copies, models this Mac can't run). Logged to Results/space-log.txt.
 # Nov 23: the Internal SSD test needs ~80 GB to be clean (50 GB sustained write + 25 GB copy); the M5 Max
 # Studio ran it at 54 GB free (89% full) and only wrote 29 GB. Aim higher when ssdint is on the list.
-NEEDGB=45; [[ " $RUN " == *" ssdint "* ]] && NEEDGB=85
+# Nov 29: 85 GB still left the 494 GB Studio 78% full (flagged). Aim for 25% of the drive free, at least 85 GB.
+NEEDGB=45
+if [[ " $RUN " == *" ssdint "* ]]; then NEEDGB=$(( $(df -k / | awk 'NR==2{print int($2/1048576)}') / 4 + 2 )); (( NEEDGB < 85 )) && NEEDGB=85; fi
 if (( $(df -k / | awk 'NR==2{print int($4/1048576)}') < NEEDGB )); then
   export ATT_SPACE_TARGET=$NEEDGB
   print "Under $NEEDGB GB free: clearing test leftovers first (Tools/att-space.zsh auto)..."
