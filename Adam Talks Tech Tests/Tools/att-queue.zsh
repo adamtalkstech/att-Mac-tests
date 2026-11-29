@@ -120,21 +120,66 @@ att_fetch_dir() {   # $1 = folder inside "Adam Talks Tech Tests"
 # Nov 23: the Internal SSD test needs ~80 GB to be clean (50 GB sustained write + 25 GB copy); the M5 Max
 # Studio ran it at 54 GB free (89% full) and only wrote 29 GB. Aim higher when ssdint is on the list.
 # Nov 29: 85 GB still left the 494 GB Studio 78% full (flagged). Aim for 25% of the drive free, at least 85 GB.
+# Nov 29 v3 (Adam: "how do we make sure these actually delete files when needed, load files when needed?").
+# Three Macs this morning: the 18-core mini and 16GB mini ran the SSD test 88% / 80% full (clearing freed
+# nothing: no test drive plugged in, so no big folder could be offloaded), and the 24/256's Real Day
+# stopped in 0 min because the Final Cut Test library wasn't on the Mac and couldn't be copied back.
+# Now: (1) every test lists the files it needs (REQ); (2) if a test needs files/space that only a drive can
+# give and none is plugged in, it waits for one (you're at the Mac typing the password anyway);
+# (3) clear, (4) copy back, (5) a test whose files or space still aren't there is SKIPPED with the reason,
+# never started (no 0-minute errors, no NOT CLEAN SSD numbers); (6) all of it goes in the queue log + upload.
+typeset -A REQ; REQ=(xcode "Xcode Test/XcodeBenchmark-master" blender "Blender Test" redautumn "Blender Test" sustained "Blender Test"
+  handbrake "HandBrake Test" appmem "Final Cut Test/Test Library rev.fcpbundle|Logic Test/NewLogicBenchmarkTest 2.logicx"
+  realdaycreator "Final Cut Test/Test Library rev.fcpbundle|Logic Test/NewLogicBenchmarkTest 2.logicx")
+freegb() { df -k / | awk 'NR==2{print int($4/1048576)}'; }
+drives() { print -l /Volumes/*/"Adam Talks Tech Tests"(N/); }
+missing() { local t=$1 r out=(); for r in ${(s:|:)REQ[$t]}; do [[ -e "$ROOT/$r" ]] || out+=("$r"); done; print -r -- "${(j:, :)out}"; }
 NEEDGB=45
 if [[ " $RUN " == *" ssdint "* ]]; then NEEDGB=$(( $(df -k / | awk 'NR==2{print int($2/1048576)}') / 4 + 2 )); (( NEEDGB < 85 )) && NEEDGB=85; fi
-if (( $(df -k / | awk 'NR==2{print int($4/1048576)}') < NEEDGB )); then
+PREP="$ROOT/Results/$MAC/Queue/prep_${STAMP}.txt"
+{
+print "\n---- Space + test files (need ${NEEDGB} GB free; $(freegb) GB free now) ----"
+want_drive=0; why=()
+(( $(freegb) < NEEDGB )) && { want_drive=1; why+=("space"); }
+for t in $RUN; do m=$(missing $t); [[ -n $m ]] && { want_drive=1; why+=("$t needs $m"); }; done
+if (( want_drive )) && [[ -z $(drives) ]]; then
+  print "!! No test drive plugged in, and this run needs one: ${(j:; :)why}"
+  if [[ -t 0 ]]; then
+    afplay /System/Library/Sounds/Sosumi.aiff 2>/dev/null; say "Plug in a test drive." 2>/dev/null &
+    print "   Plug in a test drive (LaCie, P9, Envoy, Extreme Pro...). Waiting up to 10 min. Press Return to go on without one."
+    for i in {1..120}; do [[ -n $(drives) ]] && { print "   Found ${${$(drives | head -1)#/Volumes/}%%/*}."; sleep 3; break; }; read -t 5 -s && break; done
+  fi
+fi
+if (( $(freegb) < NEEDGB )); then
   export ATT_SPACE_TARGET=$NEEDGB
-  print "Under $NEEDGB GB free: clearing test leftovers first (Tools/att-space.zsh auto)..."
+  print "Under $NEEDGB GB free: clearing test leftovers (Tools/att-space.zsh auto)..."
   KEEP=(); for t in $RUN; do KEEP+=(${(s:|:)NEEDS[$t]}); done
   [[ " $RUN " == *" "(qwen9b|qwen27b|gemma|ladder|realdaycreator)" "* ]] && KEEP+=("AI Tests/LM Studio Models")
   [[ " $RUN " == *" puget"* ]] && KEEP+=("Puget Test/Assets")
   [[ " $RUN " == *(cyberpunk|game|warthunder|gaming)* ]] && KEEP+=(Games)
   mkdir -p "$ROOT/Results"; ATT_KEEP=${(j:|:)${(u)KEEP}} zsh "$ROOT/Tools/att-space.zsh" auto > "$ROOT/Results/space-last.txt" 2>&1
-  grep -E "^  (offloaded|[A-Za-z].*: )|^SPACE|keeping|no test drive" "$ROOT/Results/space-last.txt" | grep -v "^    " | tail -10
-  print "  (full list: Results/space-last.txt)"
+  grep -E "^  (offloaded|[A-Za-z].*: )|^SPACE|keeping|no test drive|^Free space|!!" "$ROOT/Results/space-last.txt" | grep -v "^    " | tail -14
 fi
 typeset -A FETCHED
 for t in $RUN; do for r in ${(s:|:)NEEDS[$t]}; do [[ -n $r && -z ${FETCHED[$r]} ]] && { FETCHED[$r]=1; att_fetch_dir "$r"; }; done; done
+# the gate: nothing starts that can't finish clean
+GO=(); for t in $RUN; do
+  m=$(missing $t)
+  if [[ -n $m ]]; then NOTES+=("$t: SKIPPED, not on this Mac: $m ($([[ -n $(drives) ]] && print "the drive doesn't have it either" || print "plug in a test drive and rerun"))"); continue; fi
+  if [[ $t == ssdint ]] && (( $(freegb) < NEEDGB )); then
+    NOTES+=("ssdint: SKIPPED, only $(freegb) GB free, a clean run needs ${NEEDGB} (25% of the drive). Run Tools/att-space.zsh (it asks about the rest), then QUEUE=\"ssdint\""); continue; fi
+  GO+=($t)
+done
+RUN=($GO)
+print "$(freegb) GB free. Running: ${(j:, :)RUN:-nothing}"
+(( ${#NOTES} )) && print -l ${NOTES/#/  }
+} 2>&1 | tee "$PREP"
+cat "$PREP" >> "$LOG"
+# the block above ran in a pipe (subshell): read its decisions back
+RUN=(${=$(sed -n 's/^.* GB free. Running: //p' "$PREP" | tail -1 | tr -d ',')}); [[ $RUN == nothing ]] && RUN=()
+NOTES=(${(f)"$(grep -E '^  [a-z0-9]+: SKIPPED' "$PREP" | sed 's/^  //')"} $NOTES)
+NOTES=(${(u)NOTES})
+(( ${#RUN} )) || { print "\nNothing left to run on this Mac."; exit 1; }
 # Copying models restarts LM Studio; close it again so it can't sit there during
 # the Blender/HandBrake tests (the AI tests open it themselves when they need it).
 if pgrep -xq "LM Studio"; then
@@ -147,6 +192,8 @@ afplay /System/Library/Sounds/Glass.aiff 2>/dev/null
 print "\n>>> All set. You can unplug the drive and walk away. Don't use this Mac until it's done. <<<\n"
 
 typeset -A RC TOOK
+# Nov 29: "ended with error 1" alone told us nothing; pull the test's own reason (its last real line) from the log
+why_fail() { awk -v h="QUEUE: $1 (" 'index($0,h){p=1;next} p && /^======== \[/{p=0} p && NF && !/Upload|^Uploading|^\(Make the window|^#+$/{l=$0} p && /^ *!!/{b=$0} END{if(b!="")l=b; gsub(/^ +/,"",l); print substr(l,1,140)}' "$LOG"; }
 for t in $RUN; do
   print "\n\n======== [$(date +%H:%M)] QUEUE: $t (Run Order step ${QSTEP[$t]:-?}) ($(( ${RUN[(i)$t]} )) of ${#RUN}) ========" | tee -a "$LOG"
   t0=$EPOCHSECONDS
@@ -160,13 +207,13 @@ done
   print "Order: ${(j:, :)RUN}"
   (( ${#NOTES} )) && print -l "Skipped:" ${NOTES/#/  }
   print ""
-  for t in $RUN; do print "  ${QSTEP[$t]:-?} $t: $( (( RC[$t] == 0 )) && print done || print "ended with error ${RC[$t]}") (${TOOK[$t]} min)"; done
+  for t in $RUN; do print "  ${QSTEP[$t]:-?} $t: $( (( RC[$t] == 0 )) && print done || print "ended with error ${RC[$t]}: $(why_fail $t)") (${TOOK[$t]} min)"; done
   print "\n==================== EVERY CARD ===================="
   awk 'index($0,"PHOTO THIS FOR CLAUDE"){p=1} p{print} p && $0 ~ /^#+$/ {p=0; print ""}' "$LOG"
 } > "$SUMMARY"
 
 att_card_start "Test queue (${#RUN} tests)"
-for t in $RUN; do print "  ${QSTEP[$t]:-?} $t: $( (( RC[$t] == 0 )) && print done || print "ERROR ${RC[$t]}") (${TOOK[$t]} min)"; done
+for t in $RUN; do print "  ${QSTEP[$t]:-?} $t: $( (( RC[$t] == 0 )) && print done || print "ERROR ${RC[$t]}: $(why_fail $t)") (${TOOK[$t]} min)"; done
 (( ${#NOTES} )) && print -l "Skipped:" ${NOTES/#/  }
 print "Every card from the run: Results/$MAC/Queue/${SUMMARY:t}"
 print "Plug in a test drive and the results copy over by themselves."

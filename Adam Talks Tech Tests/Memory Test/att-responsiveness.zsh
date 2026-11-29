@@ -227,9 +227,21 @@ if ! osascript -e 'tell application "System Events" to tell process "Finder" to 
 fi
 # Nov 22: first launches + "Terminal wants to control" boxes for the 7 apps now (queue already did this)
 [[ -n $ATT_NOSYNC ]] || { source "$ROOT/Tools/att-prime.zsh"; att_prime responsiveness; }
-osascript -e 'tell application "Safari"' -e 'make new document with properties {URL:"about:blank"}' -e 'end tell' >/dev/null 2>&1
-sleep 4
-t=$(osascript -e 'tell application "Safari" to do JavaScript "(1+1).toString()" in current tab of front window' 2>&1)
+# Nov 29: the Studio stopped here with "Can't get current tab of window 1 (-1728)": Safari had no window
+# yet (it was still launching after the queue closed it). That's not the setting, so retry before blaming it.
+for try in 1 2 3 4; do
+  osascript -e 'tell application "Safari"' -e 'activate' -e 'make new document with properties {URL:"about:blank"}' -e 'end tell' >/dev/null 2>&1
+  for i in {1..15}; do (( $(osascript -e 'tell application "Safari" to count windows' 2>/dev/null || print 0) > 0 )) && break; sleep 1; done
+  sleep 2
+  t=$(osascript -e 'tell application "Safari" to do JavaScript "(1+1).toString()" in current tab of front window' 2>&1)
+  [[ $t == 2 || $t == 2.0 ]] && break
+  [[ $t == *-1728* || $t == *-600* || $t == *-609* ]] || break   # a real "not allowed" answer: stop retrying
+  print "   Safari isn't ready yet (try $try of 4), waiting..."; sleep 5
+done
+if [[ $t == *-1728* || $t == *-600* || $t == *-609* ]]; then
+  print "!! Safari never opened a window it could be timed in. Quit Safari, open it once by hand, close it, and rerun."
+  print "   (Safari said: $t)"; exit 1
+fi
 if [[ $t != 2 && $t != 2.0 ]]; then
   print "!! Safari won't take the timing check."
   print "   Safari > Settings > Advanced: Show features for web developers ON,"

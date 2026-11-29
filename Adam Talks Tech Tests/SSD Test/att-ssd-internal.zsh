@@ -53,6 +53,9 @@ cleanup; att_resume_bg
 F="$OUT/ssd-internal_$(date +%Y-%m-%d_%H-%M).txt"
 { att_card_start "Internal SSD, no clicking (Step 20)"
   print "Drive: ${DISK:-?} total, ${FREE0} GB free at the start (${PFULL}% full; cache off for every test)"
+  # Nov 29: over 75% full = NOT CLEAN on the card, so the upload holds it and Run This Next reruns it
+  # (the 18-core and 16GB minis' 88% / 80% runs were written to the sheet as if clean)
+  (( PFULL > 75 )) && print "NOT CLEAN: drive ${PFULL}% full (clean = 75% or less). Free space and rerun; the sheet keeps the old value."
   (( PFULL > 75 )) && print "Note: the drive is ${PFULL}% full. A nearly full SSD has less fast cache, so the sustained write can slow down early. Compare against Macs at a similar fullness, or free space (Tools/att-space.zsh) and rerun."
   print "Sequential (5GB, 1MB x8, best of 3):  write ${SW:-?} MB/s | read ${SR:-?} MB/s"
   print "Random 4K QD1:   read ${R1:-?} MB/s | write ${W1:-?} MB/s   (how snappy it feels)"
