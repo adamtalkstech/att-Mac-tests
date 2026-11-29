@@ -162,7 +162,7 @@ if [[ $MODE == auto ]] && (( $(gb) < ${ATT_SPACE_TARGET:-45} )); then
   ADRV=( /Volumes/*/"Adam Talks Tech Tests"(N/) )
   if (( ${#ADRV} )); then
     print "\nStill under ${ATT_SPACE_TARGET:-45} GB: offloading test folders the drive has a full copy of"
-    for rel in "AI Tests/LM Studio Models" "Puget Test/Assets" "Lightroom Test" "Image Gen Test" "Logic Test - Big Session" "Final Cut Test" "HandBrake Test" "WebKit Test" "Apps & Installers"; do
+    for rel in "AI Tests/LM Studio Models" "Puget Test/Assets" "Lightroom Test" "Image Gen Test" "Logic Test - Big Session" "Final Cut Test" "Logic Test" "HandBrake Test" "WebKit Test" "Blender Test" "Xcode Test/XcodeBenchmark-master" "AI Tests/Whisper Test" "Apps & Installers"; do
       (( $(gb) >= ${ATT_SPACE_TARGET:-45} )) && break
       p="$ROOT/$rel"; [[ -e $p ]] || continue; (( $(kb "$p") < 1048576 )) && continue
       [[ "|${ATT_KEEP}|" == *"|$rel|"* ]] && { print "  keeping $rel (a test in this run needs it)"; continue; }
@@ -181,7 +181,7 @@ if [[ $MODE == auto ]] && (( $(gb) < ${ATT_SPACE_TARGET:-45} )); then
   fi
 fi
 
-# ---- 2. BIG ITEMS: asked one by one (never in auto mode) ----
+# ---- 2. BIG ITEMS (never in auto mode): test folders with a drive copy are cleared, everything else asked ----
 if [[ $MODE != auto ]]; then
   print "\nBIG ITEMS:"
   DRIVES=( /Volumes/*/"Adam Talks Tech Tests"(N/) )
@@ -193,7 +193,12 @@ if [[ $MODE != auto ]]; then
     p="$ROOT/$rel"; [[ -e $p ]] || continue; (( $(kb "$p") < 1048576 )) && continue
     # Nov 29: Run This Next passes the folders its walk-away run needs (ATT_KEEP), so they aren't offered
     [[ "|${ATT_KEEP}|" == *"|$rel|"* ]] && { print "  keeping $rel (the tests about to run need it)"; continue; }
-    if drv=$(oncopy "$rel"); then ask "test folder: $rel (full copy on $drv, comes back by itself)" "$p"
+    # Nov 29 (Adam: "just do more of it automatically if they are these test files, that's why we have
+    # so many SSDs"): a test folder with a verified full copy on a plugged-in drive is cleared with no y/n.
+    # Only folders with NO copy still get asked. Report mode still only lists.
+    if drv=$(oncopy "$rel"); then
+      if [[ $MODE == report ]]; then ask "test folder: $rel (full copy on $drv)" "$p"
+      else print "  clearing $rel ($(fmt $(kb "$p")) GB, full copy on $drv, comes back by itself)"; zap "offloaded $rel" "$p"; fi
     else ask "test folder: $rel (NO full copy on a plugged-in drive!)" "$p"; fi
   done
   for m in $HOME/.lmstudio/models/*/*(N/); do
@@ -202,7 +207,12 @@ if [[ $MODE != auto ]]; then
     ask "model ${m:t}" "$m"
   done
   [[ -d $HOME/.cache/huggingface ]] && ask "Hugging Face cache (image gen models, redownload)" $HOME/.cache/huggingface
-  [[ -d "$HOME/Downloads/Adam Talks Tech Games" && "|${ATT_KEEP}|" != *"|Games|"* ]] && ask "games folder (Cyberpunk, War Thunder; on the drives)" "$HOME/Downloads/Adam Talks Tech Games"
+  G="$HOME/Downloads/Adam Talks Tech Games"
+  if [[ -d $G && "|${ATT_KEEP}|" != *"|Games|"* ]]; then
+    gdrv=""; for d in /Volumes/*/"Adam Talks Tech Games"(N/); do (( $(kb "$d") >= $(kb "$G") * 98 / 100 )) && { gdrv=${${d#/Volumes/}%%/*}; break; }; done
+    if [[ -n $gdrv && $MODE != report ]] && (( $(kb "$G") >= 51200 )); then print "  clearing games folder ($(fmt $(kb "$G")) GB, full copy on $gdrv)"; zap "offloaded games folder" "$G"
+    else ask "games folder (Cyberpunk, War Thunder$([[ -z $gdrv ]] && print "; NO full copy on a plugged-in drive!"))" "$G"; fi
+  fi
   for g in "$HOME/Library/Application Support/Steam/steamapps/common"/*(N/); do ask "Steam game ${g:t}" "$g"; done
   for f in $HOME/Downloads/*.(dmg|pkg|zip|iso|xip)(N.) /Applications/Install\ macOS*.app(N/); do
     (( $(kb "$f") > 488281 )) && ask "installer ${f:t}" "$f"

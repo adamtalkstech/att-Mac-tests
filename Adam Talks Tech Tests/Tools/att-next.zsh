@@ -295,7 +295,7 @@ if [[ $1 == go ]]; then
       sp_keep=(); for t in ${=GO}; do sp_keep+=(${(s:|:)SPN[$t]}); done
       [[ " $GO " == *" "(qwen9b|qwen27b|gemma|ladder|realdaycreator)" "* ]] && sp_keep+=("AI Tests/LM Studio Models")
       print "\n$(sp_free) GB free, this run wants ${sp_need} GB$([[ " $GO " == *" ssdint "* ]] && print " (the Internal SSD test is only clean at 75% full or less)")."
-      print "Clearing space first. Say y to big test folders that show a full copy on the drive (they come back by themselves when a test needs them).\n"
+      print "Clearing space first. Test folders the plugged-in drive has a full copy of get cleared by themselves (they come back when a test needs them). You only get asked about the rest.\n"
       if [[ -t 0 ]]; then
         ATT_KEEP=${(j:|:)${(u)sp_keep}} ATT_SPACE_TARGET=$sp_need zsh "$TOOLS/att-space.zsh"
       else
