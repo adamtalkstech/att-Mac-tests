@@ -14,27 +14,34 @@ ROOT=${0:A:h:h}
 LIB="$ROOT/Final Cut Test/Test Library rev.fcpbundle"
 FCPAPP=$(print -l /Applications/Final\ Cut\ Pro\ Creator\ Studio.app(N) /Applications/Final\ Cut*.app(N) | head -1)
 LRAPP=$(print -l /Applications/Adobe\ Lightroom\ Classic/*.app(N) /Applications/*Lightroom\ Classic*.app(N) | head -1)
-print "================ ATT permissions: Final Cut + Lightroom ================"
+# Nov 30: Numbers (hung 47 min in App RAM on the 32GB) and Logic open test files from Downloads too
+NUMAPP=$(print -l /Applications/Numbers\ Creator\ Studio.app(N) /Applications/Numbers*.app(N) | head -1)
+LOGAPP=$(print -l /Applications/Logic\ Pro\ Creator\ Studio.app(N) /Applications/Logic\ Pro*.app(N) | head -1)
+print "================ ATT permissions: Final Cut + Lightroom + Numbers + Logic ================"
 print "Final Cut:  ${FCPAPP:-not installed}"
 print "Lightroom:  ${LRAPP:-not installed}"
+print "Numbers:    ${NUMAPP:-not installed}"
+print "Logic:      ${LOGAPP:-not installed}"
 n=$(print -l /Applications/Final\ Cut*.app(N) | wc -l | tr -d ' ')
 (( n > 1 )) && print "!! $n copies of Final Cut in Applications. Keep only Final Cut Pro Creator Studio (the scripts can open the wrong one)."
 print "========================================================================"
 
 # Quit both: macOS only applies a new permission when the app starts
-for a in "${FCPAPP:t:r}" "${LRAPP:t:r}"; do
+for a in "${FCPAPP:t:r}" "${LRAPP:t:r}" "${NUMAPP:t:r}" "${LOGAPP:t:r}"; do
   [[ -n $a ]] && pgrep -xq "$a" && { print "Quitting $a..."; osascript -e "tell application \"$a\" to quit" >/dev/null 2>&1; sleep 5; pkill -x "$a" 2>/dev/null; }
 done
 
 print "\n1. Opening System Settings > Privacy & Security > Full Disk Access."
-print "2. Finder shows Final Cut and Lightroom: DRAG each one into that list (or click +, pick it),"
-print "   and make sure both switches are ON. (Type your password if it asks.)"
+print "2. Finder shows Final Cut, Lightroom, Numbers and Logic: DRAG each one into that list (or click +, pick it),"
+print "   and make sure every switch is ON. (Type your password if it asks.)"
 open "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles"
 sleep 2
 [[ -n $FCPAPP ]] && open -R "$FCPAPP"
 [[ -n $LRAPP ]] && { sleep 1; open -R "$LRAPP"; }
+[[ -n $NUMAPP ]] && { sleep 1; open -R "$NUMAPP"; }
+[[ -n $LOGAPP ]] && { sleep 1; open -R "$LOGAPP"; }
 print ""
-read -r "?Press Return when both are ON in Full Disk Access... "
+read -r "?Press Return when they are all ON in Full Disk Access... "
 
 # Check: does Final Cut open the library the way the scripts do?
 if [[ -n $FCPAPP && -e $LIB ]]; then
