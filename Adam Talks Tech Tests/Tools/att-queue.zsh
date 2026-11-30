@@ -109,7 +109,12 @@ att_fetch_dir() {   # $1 = folder inside "Adam Talks Tech Tests"
   for d in /Volumes/*/"Adam Talks Tech Tests"(N/); do [[ -d "$d/$rel" ]] && { src="$d/$rel"; break; }; done
   [[ -n $src ]] || return 0
   have=$(du -sk "$ROOT/$rel" 2>/dev/null | cut -f1); need=$(du -sk "$src" 2>/dev/null | cut -f1)
-  (( need - ${have:-0} < 512000 )) && return 0          # under 0.5 GB missing: nothing to do
+  # under 0.5 GB missing: nothing to do, UNLESS a file a test needs is missing (Nov 30: the iMac's Logic Test folder
+  # was there but without NewLogicBenchmarkTest 2.logicx, only ~0.2 GB short, so it was never copied and Real Day
+  # creator was skipped with "the drive doesn't have it either")
+  local req_missing=0 rr
+  for rr in ${(s:|:)${(j:|:)${(v)REQ}}}; do [[ $rr == $rel/* && ! -e "$ROOT/$rr" && -e "${src%/$rel}/$rr" ]] && req_missing=1; done
+  (( req_missing == 0 && need - ${have:-0} < 512000 )) && return 0
   free=$(df -k "$HOME" | awk 'NR==2{print $4}')
   (( free < need - ${have:-0} + 8388608 )) && { print "!! $rel: $(( (need - ${have:-0}) / 1048576 )) GB to copy back but only $(( free / 1048576 )) GB free. Run Tools/att-space.zsh."; return 0; }
   print "Copying $rel back from ${${src#/Volumes/}%%/*} ($(( (need - ${have:-0}) / 1048576 )) GB missing on this Mac)..."
