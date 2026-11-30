@@ -238,7 +238,7 @@ ATT_BG_ROOT=(mds mds_stores kernelmanager_helper XprotectService)   # root: paus
 # browser, Spotlight). The failures started Nov 22-23, right when the Spotlight indexer (mds) and the
 # XProtect/extension checkers were added to the pause list. So: tests that drive the pro apps never pause
 # anything, and wake up anything a parent test (the queue) paused.
-ATT_APP_TESTS='att-loaded.zsh|att-responsiveness.zsh|att-tabtest.zsh|att-appmem.zsh|att-realday.zsh|att-stacker.zsh|att-fcp-neural.zsh|att-export-timer.zsh|att-permissions.zsh|att-assist-check.zsh'
+ATT_APP_TESTS='att-responsiveness.zsh|att-tabtest.zsh|att-appmem.zsh|att-realday.zsh|att-stacker.zsh|att-fcp-neural.zsh|att-export-timer.zsh|att-permissions.zsh|att-assist-check.zsh'
 att_unpause_all() {
   local p
   for p in $ATT_BG_PROCS; do pkill -CONT -x -U $UID "$p" 2>/dev/null; done
