@@ -180,6 +180,7 @@ PEAKSWAP=$(awk -F, '$2=="loaded"{if($3>m)m=$3} END{printf "%.1f", m+0}' "$SAMPLE
 WORST=$(awk -F, '$2=="loaded"{if($4>m)m=$4} END{print m+0}' "$SAMPLES")
 YSEC=$(awk -F, '$2=="loaded" && $4>=2 {n++} END{print (n+0)*5}' "$SAMPLES")
 MEMPK=$(awk -F, '$2=="loaded"{if($5>m)m=$5} END{printf "%.1f", m+0}' "$SAMPLES")
+COMPPK=$(awk -F, '$2=="loaded"{if($6>m)m=$6} END{printf "%.1f", m+0}' "$SAMPLES")   # Nov 30: compression is the explainer's first point
 SSDL=$(awk -v a="$W2" -v b="$W3" 'BEGIN{printf "%.1f", (b-a)/1e9}')
 SSDC=$(awk -v a="$W0" -v b="$W1" 'BEGIN{printf "%.1f", (b-a)/1e9}')
 {
@@ -190,13 +191,13 @@ SSDC=$(awk -v a="$W0" -v b="$W1" 'BEGIN{printf "%.1f", (b-a)/1e9}')
   want media && printf "  %-26s %12s %12s %9s\n" "Apple 4K HEVC export" "$(fmt ${T[clean:hevc]})" "$(fmt ${T[loaded:hevc]})" "$(pct "${T[clean:hevc]}" "${T[loaded:hevc]}") slower"
   want media && printf "  %-26s %12s %12s %9s\n" "Apple ProRes 422 export" "$(fmt ${T[clean:prores]})" "$(fmt ${T[loaded:prores]})" "$(pct "${T[clean:prores]}" "${T[loaded:prores]}") slower"
   want qwen && printf "  %-26s %12s %12s %9s\n" "Qwen 9B writing (tok/s)" "${T[clean:qwen]:-?}" "${T[loaded:qwen]:-?}" "$(pct "${T[clean:qwen]}" "${T[loaded:qwen]}" higher) slower"
-  print "  Loaded run: memory used peak ${MEMPK} of ${RAM_GB} GB | swap peak ${PEAKSWAP} GB (was ${LOADED_START_SWAP} at the start) | worst pressure $(lvl $WORST) (${YSEC}s yellow/red) | SSD written ${SSDL} GB (clean run ${SSDC} GB)"
+  print "  Loaded run: memory used peak ${MEMPK} of ${RAM_GB} GB | compressed peak ${COMPPK} GB | swap peak ${PEAKSWAP} GB (was ${LOADED_START_SWAP} at the start) | worst pressure $(lvl $WORST) (${YSEC}s yellow/red) | SSD written ${SSDL} GB (clean run ${SSDC} GB)"
   for k in clean:photos loaded:photos clean:hb loaded:hb clean:hevc loaded:hevc clean:prores loaded:prores clean:qwen loaded:qwen; do
     [[ $SKIP == *${k#*:}* ]] && continue; [[ ${k#*:} == (hevc|prores) && $SKIP == *media* ]] && continue
     [[ -z ${T[$k]} ]] && print "!! ${k/:/ } is missing: rerun before logging."
   done
   att_log "New Tests" "Clean vs Loaded" "Photos 200 RAW $(fmt ${T[clean:photos]}) -> $(fmt ${T[loaded:photos]}) ($(pct "${T[clean:photos]}" "${T[loaded:photos]}")) | HandBrake VT $(fmt ${T[clean:hb]}) -> $(fmt ${T[loaded:hb]}) ($(pct "${T[clean:hb]}" "${T[loaded:hb]}")) | Apple HEVC $(fmt ${T[clean:hevc]}) -> $(fmt ${T[loaded:hevc]}) ($(pct "${T[clean:hevc]}" "${T[loaded:hevc]}")) | Apple ProRes $(fmt ${T[clean:prores]}) -> $(fmt ${T[loaded:prores]}) ($(pct "${T[clean:prores]}" "${T[loaded:prores]}")) | Qwen 9B ${T[clean:qwen]:-?} -> ${T[loaded:qwen]:-?} tok/s ($(pct "${T[clean:qwen]}" "${T[loaded:qwen]}" higher) slower)"
-  att_log "New Tests" "Loaded run" "mem ${MEMPK}/${RAM_GB} GB | swap ${PEAKSWAP} GB | $(lvl $WORST) (${YSEC}s yellow/red) | SSD ${SSDL} GB"
+  att_log "New Tests" "Loaded run" "mem ${MEMPK}/${RAM_GB} GB | compressed ${COMPPK} GB | swap ${PEAKSWAP} GB | $(lvl $WORST) (${YSEC}s yellow/red) | SSD ${SSDL} GB"
   att_card_end
 } | tee "$CARD"
 print "Saved: ${CARD/#$HOME/~}  (every 5-s sample: ${SAMPLES:t})"
