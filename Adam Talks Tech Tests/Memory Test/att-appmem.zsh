@@ -95,7 +95,7 @@ if want numbers && [[ -n $WB ]]; then
   hold 30; phase_end; quit_hard Numbers; between
 fi
 if want finalcut && [[ -n $FCP_APP && -e $LIB ]]; then
-  phase finalcut "^${FCP_NAME}" "Final Cut (library + 3-min project playing)"; { att_fcp_unlock "$LIB"; open -a "$FCP_APP" "$LIB"; }
+  phase finalcut "^${FCP_NAME}" "Final Cut (library + 3-min project playing)"; { att_fcp_lib_check "$LIB"; att_fcp_unlock "$LIB"; open -a "$FCP_APP" "$LIB"; }
   if (( UIOK )); then
     FCP_OK=0
     if att_fcp_wait "$FCP_NAME" "$LIB" && sleep 5 && att_fcp_open_project "$FCP_NAME" "$FCP_PROJECT"; then FCP_OK=1; fi
@@ -103,6 +103,7 @@ if want finalcut && [[ -n $FCP_APP && -e $LIB ]]; then
     if (( ! FCP_OK )); then
       [[ -z $(att_fcp_pid) ]] && { open -a "$FCP_APP"; sleep 10; }
       att_assist_open fcp "In Final Cut, open the Test Library and double click the project universal control on mac 3 min." && { FCP_OK=1; FCP_ASSIST=1; }
+      (( FCP_OK )) || touch "$LIB.broken"   # Nov 30: next run replaces the library from a drive
     fi
     if (( FCP_OK )); then
       att_osa_capped 8 "tell application \"System Events\" to tell process \"$(att_fcp_proc "$FCP_NAME")\" to set frontmost to true

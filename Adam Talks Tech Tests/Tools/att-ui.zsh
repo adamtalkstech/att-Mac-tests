@@ -344,3 +344,27 @@ att_assist_open() {   # $1 = fcp | numbers | logic   $2 = what to tell Adam   ->
   print "  !! Nobody opened it in $(( ${ATT_ASSIST_MAX:-600} / 60 )) min: skipping this part (left blank so it reruns)."
   return 1
 }
+
+# Nov 30 4:30 PM (Adam: the 24/512 and 24/256 Test Libraries opened empty after today's force-quits).
+# att_fcp_lib_check <library path>: before a Final Cut test, compare this Mac's Test Library with a plugged-in
+# test drive's copy. If it's missing, marked broken by an earlier run (<lib>.broken), or clearly smaller than the
+# drive's (database or media gone), replace it with the drive's copy, no questions. Needs a drive plugged in.
+att_fcp_lib_check() {
+  local lib=$1 rel="Final Cut Test/${1:t}" src d bad="" lk dk
+  for d in /Volumes/*/"Adam Talks Tech Tests"(N/); do [[ -d "$d/$rel" && "$d/$rel" != "$lib" ]] && { src="$d/$rel"; break; }; done
+  if [[ ! -d $lib ]]; then bad="not on this Mac"
+  elif [[ -e "$lib.broken" ]]; then bad="an earlier run couldn't open it"
+  elif [[ ! -s "$lib/CurrentVersion.flexolibrary" ]]; then bad="its database file is missing"
+  elif [[ -n $src ]]; then
+    lk=$(du -sk "$lib" 2>/dev/null | cut -f1); dk=$(du -sk "$src" 2>/dev/null | cut -f1)
+    (( lk < dk * 9 / 10 )) && bad="it's $(( lk / 1048576 )) GB vs $(( dk / 1048576 )) GB on the drive"
+  fi
+  [[ -z $bad ]] && return 0
+  if [[ -z $src ]]; then print "  !! Test Library looks broken ($bad) and no test drive is plugged in to replace it."; return 1; fi
+  print "  Test Library looks broken ($bad): replacing it with the copy on ${${src#/Volumes/}%%/*} (~$(( $(du -sk "$src" | cut -f1) / 1048576 )) GB)..."
+  pkill -9 -f "Final Cut[^/]*\.app/Contents/MacOS/" 2>/dev/null; sleep 2
+  rm -rf "$lib" "$lib.broken"
+  local t0=$EPOCHSECONDS
+  ditto "$src" "$lib" && { print "  Fresh Test Library copied ($(( EPOCHSECONDS - t0 ))s)."; return 0; }
+  print "  !! Copy failed."; return 1
+}

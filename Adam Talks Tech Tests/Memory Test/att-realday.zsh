@@ -126,7 +126,7 @@ CALL_FROM=0; CALL_TO=0; [[ $PILE == light ]] && { CALL_FROM=20; CALL_TO=40; }; [
 CALL_URL="https://webrtc.github.io/samples/src/content/capture/canvas-pc/"   # canvas -> WebRTC encode -> decode, no camera prompt
 if [[ -n $PBOOTH && $PILE != work ]] && (( HAS_CAM )); then step "open: Photo Booth (camera on, call stand-in)"; open -a "$PBOOTH"; sleep 5; APPS+=("Photo Booth"); fi
 if [[ $PILE == (creator|work) ]]; then
-  step "open: Final Cut"; att_fcp_unlock "$LIB"; open -a "$FCP_APP" "$LIB"; FCP_OK=0
+  step "open: Final Cut"; att_fcp_lib_check "$LIB"; att_fcp_unlock "$LIB"; open -a "$FCP_APP" "$LIB"; FCP_OK=0
   att_fcp_wait "$FCP_NAME" "$LIB" && sleep 5 && att_fcp_open_project "$FCP_NAME" "$FCP_PROJECT" && FCP_OK=1
   # Nov 30 4:25 PM (Adam: "the Final Cut library was just closed"): Final Cut opened with no library.
   # Second try before giving up: hand the library to Final Cut again (Finder-style open, then the app's own open).
@@ -143,7 +143,7 @@ if [[ $PILE == (creator|work) ]]; then
   fi
   if (( FCP_OK )); then APPS+=("$(att_fcp_proc "$FCP_NAME")")
   else   # Nov 23: no project / Final Cut hung -> leave Final Cut out of the day, card held, no export
-    pkill -9 -f "Final Cut[^/]*\.app/Contents/MacOS/" 2>/dev/null; FCP_FAIL=1
+    pkill -9 -f "Final Cut[^/]*\.app/Contents/MacOS/" 2>/dev/null; FCP_FAIL=1; touch "$LIB.broken"   # Nov 30: next run replaces the library from a drive
     if [[ $PILE == creator && -z $ATT_REALDAY_NOFCP_OK ]]; then   # Nov 30: don't spend 60 min on a run that's held anyway
       print "  !! Final Cut's project didn't open: stopping now instead of running a 60-min day that won't count."
       print "     Fix once on this Mac: open the Test Library in Final Cut (Update if asked), double-click '$FCP_PROJECT', quit Final Cut. Then rerun Real Day creator."
