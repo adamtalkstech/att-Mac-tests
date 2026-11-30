@@ -44,7 +44,10 @@ if [[ -z $Q9 ]] && [[ -f "$ROOT/AI Tests/att-models.zsh" ]]; then
 fi
 HB=""; for c in "$ROOT/HandBrake Test/HandBrakeCLI" /opt/homebrew/bin/HandBrakeCLI /usr/local/bin/HandBrakeCLI; do [[ -x $c ]] && { HB=$c; break; }; done
 [[ -z $HB ]] && HB=$(command -v HandBrakeCLI 2>/dev/null)
-SRC=""; for f in "$ROOT/HandBrake Test"/*.(mov|mp4|mkv|m4v|MOV|MP4)(N); do SRC=$f; break; done
+SRC=""; for f in "$ROOT/HandBrake Test"/*.(mov|mp4|mkv|m4v|MOV|MP4)(N) /Volumes/*/"Adam Talks Tech Tests"/"HandBrake Test"/*.(mov|mp4|MOV|MP4)(N); do SRC=$f; break; done
+[[ -z $HB ]] && for c in /Volumes/*/"Adam Talks Tech Tests"/"HandBrake Test"/HandBrakeCLI(N); do HB=$c; break; done
+# Nov 30: a Mac without the big test files (a laptop for a quick check) can run straight off a plugged-in test drive
+[[ $SRC == /Volumes/* ]] && NOTE+=("Test movie read from the drive (${${SRC#/Volumes/}%%/*}): fine for a check; the queue copies it onto the Mac for real runs.")
 [[ -z $SRC ]] && SKIP="$SKIP media"
 [[ -z $HB || -z $SRC ]] && { SKIP="$SKIP hb"; NOTE+=("HandBrakeCLI or the Tears of Steel file isn't in HandBrake Test: run HandBrake once (it sets itself up). HandBrake part skipped."); }
 [[ -z $Q9 ]] && { SKIP="$SKIP qwen"; NOTE+=("Qwen 9B isn't on this Mac and couldn't be copied: the load and the Qwen part use Safari only."); }
@@ -79,6 +82,9 @@ typeset -A T   # T[clean:lr] = seconds etc.
 # Photo task = 200 of the test RAWs converted to full-size JPEG by Apple's own RAW engine (sips: the same
 # Core Image RAW decoder Photos and Preview use), 6 at a time. Built into macOS, no sign-in, never hangs.
 RAWDIR="$ROOT/Lightroom Test/RAWs"
+if [[ ! -d $RAWDIR ]] || (( $(ls "$RAWDIR" 2>/dev/null | wc -l) < 200 )); then
+  for d in /Volumes/*/"Adam Talks Tech Tests"/"Lightroom Test"/RAWs(N/); do RAWDIR=$d; break; done
+fi
 run_photos() {
   want photos || return 0
   [[ -d $RAWDIR ]] || { say_ "  !! No Lightroom Test/RAWs folder on this Mac: photo task skipped."; return 0; }
