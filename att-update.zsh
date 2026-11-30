@@ -43,6 +43,12 @@ if [[ -f "$DEST/Tools/att-whisper-kit.zsh" ]] && ! grep -q CPUAndNeuralEngine "$
   mkdir -p "$HOME/.att"; nohup zsh "$DEST/Tools/att-whisper-kit.zsh" > "$HOME/.att/whisper-kit.log" 2>&1 &!
   print "Getting the new Whisper kit in the background (log: ~/.att/whisper-kit.log)."
 fi
+# Nov 30: fill the 3 empty Lightroom test RAWs (true 500-photo set) on this Mac and on plugged-in test drives
+if [[ -f "$DEST/Tools/att-lr-fill.zsh" ]]; then
+  for r in "$DEST/Lightroom Test/RAWs"(N/) /Volumes/*/"Adam Talks Tech Tests"/"Lightroom Test"/RAWs(N/); do
+    zsh "$DEST/Tools/att-lr-fill.zsh" "$r" 2>/dev/null | grep -q "filled [1-9]" && print "Filled the empty Lightroom test photos in ${r:h:h:h:t}/.../RAWs (now 500)."
+  done
+fi
 # Nov 30 (Adam: "make sure the upload happens every script update"): gather Puget CSVs from app runs and
 # upload any results not sent yet (Raw Results / Puget Detail + Drive), in the background so this stays quick.
 # Only on a Mac that's set up for uploads; "now" sends only files newer than the last upload (no duplicates).
