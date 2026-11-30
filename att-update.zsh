@@ -68,7 +68,7 @@ if [[ -t 0 && -z $ATT_NOMENU ]]; then
     print "  1  Walk-away tests this Mac still needs (Run This Next)"
     print "  2  Lightroom exports 500 / 200 / 50 (Lightroom open with the test catalog)"
     print "  3  Lightroom export 500 only"
-    print "  4  Show the last Lightroom export times"
+    print "  4  Log the last Lightroom export run (card + upload; use after a hand click)"
     print "  5  Permissions: Final Cut + Lightroom (once per Mac), then checks Final Cut"
     print "  6  Check the Lightroom test set is 497 photos (also done above)"
     print "  7  Upload results now (Puget CSVs included)"
@@ -80,7 +80,7 @@ if [[ -t 0 && -z $ATT_NOMENU ]]; then
       1)  zsh "$T/att-next.zsh" go ;;
       2)  zsh "$T/att-lr-exports.zsh" ;;
       3)  COUNTS="500" zsh "$T/att-lr-exports.zsh" ;;
-      4)  r="$DEST/Export/att-lr-results.txt"; [[ -f $r ]] && awk -F'|' '/^RUN/{printf "  %s photos: %.2f s (%s files)\n",$2,$3,$4} /^PHOTOS/{print "  photos in catalog: "$2} /^ERROR/{print "  !! "$2": "$3}' "$r" || print "  No Lightroom results yet." ;;
+      4)  zsh "$T/att-lr-exports.zsh" card ;;
       5)  zsh "$T/att-permissions.zsh" ;;
       6)  zsh "$T/att-lr-fill.zsh" ;;
       7)  ( cd "$DEST/Puget Test" && NOUPLOAD=1 zsh att-puget.zsh collect >/dev/null 2>&1 ); zsh "$T/att-upload.zsh" now; print "  Uploaded." ;;

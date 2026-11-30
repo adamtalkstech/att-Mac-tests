@@ -12,6 +12,8 @@
 #  (Adam Talks Tech Tests/Lightroom Test/RAWs, imported with Add, no edits, previews finished).
 #  RUN:   cd ~/Downloads/"Adam Talks Tech Tests"/Tools && zsh att-lr-exports.zsh
 #  One Mac at a time running Lightroom. COUNTS="500" for a single run.
+#  CARD ONLY:  zsh att-lr-exports.zsh card   (Update Scripts menu 4, or "7 Log Last Lightroom Run")
+#    = you clicked the plugin by hand: waits for it to finish if needed, then prints + uploads the card.
 # =============================================================================
 ATT_STEP=E6
 source "${0:A:h}/att-card.zsh" 2>/dev/null || { print "Can't find Tools/att-card.zsh. Run Update Scripts first."; exit 1; }
@@ -24,6 +26,17 @@ STAMP=$(strftime %Y-%m-%d_%H-%M $EPOCHSECONDS)
 OUT="$ROOT/Results/$MAC/Lightroom"; mkdir -p "$OUT" "$ROOT/Export"
 CARD="$OUT/lr-exports_$STAMP.txt"
 RES="$ROOT/Export/att-lr-results.txt"
+MODE=${1:-run}
+# Nov 30: a run started by hand (results file still growing, no DONE) must never be wiped
+if [[ $MODE != card && -s $RES ]] && ! grep -q '^DONE|' "$RES" && (( EPOCHSECONDS - $(stat -f %m "$RES") < 300 )); then
+  print "A Lightroom export run is already going (started by hand). Not starting another: waiting for it, then the card."
+  MODE=card
+fi
+if [[ $MODE == card ]]; then
+  [[ -s $RES ]] || { print "No Lightroom export results on this Mac yet. Run the test first (menu 2)."; exit 1; }
+  [[ -s $ROOT/Export/att-lr-counts.txt ]] && COUNTS=($(<"$ROOT/Export/att-lr-counts.txt"))
+  print "Last run started $(sed -n 's/^START|//p' "$RES"). Making its card..."
+else
 print -l $COUNTS > "$ROOT/Export/att-lr-counts.txt"
 rm -f "$RES"
 
@@ -69,6 +82,7 @@ if [[ ! -s $RES ]]; then
   for i in {1..600}; do [[ -s $RES ]] && break; sleep 1; done
 fi
 [[ -s $RES ]] || { print "The test never started. Nothing logged."; exit 1; }
+fi   # end of install/start (skipped in card mode)
 print "Running. Hands off Lightroom until the card prints (about 3-4 min on a fast Mac)."
 
 # 3. Wait for DONE (up to 60 min), show progress
