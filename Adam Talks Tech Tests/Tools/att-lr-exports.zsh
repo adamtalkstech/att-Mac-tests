@@ -46,8 +46,8 @@ if (( changed )); then
 fi
 if ! pgrep -xq "$LRPROC"; then open -a "$LRAPP"; print "Opening Lightroom..."; sleep 25; fi
 
-# 2. Quiet Mac, then start the test from the menu (or ask once)
-whence att_pause_bg >/dev/null && att_pause_bg
+# 2. Cool, quiet Mac (other apps quit, heat back to Nominal), then start the test from the menu (or ask once)
+ATT_KEEP="$LRPROC" att_cooldown
 print "Starting: Library > Plug-in Extras > ATT Export Test (500 / 200 / 50)"
 osascript -e "tell application \"$LRPROC\" to activate" >/dev/null 2>&1; sleep 2
 osascript -e "tell application \"System Events\" to tell process \"$LRPROC\"
