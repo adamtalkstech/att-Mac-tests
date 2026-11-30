@@ -18,7 +18,7 @@ source "${0:A:h:h}/Tools/att-appmem.zsh"
 #
 #  No Adobe (2-Mac sign-in limit): the photo task uses macOS's own RAW engine.
 #  RUN:    double-click "10 Clean vs Loaded (RAM test)". About 25-30 min, hands off.
-#  Options in front: SKIP="photos hb qwen"  TABS=80
+#  Options in front: SKIP="photos hb media qwen"  TABS=80
 # =============================================================================
 zmodload zsh/datetime
 HERE=${0:A:h}; ROOT=${HERE:h}; TOOLS="$ROOT/Tools"
@@ -45,6 +45,7 @@ fi
 HB=""; for c in "$ROOT/HandBrake Test/HandBrakeCLI" /opt/homebrew/bin/HandBrakeCLI /usr/local/bin/HandBrakeCLI; do [[ -x $c ]] && { HB=$c; break; }; done
 [[ -z $HB ]] && HB=$(command -v HandBrakeCLI 2>/dev/null)
 SRC=""; for f in "$ROOT/HandBrake Test"/*.(mov|mp4|mkv|m4v|MOV|MP4)(N); do SRC=$f; break; done
+[[ -z $SRC ]] && SKIP="$SKIP media"
 [[ -z $HB || -z $SRC ]] && { SKIP="$SKIP hb"; NOTE+=("HandBrakeCLI or the Tears of Steel file isn't in HandBrake Test: run HandBrake once (it sets itself up). HandBrake part skipped."); }
 [[ -z $Q9 ]] && { SKIP="$SKIP qwen"; NOTE+=("Qwen 9B isn't on this Mac and couldn't be copied: the load and the Qwen part use Safari only."); }
 
@@ -103,6 +104,27 @@ run_hb() {
   else say_ "  !! HandBrake failed (exit $rc)."; fi
   rm -f "$out"
 }
+# Nov 30 (Adam: "make it use the media encoders for video"): Apple's own export pipeline (AVFoundation,
+# the frameworks Final Cut and Compressor export through) via macOS's built-in avconvert: the first 3 min of
+# the 4K test movie (like the 3-min Final Cut export) to 4K HEVC and to ProRes 422, both on the media engine.
+run_media() {   # $1 = clean|loaded
+  want media || return 0
+  local preset label key out t0 rc s
+  for key in hevc prores; do
+    case $key in
+      hevc)   preset=PresetHEVC3840x2160;       label="4K HEVC (media engine)" ;;
+      prores) preset=PresetAppleProRes422LPCM;  label="ProRes 422 (media engine)" ;;
+    esac
+    say_ "\n[$(date +%H:%M:%S)] $1: Apple export, 3 min of 4K -> $label..."
+    out="$TMPDIR/att-loaded-$key.mov"; rm -f "$out"
+    t0=$EPOCHREALTIME
+    avconvert --source "$SRC" --preset $preset --output "$out" --start 0 --duration 180 --replace > "$OUT/.av_${1}_$key.log" 2>&1
+    rc=$?; s=$(( EPOCHREALTIME - t0 ))
+    if (( rc == 0 )) && [[ -s $out ]]; then T[$1:$key]=$(printf "%.2f" $s); say_ "  $label: ${T[$1:$key]}s"
+    else say_ "  !! avconvert $key failed (exit $rc): $(tail -2 "$OUT/.av_${1}_$key.log" | tr '\n' ' ')"; fi
+    rm -f "$out"
+  done
+}
 ROMAN10="Write exactly 10 paragraphs about the history of the Roman Empire, from its founding to the fall of the Western Empire."
 run_qwen() {
   want qwen || return 0
@@ -124,6 +146,7 @@ att_cooldown
 phase clean; W0=$(ssd_written_bytes)
 run_photos clean
 run_hb clean
+run_media clean
 run_qwen clean
 "$LMS" unload --all >/dev/null 2>&1
 W1=$(ssd_written_bytes)
@@ -138,6 +161,7 @@ LOADED_START_SWAP=$(swap_gb)
 phase loaded; W2=$(ssd_written_bytes)
 run_photos loaded
 run_hb loaded
+run_media loaded
 run_qwen loaded
 W3=$(ssd_written_bytes)
 phase done
@@ -163,13 +187,15 @@ SSDC=$(awk -v a="$W0" -v b="$W1" 'BEGIN{printf "%.1f", (b-a)/1e9}')
   printf "  %-26s %12s %12s %9s\n" "Task" "Clean" "Loaded" "Change"
   want photos && printf "  %-26s %12s %12s %9s\n" "200 RAW -> JPEG (Apple)" "$(fmt ${T[clean:photos]})" "$(fmt ${T[loaded:photos]})" "$(pct "${T[clean:photos]}" "${T[loaded:photos]}") slower"
   want hb   && printf "  %-26s %12s %12s %9s\n" "HandBrake 4K->1080p (VT)" "$(fmt ${T[clean:hb]})" "$(fmt ${T[loaded:hb]})" "$(pct "${T[clean:hb]}" "${T[loaded:hb]}") slower"
+  want media && printf "  %-26s %12s %12s %9s\n" "Apple 4K HEVC export" "$(fmt ${T[clean:hevc]})" "$(fmt ${T[loaded:hevc]})" "$(pct "${T[clean:hevc]}" "${T[loaded:hevc]}") slower"
+  want media && printf "  %-26s %12s %12s %9s\n" "Apple ProRes 422 export" "$(fmt ${T[clean:prores]})" "$(fmt ${T[loaded:prores]})" "$(pct "${T[clean:prores]}" "${T[loaded:prores]}") slower"
   want qwen && printf "  %-26s %12s %12s %9s\n" "Qwen 9B writing (tok/s)" "${T[clean:qwen]:-?}" "${T[loaded:qwen]:-?}" "$(pct "${T[clean:qwen]}" "${T[loaded:qwen]}" higher) slower"
   print "  Loaded run: memory used peak ${MEMPK} of ${RAM_GB} GB | swap peak ${PEAKSWAP} GB (was ${LOADED_START_SWAP} at the start) | worst pressure $(lvl $WORST) (${YSEC}s yellow/red) | SSD written ${SSDL} GB (clean run ${SSDC} GB)"
-  for k in clean:photos loaded:photos clean:hb loaded:hb clean:qwen loaded:qwen; do
-    [[ $SKIP == *${k#*:}* ]] && continue
+  for k in clean:photos loaded:photos clean:hb loaded:hb clean:hevc loaded:hevc clean:prores loaded:prores clean:qwen loaded:qwen; do
+    [[ $SKIP == *${k#*:}* ]] && continue; [[ ${k#*:} == (hevc|prores) && $SKIP == *media* ]] && continue
     [[ -z ${T[$k]} ]] && print "!! ${k/:/ } is missing: rerun before logging."
   done
-  att_log "New Tests" "Clean vs Loaded" "Photos 200 RAW $(fmt ${T[clean:photos]}) -> $(fmt ${T[loaded:photos]}) ($(pct "${T[clean:photos]}" "${T[loaded:photos]}")) | HandBrake VT $(fmt ${T[clean:hb]}) -> $(fmt ${T[loaded:hb]}) ($(pct "${T[clean:hb]}" "${T[loaded:hb]}")) | Qwen 9B ${T[clean:qwen]:-?} -> ${T[loaded:qwen]:-?} tok/s ($(pct "${T[clean:qwen]}" "${T[loaded:qwen]}" higher) slower)"
+  att_log "New Tests" "Clean vs Loaded" "Photos 200 RAW $(fmt ${T[clean:photos]}) -> $(fmt ${T[loaded:photos]}) ($(pct "${T[clean:photos]}" "${T[loaded:photos]}")) | HandBrake VT $(fmt ${T[clean:hb]}) -> $(fmt ${T[loaded:hb]}) ($(pct "${T[clean:hb]}" "${T[loaded:hb]}")) | Apple HEVC $(fmt ${T[clean:hevc]}) -> $(fmt ${T[loaded:hevc]}) ($(pct "${T[clean:hevc]}" "${T[loaded:hevc]}")) | Apple ProRes $(fmt ${T[clean:prores]}) -> $(fmt ${T[loaded:prores]}) ($(pct "${T[clean:prores]}" "${T[loaded:prores]}")) | Qwen 9B ${T[clean:qwen]:-?} -> ${T[loaded:qwen]:-?} tok/s ($(pct "${T[clean:qwen]}" "${T[loaded:qwen]}" higher) slower)"
   att_log "New Tests" "Loaded run" "mem ${MEMPK}/${RAM_GB} GB | swap ${PEAKSWAP} GB | $(lvl $WORST) (${YSEC}s yellow/red) | SSD ${SSDL} GB"
   att_card_end
 } | tee "$CARD"
