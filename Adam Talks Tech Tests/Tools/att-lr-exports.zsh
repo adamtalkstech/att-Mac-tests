@@ -46,6 +46,9 @@ if (( changed )); then
 fi
 if ! pgrep -xq "$LRPROC"; then open -a "$LRAPP"; print "Opening Lightroom..."; sleep 25; fi
 
+# 1b. Nov 30: fill the 3 empty RAWs so the set is a true 500 (the plugin adds them to the catalog)
+zsh "$TOOLS/att-lr-fill.zsh"
+
 # 2. Cool, quiet Mac (other apps quit, heat back to Nominal), then start the test from the menu (or ask once)
 ATT_KEEP="$LRPROC" att_cooldown
 print "Starting: Library > Plug-in Extras > ATT Export Test (500 / 200 / 50)"
@@ -79,7 +82,8 @@ LRVER=$(sed -n 's/^DONE|//p' "$RES")
 NPH=$(sed -n 's/^PHOTOS|//p' "$RES")
 {
   att_card_start "Lightroom Classic exports ${(j:/:)COUNTS} (JPEG 100, back to back, Lightroom's own clock)"
-  print "Lightroom Classic: ${LRVER:-?}   (other Macs: 16.0)   Photos in catalog: ${NPH:-?}"
+  print "Lightroom Classic: ${LRVER:-?}   (other Macs: 16.0)   Photos in catalog: ${NPH:-?}$( [[ -n $(sed -n 's/^ADDED|//p' "$RES") && $(sed -n 's/^ADDED|//p' "$RES") != 0 ]] && print " (added $(sed -n 's/^ADDED|//p' "$RES") missing test photos first)")"
+  (( ${NPH:-0} >= 500 )) && print "Set: true 500 photos (Nov 30 on). Runs before Nov 30 on every Mac used 497 (3 RAW files were empty)."
   grep '^ERROR|' "$RES" | sed 's/^ERROR|/!! /'
   grep -q '^DONE|' "$RES" || print "!! The plugin didn't finish: rerun before logging."
   total=0
