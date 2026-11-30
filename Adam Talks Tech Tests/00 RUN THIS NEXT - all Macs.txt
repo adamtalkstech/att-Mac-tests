@@ -1,5 +1,5 @@
 RUN THIS NEXT - every Mac's next tests (Claude keeps this current through GitHub)
-Updated: Nov 22 2026, 6:10 PM
+Updated: Nov 30 2026, 10:15 AM (Puget Bench: 15-core mini reruns on current versions; Resolve back on for the 24/256)
 SINCE=2026-11-21 17:00
 SINCE_whisper=2026-11-22 08:45
 SINCE_appmem=2026-11-22 08:45
@@ -35,9 +35,12 @@ REDO=gemma handbrake
 SINCE_gemma=2026-11-22 22:15
 SINCE_handbrake=2026-11-22 22:15
 # ^ Nov 22 10:15 PM: Gemma was stopped mid-run and HandBrake had no video yet; only a run after 10:15 PM counts
-SKIPT=puget-resolve puget-premiere puget-ae puget-ps puget-lr lightroom displays
-Nov 22 evening: the list above comes straight from the sheet. Puget and Lightroom are left out (256GB is too tight
-for their files). The walk-away line runs what's missing: Red Autumn, HandBrake, Qwen 9B, Gemma (new method),
+SKIPT=puget-premiere puget-ae puget-ps puget-lr lightroom displays
+Nov 30: Puget Bench for DaVinci Resolve is back on (must-run test). The other four Puget apps and Lightroom stay off.
+   att-puget.zsh copies ~24 GB of Puget assets onto the Mac: run Resolve AFTER the walk-away queue (Internal SSD
+   needs the room), keep a test drive plugged in, and let att-space.zsh clear the assets afterwards.
+Nov 22 evening: the list above comes straight from the sheet. Lightroom is left out (256GB is too tight
+for its files). The walk-away line runs what's missing: Red Autumn, HandBrake, Qwen 9B, Gemma (new method),
 Whisper (new kit), responsiveness, App RAM v1.2, Cinebench, internal SSD, then Real Day.
 Low space: the internal SSD test needs 40 GB free and the stacker copies a 45 GB library. Check free space first.
 Stacker first time on this Mac: open Final Cut (let it update the library), DOUBLE-CLICK "universal control on mac 3 min",
@@ -80,8 +83,10 @@ ROWS=MR:22 NT:8
 SKIPT=displays
 SINCE=2026-11-22 10:00
 GO=sheet
-REDO=xcode blender redautumn gemma geekbench cinebench logic fcpexports lightroom ssd puget-resolve
+REDO=xcode blender redautumn gemma geekbench cinebench logic fcpexports lightroom ssd puget-resolve puget-premiere puget-ae puget-ps
 DESKTOP REDO (Nov 22): everything again on 27.2.1 so it matches the M5 Pro laptops. Old numbers stay on the sheet until each rerun lands.
+Nov 30: Puget Bench for Premiere Pro, After Effects and Photoshop are reruns too (Nov 10 runs were PS 27.11 and beta bench builds).
+   Puget Bench for Lightroom Classic is current (Nov 16), no rerun. After Effects: run twice, log run 2.
 FIRST: Update Scripts, macOS 27.2.1 (same as the laptops), auto-updates off, restart, 15 min idle, version card (att-versions.zsh).
    Lightroom and Puget Bench for Lightroom Classic: only while no other Mac is running Lightroom.
 WALK-AWAY (~4 h): zsh ~/Downloads/"Adam Talks Tech Tests"/Tools/att-next.zsh go
