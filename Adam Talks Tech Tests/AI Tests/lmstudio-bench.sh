@@ -720,6 +720,19 @@ whisper_mode() {
     rt=""; [[ -n $dur ]] && rt=$(awk -v d=$dur -v w=$wall 'BEGIN{printf "%.1fx realtime", d/w}')
     say "      run $r: $(printf %.1f $wall)s  $rt  peak ${PEAK_MEM} GB${AVG_W:+  ${AVG_W} W}${ANE_W:+  (Neural Engine ${ANE_W} W)}"
     print -r -- "$LABEL,$CHIP,$RAM_GB,whisper,\"${model:t}\",$label,,$r,OK,,,,,$wall,,,$PEAK_MEM,,,$AVG_W,$THERM,\"$rt; ANE ${ANE_W:-?} W\"" | tee -a "$CSV" >> "$ALL_CSV"
+    # Nov 29: the 24/256 mini spent 15 min on three CPU-fallback runs (305 s each vs 17 s). Catch it on run 1:
+    # clear macOS's compiled Neural Engine model cache and try once more; if it's still on the CPU, stop.
+    if [[ $6 == coreml && -n ${RES_TOTAL[whisper:metal]} ]] && (( r == 1 )) && awk -v c=$wall -v g=${RES_TOTAL[whisper:metal]} 'BEGIN{exit !(c > 3*g)}'; then
+      if [[ -z $WHISPER_RETRIED ]]; then
+        WHISPER_RETRIED=1
+        warn "Run 1 took $(printf %.0f $wall) s vs $(printf %.0f ${RES_TOTAL[whisper:metal]}) s on the GPU: Core ML fell back to the CPU. Clearing the Neural Engine model cache and trying once more..."
+        local cdir=$(getconf DARWIN_USER_CACHE_DIR 2>/dev/null)
+        [[ -n $cdir && -d $cdir ]] && rm -rf "${cdir}"com.apple.e5rt.e5bundlecache "${cdir}"whisper-cli-coreml 2>/dev/null
+        sleep $COOLDOWN; whisper_mode "$@"; return
+      fi
+      warn "Still on the CPU after clearing the cache: stopping after run 1. Restart this Mac (and free space if it's low), then rerun whisper."
+      RES_STATUS[$k]="NOT ANE"; RES_TOTAL[$k]=$wall; return
+    fi
     (( r < RUNS )) && sleep $COOLDOWN
   done
   local m=$(median $secs) mw=$(median $ws) ma=$(median $anes)

@@ -115,8 +115,8 @@ if [[ -n $CHROME && $PILE == (everyday|creator) ]]; then
 fi
 step "open: Notes, Calendar$([[ $PILE == (light|work) ]] || print ', Numbers')"
 [[ $PILE == (light|work) ]] && WB=""
-open -a Notes; [[ $PILE == work ]] || open -a Calendar; [[ -n $WB ]] && { open -a Numbers "$WB"; att_clear_dialogs Numbers 16; }; att_clear_dialogs Calendar 4; att_clear_dialogs Notes 2
-APPS+=(Notes); [[ $PILE == work ]] || APPS+=(Calendar); [[ -n $WB ]] && APPS+=(Numbers)
+open -a Notes; [[ $PILE == work ]] || open -a Calendar; [[ -n $WB ]] && { NUMAPP=$(att_app_path Numbers); NUMAPP=${NUMAPP:-Numbers}; open -a "$NUMAPP" "$WB"; att_clear_dialogs "${${NUMAPP:t}%.app}" 16; }; att_clear_dialogs Calendar 4; att_clear_dialogs Notes 2
+APPS+=(Notes); [[ $PILE == work ]] || APPS+=(Calendar); [[ -n $WB ]] && APPS+=("${${NUMAPP:t}%.app}")
 PAGES=$(att_app_path "Pages")
 if [[ $PILE == (light|heavy) && -n $PAGES ]]; then
   step "open: Pages (a document being written)"; open -a "$PAGES"; att_clear_dialogs Pages 10
@@ -212,6 +212,10 @@ sw_stats() {   # $1 = from minute, $2 = to minute -> "avg worst count"
 read A_ALL W_ALL N_ALL <<< "$(sw_stats 0 999)"; read A_FIRST _ _ <<< "$(sw_stats 0 10)"
 read A_LAST _ _ <<< "$(sw_stats $(( DURATION / 60 - 10 )) 999)"
 NOANS=$(awk -F, '$3=="switch" && $6!=0' "$PCSV" | wc -l | tr -d ' ')
+# Nov 29: say WHICH app didn't answer (on Nov 22-29 it was always Numbers and Logic: a name mix-up and a
+# stuck activate, not slow Macs), and give the settled average (after minute 10, once launches are done)
+NOANS_BY=$(awk -F, '$3=="switch" && $6!=0 {gsub(/"/,"",$4); c[$4]++} END{for(a in c) printf "%s%s %d", (n++?", ":""), a, c[a]}' "$PCSV")
+read A_SET W_SET N_SET <<< "$(sw_stats 10 999)"
 YT=$(awk -F, '$3=="youtube"{v=$5} END{gsub(/"/,"",v); print v}' "$PCSV"); YD=${YT%%/*}; YTOT=$(print -r -- "$YT" | cut -d/ -f2)
 YPCT=$( [[ $YD == <-> && $YTOT == <-> && $YTOT -gt 0 ]] && awk -v d=$YD -v t=$YTOT 'BEGIN{printf "%.2f", d*100/t}' || print "?")
 OLD_RL=$(grep -c ',oldtab,.*reloaded' "$PCSV"); OLD_N=$(grep -c ',oldtab,' "$PCSV")
@@ -223,7 +227,9 @@ att_card_start "RAM: Real Day, $PILE pile, $(( DURATION / 60 )) min (Step 17d)"
 [[ -n $FCP_FAIL ]] && print "!! Final Cut's project didn't open, so Final Cut wasn't part of this day: run it again. Not logged."
 print "Open all day: ${(j:, :)APPS}"
 print "App switch (Step 17b check): avg ${A_ALL} ms, worst ${W_ALL} ms over ${N_ALL} switches"
-print "   first 10 min avg ${A_FIRST} ms  ->  last 10 min avg ${A_LAST} ms   (no answer: $NOANS)"
+print "   first 10 min avg ${A_FIRST} ms  ->  last 10 min avg ${A_LAST} ms   (no answer: $NOANS${NOANS_BY:+ = $NOANS_BY})"
+print "   settled (minute 10 on): avg ${A_SET} ms, worst ${W_SET} ms over ${N_SET} switches"
+(( NOANS * 4 > N_ALL + NOANS )) && print "!! More than 1 in 4 app checks got no answer ($NOANS_BY): the average leaves those apps out. run it again."
 print "YouTube (Safari, muted, looping): ${YD:-?} of ${YTOT:-?} frames dropped (${YPCT}%)"
 print "Old Safari tabs macOS threw away: $OLD_RL of $OLD_N checks"
 (( ${#QT} )) && print "Qwen 9B tok/s: start ${QT[1]}  ->  end ${QT[-1]}   (all: ${(j:, :)QT})"

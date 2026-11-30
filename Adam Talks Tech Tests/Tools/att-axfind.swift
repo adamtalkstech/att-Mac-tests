@@ -26,14 +26,29 @@ func find(_ e: AXUIElement, _ depth: Int) -> AXUIElement? {
   seen += 1
   if str(e, kAXRoleAttribute) != "AXTextField" {
     for k in [kAXTitleAttribute, kAXDescriptionAttribute, kAXValueAttribute] {
-      if let s = str(e, k), s.lowercased() == want, let f = frame(e), f.width > 4, f.height > 4 { return e } } }
+      if let s = str(e, k), (s.lowercased() == want || s.lowercased().hasPrefix(want + " ")), let f = frame(e), f.width > 4, f.height > 4 { return e } } }
   for c in kids(e) { if let r = find(c, depth + 1) { return r } }
   return nil }
 let app = AXUIElementCreateApplication(pid)
-AXUIElementSetMessagingTimeout(app, 1)   // Nov 23: 1 s per call, 15k items max
-var wins: CFTypeRef?
-AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &wins)
-for w in (wins as? [AXUIElement]) ?? [] {
+// Nov 29: every Mac logged "NOTFOUND (0 items checked in 1.0 s)": the window list call itself timed out
+// (1 s cap while Final Cut was still busy after opening the library), so nothing was ever searched.
+// Now: 3 s per call, keep asking for windows until the time limit, also try the main/focused window,
+// and say why if there are still none.
+AXUIElementSetMessagingTimeout(app, 3)
+func windows() -> ([AXUIElement], AXError) {
+  var out: [AXUIElement] = []; var v: CFTypeRef?
+  let err = AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &v)
+  if err == .success { out = (v as? [AXUIElement]) ?? [] }
+  for k in [kAXMainWindowAttribute, kAXFocusedWindowAttribute] where out.isEmpty {
+    var w: CFTypeRef?
+    if AXUIElementCopyAttributeValue(app, k as CFString, &w) == .success, let w = w { out.append(w as! AXUIElement) } }
+  return (out, err) }
+var (wins, lastErr) = windows()
+while wins.isEmpty && Date().timeIntervalSince(t0) < limit { usleep(1_000_000); (wins, lastErr) = windows() }
+if wins.isEmpty {
+  let why = lastErr == .apiDisabled ? "Accessibility is off for Terminal" : (lastErr == .cannotComplete ? "Final Cut didn't answer (busy)" : "AX error \(lastErr.rawValue)")
+  print("NOTFOUND (no windows: \(why), \(String(format: "%.1f", Date().timeIntervalSince(t0))) s)"); exit(1) }
+for w in wins {
   if let hit = find(w, 0), let f = frame(hit) {
     let p = CGPoint(x: f.midX, y: f.midY)
     let src = CGEventSource(stateID: .hidSystemState)
@@ -44,4 +59,4 @@ for w in (wins as? [AXUIElement]) ?? [] {
       ev?.setIntegerValueField(.mouseEventClickState, value: Int64(i)); ev?.post(tap: .cghidEventTap); usleep(30_000) }; usleep(60_000) }
     print("OK \(Int(p.x)) \(Int(p.y)) (\(seen) items checked)"); exit(0) }
 }
-print("NOTFOUND (\(seen) items checked in \(String(format: "%.1f", Date().timeIntervalSince(t0))) s)")
+print("NOTFOUND (\(wins.count) window(s), \(seen) items checked in \(String(format: "%.1f", Date().timeIntervalSince(t0))) s)")

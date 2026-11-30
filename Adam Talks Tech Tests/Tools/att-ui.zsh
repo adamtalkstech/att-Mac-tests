@@ -117,17 +117,37 @@ att_fcp_wait() {
   print "  Final Cut didn't settle in 10 min, carrying on."; return 1
 }
 
-# Is a project open in Final Cut's timeline? (= File > Share > Apple Devices 4K is enabled)
+# Is a project open in Final Cut's timeline? (= a File > Share destination is enabled)
+# Nov 29: it only looked for "Apple Devices 4K". A Mac without that destination always read "no project",
+# even with the project open. Now ANY enabled Share destination counts (Add Destination is always on, so
+# it's ignored), and att_fcp_share_items lists them for the log.
 att_fcp_has_project() {
   local app=$(att_fcp_proc "$1")
   [[ $(att_osa_capped 8 "tell application \"System Events\" to tell process \"$app\"
     try
       repeat with mi in menu items of menu 1 of menu item \"Share\" of menu \"File\" of menu bar 1
-        if (name of mi) starts with \"Apple Devices 4K\" then return (enabled of mi) as text
+        set n to name of mi
+        if n is not missing value and n does not start with \"Add Destination\" then
+          if enabled of mi then return \"true\"
+        end if
       end repeat
     end try
     return \"false\"
   end tell") == true ]]
+}
+att_fcp_share_items() {   # "name=on/off, ..." of every Share destination (diagnostics)
+  local app=$(att_fcp_proc "$1")
+  att_osa_capped 8 "tell application \"System Events\" to tell process \"$app\"
+    set out to {}
+    try
+      repeat with mi in menu items of menu 1 of menu item \"Share\" of menu \"File\" of menu bar 1
+        set n to name of mi
+        if n is not missing value then set end of out to (n & \"=\" & (enabled of mi as text))
+      end repeat
+    end try
+    set AppleScript's text item delimiters to \", \"
+    return out as text
+  end tell"
 }
 # Make sure project $2 is open in the timeline BEFORE anything is timed (Nov 21: Final Cut reopened the
 # library with no project in the timeline, so Share was greyed out at export time). Tries to open it
@@ -183,14 +203,14 @@ att_fcp_open_project() {
   [[ -x $axf && ! $ATT_UI_DIR/att-axfind.swift -nt $axf ]] || swiftc -O "$ATT_UI_DIR/att-axfind.swift" -o "$axf" 2>/dev/null
   fpid=$(att_fcp_pid)
   if [[ -x $axf && -n $fpid ]]; then
-    print "  Looking for '$name' in Final Cut's browser: $("$axf" $fpid "$name" 12)"
+    print "  Looking for '$name' in Final Cut's browser: $("$axf" $fpid "$name" 25)"
     sleep 4; att_fcp_watch "after the browser search" || return 2
     att_fcp_has_project "$1" && { print "  Opened '$name' in the timeline (double-clicked it)."; return 0; }
   fi
   # (Nov 23: the old step 3, an AppleScript "whose" search of Final Cut's browser, is gone: Final Cut kept
   #  working on it after the 15 s cap killed osascript, which is how the M5 Pro mini locked up.)
   [[ -x $clk ]] || print "  (Couldn't build the click helper: needs Xcode or the Command Line Tools.)"
-  print "  (Couldn't open '$name' by itself.)"
+  print "  (Couldn't open '$name' by itself. Share menu: $(att_fcp_share_items "$1" | cut -c1-200))"
   if [[ -n $ATT_UNATTENDED ]]; then   # walk-away run: never sit waiting for a person
     print "  ** Skipping the Final Cut part: no project in the timeline. (Fix once: open the library, double-click '$name', quit Final Cut.)"
     return 1

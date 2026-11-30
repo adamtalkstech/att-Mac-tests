@@ -14,7 +14,9 @@ ATT_PRIMED=$HOME/.att/primed.txt
 
 att_app_path() {   # app name -> .app path (empty if not installed)
   local n=$1 p
-  for p in "/Applications/$n.app" "/System/Applications/$n.app" "/System/Applications/Utilities/$n.app" \
+  # Nov 29: the Creator Studio version first (Adam wants those on every test Mac; "open -a Numbers" could
+  # start an old one-time-purchase Numbers instead)
+  for p in "/Applications/$n Creator Studio.app" "/Applications/$n.app" "/System/Applications/$n.app" "/System/Applications/Utilities/$n.app" \
            "/System/Cryptexes/App/System/Applications/$n.app" /Applications/*/"$n.app"(N) "$HOME/Applications/$n.app"; do
     [[ -d $p ]] && { print -r -- "$p"; return; }
   done
@@ -77,6 +79,47 @@ att_prime() {   # att_prime <test names...>   e.g. att_prime appmem responsivene
     for p in $new; do if whence att_quit_hard >/dev/null; then att_quit_hard "${${p:t}%.app}"; else osascript -e "tell application \"${${p:t}%.app}\" to quit saving no" >/dev/null 2>&1 \
       || osascript -e "tell application \"${${p:t}%.app}\" to quit" >/dev/null 2>&1; fi; print -r -- "$p" >> "$ATT_PRIMED"; done
     sleep 3
+  fi
+  # 5. Nov 29: Final Cut and Logic projects, checked while you're still here. Every walk-away Real Day
+  #    creator / App RAM run on Nov 22-29 left Final Cut out ("couldn't open the project") and one left
+  #    Logic out, so none of those runs counted. Now the project is opened (by itself, or by you once,
+  #    right now) BEFORE you walk away, and the Share destination the export uses is checked.
+  local need_fcp=0 need_logic=0 tt r=${ROOT:-${${ATT_TOOLS_DIR:-${0:A:h}}:h}}
+  for tt; do [[ $tt == (appmem|realdaycreator|realday-creator|stacker|closer) ]] && need_fcp=1; [[ $tt == (appmem|realdaycreator|realday-creator) ]] && need_logic=1; done
+  local fapp=$(att_app_path "Final Cut Pro") flib="$r/Final Cut Test/Test Library rev.fcpbundle"
+  if (( need_fcp )) && [[ -n $fapp && -e $flib ]] && whence att_fcp_open_project >/dev/null; then
+    print "  Final Cut: opening the test library to check the project opens..."
+    open -a "$fapp" "$flib"; sleep 3
+    if att_fcp_wait "$fapp" "$flib"; then
+      ATT_UNATTENDED= att_fcp_open_project "$fapp" "universal control on mac 3 min"
+      local items=$(att_fcp_share_items "$fapp")
+      if [[ $items != *"Apple Devices 4K"* ]]; then
+        print "  !! Final Cut has no 'Apple Devices 4K' share destination (the timed export uses it)."
+        print "     File > Share > Add Destination... > drag 'Apple Devices' into the list, set Resolution to 3840x2160,"
+        print "     rename it 'Apple Devices 4K'. Waiting for it (up to 10 min)..."
+        whence att_say >/dev/null && att_say "Final Cut needs the Apple Devices 4K share destination."
+        local w=0; until [[ $(att_fcp_share_items "$fapp") == *"Apple Devices 4K"* ]] || (( w > 200 )); do sleep 3; (( w++ )); done
+      fi
+      att_fcp_has_project "$fapp" && print "  Final Cut: project opens, export destination is there." \
+        || print "  !! Final Cut still has no project in the timeline: Final Cut parts will be left out (and rerun)."
+    fi
+    whence att_quit_hard >/dev/null && att_quit_hard "$(att_fcp_proc "Final Cut Pro")" || osascript -e "tell application \"$(att_fcp_proc "Final Cut Pro")\" to quit" >/dev/null 2>&1
+    sleep 3
+  fi
+  local lapp=$(att_app_path "Logic Pro") lprj="$r/Logic Test/NewLogicBenchmarkTest 2.logicx"
+  if (( need_logic )) && [[ -n $lapp && -e $lprj ]]; then
+    print "  Logic: opening the 600-track project once to clear any first-launch windows..."
+    open -a "$lapp" "$lprj"
+    local lp=${${lapp:t}%.app} ok=0 i
+    for i in {1..45}; do osascript -e "tell application \"System Events\" to get name of windows of process \"$lp\"" 2>/dev/null | grep -q "NewLogicBenchmarkTest" && { ok=1; break; }; sleep 2; done
+    if (( ! ok )); then
+      whence att_say >/dev/null && att_say "Logic needs you once."
+      print "  ** Logic didn't show the project. Click through any Logic window (sound library, what's new, 'open'),"
+      print "     until the project is on screen. Waiting up to 10 min..."
+      for i in {1..300}; do osascript -e "tell application \"System Events\" to get name of windows of process \"$lp\"" 2>/dev/null | grep -q "NewLogicBenchmarkTest" && { ok=1; break; }; sleep 2; done
+    fi
+    (( ok )) && print "  Logic: project opens." || print "  !! Logic still didn't open the project: its number will be left out (and rerun)."
+    osascript -e "tell application \"$lp\" to quit saving no" >/dev/null 2>&1; sleep 3; pkill -x "$lp" 2>/dev/null
   fi
   print "  First-time prompts done. Nothing else should need you."
   print "-----------------------------------------------------------------"

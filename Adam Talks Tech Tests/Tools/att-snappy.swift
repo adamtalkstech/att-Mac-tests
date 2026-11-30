@@ -44,14 +44,26 @@ let LIMIT = 20000.0   // give up after 20 s
 switch a[1] {
 case "app":
     let name = a[2]
-    guard let app = NSWorkspace.shared.runningApplications.first(where: { $0.localizedName == name }) else { print("-1 1"); exit(0) }
+    // Nov 29: Real Day's "no answer" checks were ALL Logic (-1: listed as "Logic Pro Creator Studio", runs
+    // under another name) and Numbers (142 s each: the activate Apple event hung). Exact name first, then a
+    // regular app whose name starts with ours or ours with it ("Numbers" <-> "Numbers Creator Studio").
+    let apps = NSWorkspace.shared.runningApplications
+    let low = name.lowercased()
+    guard let app = apps.first(where: { $0.localizedName == name }) ?? apps.first(where: { r in
+        guard r.activationPolicy == .regular, let n = r.localizedName?.lowercased(), n.count >= 4 else { return false }
+        return n.hasPrefix(low) || low.hasPrefix(n) }) else { print("-1 1"); exit(0) }
     let pid = app.processIdentifier
     let ax = AXUIElementCreateApplication(pid)
     AXUIElementSetMessagingTimeout(ax, Float(LIMIT / 1000))
     let target = (app.bundleIdentifier.map { "application id \"\($0)\"" }) ?? "application \"\(name)\""
     guard let act = compiled("tell \(target) to activate") else { print("-1 1"); exit(0) }
     let t0 = up()
+    // Nov 29: never let a stuck app hold the test (Numbers' activate took 142 s and froze Real Day's clock).
+    // Same timing as before when the app answers; a watchdog gives up at LIMIT.
+    var activated = false
+    Thread { Thread.sleep(forTimeInterval: LIMIT / 1000); if !activated { print(String(format: "%.0f 1", LIMIT)); exit(0) } }.start()
     _ = run(act)
+    activated = true
     // 1. the app answers: a swapped-out or busy app can't reply until its main thread is free
     var v: CFTypeRef?
     let ok = AXUIElementCopyAttributeValue(ax, kAXWindowsAttribute as CFString, &v) == .success
