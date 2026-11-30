@@ -1,0 +1,171 @@
+#!/bin/zsh
+ATT_STEP=17L
+source "${0:A:h:h}/Tools/att-card.zsh" 2>/dev/null || { print "Can't find Tools/att-card.zsh. Run Update Scripts first."; exit 1; }
+source "${0:A:h:h}/Tools/att-appmem.zsh"
+# =============================================================================
+#  att-loaded.zsh  -  Clean vs Loaded: does more RAM make your work faster?  (v1, Nov 30 2026)
+# =============================================================================
+#  Replaces App RAM / the stacker / Real Day creator as THE RAM test (those depended on scripts
+#  driving Final Cut, Logic and Numbers, which macOS 27 keeps breaking). Only uses apps that
+#  script reliably: the Lightroom plugin, HandBrakeCLI, LM Studio, Safari.
+#
+#  CLEAN run  (nothing else open):  Lightroom 200-photo export, HandBrake 4K->1080p (VideoToolbox),
+#                                   Qwen 9B writing speed (Roman 10 prompt)
+#  LOADED run (memory full like a real day: the same 80 Safari tabs + Qwen 9B loaded the whole time):
+#                                   the same three tasks
+#  Card: each task clean -> loaded and how much slower, plus swap, worst memory pressure, SSD written
+#  and memory used during the loaded run. Same load on every Mac, so the 16 vs 24 vs 32GB gap is RAM.
+#
+#  BEFORE: Lightroom Classic with the 497-photo test catalog (same as 2 Lightroom Exports).
+#  RUN:    double-click "10 Clean vs Loaded (RAM test)". About 25-30 min, hands off.
+#  Options in front: SKIP="lr hb qwen"  TABS=80
+# =============================================================================
+zmodload zsh/datetime
+HERE=${0:A:h}; ROOT=${HERE:h}; TOOLS="$ROOT/Tools"
+[[ $ROOT == $HOME/Downloads/"Adam Talks Tech Tests" ]] || { print "Run this from ~/Downloads/Adam Talks Tech Tests."; exit 1; }
+MACNAME=$(scutil --get ComputerName 2>/dev/null); MACNAME=${MACNAME:-$(hostname -s)}
+RAM_GB=$(( $(sysctl -n hw.memsize) / 1073741824 ))
+TABS=${TABS:-80}
+OUT="$ROOT/Results/$MACNAME/Memory"; mkdir -p "$OUT"
+STAMP=$(date +%Y-%m-%d_%H-%M)
+CARD="$OUT/loaded_${STAMP}.txt"; SAMPLES="$OUT/loaded_${STAMP}_samples.csv"; LOGF="$OUT/loaded_${STAMP}_log.txt"
+want() { [[ " $SKIP " != *" $1 "* ]]; }
+say_() { print -r -- "$*" | tee -a "$LOGF"; }
+
+# ---------- what this Mac has ----------
+SITES=("${(@f)$(sed -n "/^SITES=(/,/^)/p" "$HERE/att-tabtest.zsh" | grep -o "https://[^']*")}")
+(( ${#SITES} >= TABS )) || { print "Couldn't read the $TABS test sites from att-tabtest.zsh."; exit 1; }
+LMS=$(command -v lms 2>/dev/null); [[ -z $LMS ]] && LMS="$HOME/.lmstudio/bin/lms"
+key_for() { "$LMS" ls --json 2>/dev/null | jq -r --arg p "$1" '(if type=="array" then . else (.models // .llms // []) end)
+  | [ .[] | select((((.path // "") + " " + (.modelKey // .key // "")) | test($p; "i"))) ][0] | (.modelKey // .key) // empty' 2>/dev/null; }
+Q9=""; [[ -x $LMS ]] && { Q9=$(key_for 'qwen3\.5-9b-mlx-4bit'); [[ -z $Q9 ]] && Q9=$(key_for 'qwen3\.5-9b'); }
+if [[ -z $Q9 ]] && [[ -f "$ROOT/AI Tests/att-models.zsh" ]]; then
+  zsh "$ROOT/AI Tests/att-models.zsh" get Qwen3.5-9B-MLX-4bit >/dev/null 2>&1; Q9=$(key_for 'qwen3\.5-9b')
+fi
+HB=""; for c in "$ROOT/HandBrake Test/HandBrakeCLI" /opt/homebrew/bin/HandBrakeCLI /usr/local/bin/HandBrakeCLI; do [[ -x $c ]] && { HB=$c; break; }; done
+[[ -z $HB ]] && HB=$(command -v HandBrakeCLI 2>/dev/null)
+SRC=""; for f in "$ROOT/HandBrake Test"/*.(mov|mp4|mkv|m4v|MOV|MP4)(N); do SRC=$f; break; done
+LRAPP=$(print -l /Applications/Adobe\ Lightroom\ Classic/*.app(N) /Applications/*Lightroom\ Classic*.app(N) | head -1)
+LRPROC="${${LRAPP:t}%.app}"
+[[ -z $LRAPP ]] && { SKIP="$SKIP lr"; NOTE+=("Lightroom Classic isn't installed: Lightroom part skipped."); }
+[[ -z $HB || -z $SRC ]] && { SKIP="$SKIP hb"; NOTE+=("HandBrakeCLI or the Tears of Steel file isn't in HandBrake Test: run HandBrake once (it sets itself up). HandBrake part skipped."); }
+[[ -z $Q9 ]] && { SKIP="$SKIP qwen"; NOTE+=("Qwen 9B isn't on this Mac and couldn't be copied: the load and the Qwen part use Safari only."); }
+
+print "================ ATT Clean vs Loaded (RAM test) ================" | tee "$LOGF"
+print "Mac: $MACNAME | $(sysctl -n machdep.cpu.brand_string) | ${RAM_GB}GB" | tee -a "$LOGF"
+print "Tasks: $(want lr && print 'Lightroom 200 export, ')$(want hb && print 'HandBrake VideoToolbox, ')$(want qwen && print 'Qwen 9B speed')" | tee -a "$LOGF"
+print "Load: $TABS Safari tabs$([[ -n $Q9 ]] && print ' + Qwen 9B loaded') the whole loaded run" | tee -a "$LOGF"
+print "Hands off, about 25-30 min. Don't use the Mac." | tee -a "$LOGF"
+(( ${#NOTE} )) && print -l "  ${^NOTE}" | tee -a "$LOGF"
+print "================================================================" | tee -a "$LOGF"
+sudo -v 2>/dev/null   # (optional) lets the background-service wake-up reach the root ones
+
+# ---------- memory sampler (every 5 s): phase, swap GB, pressure level, memory used GB, compressed GB ----------
+ssd_written_bytes() { ioreg -c IOBlockStorageDriver -r -w0 2>/dev/null | grep -o '"Bytes (Write)"=[0-9]*' | cut -d= -f2 | awk '{s+=$1} END{printf "%.0f", s}'; }
+swap_gb() { sysctl -n vm.swapusage 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="used"){v=$(i+2); u=substr(v,length(v)); v+=0; if(u=="G")v*=1024; printf "%.2f", v/1024}}'; }
+print "time,phase,swap_GB,pressure_level,mem_used_GB,compressed_GB" > "$SAMPLES"
+( trap 'exit 0' TERM
+  while true; do
+    m=$(att_mem_used)
+    print "$(date +%H:%M:%S),$(cat /tmp/att-loaded-phase 2>/dev/null),$(swap_gb),$(sysctl -n kern.memorystatus_vm_pressure_level 2>/dev/null),${m%%|*},$(print $m | cut -d'|' -f4)" >> "$SAMPLES"
+    sleep 5
+  done ) &!
+SAMPLER=$!
+trap 'kill $SAMPLER 2>/dev/null; rm -f /tmp/att-loaded-phase' EXIT
+trap 'print "\nStopped."; exit 130' INT TERM
+phase() { print -r -- "$1" > /tmp/att-loaded-phase; }
+
+# ---------- the three tasks ----------
+typeset -A T   # T[clean:lr] = seconds etc.
+run_lr() {   # $1 = clean|loaded ; $2 = apps to keep open
+  want lr || return 0
+  say_ "\n[$(date +%H:%M:%S)] $1: Lightroom 200-photo export (Lightroom's own clock)..."
+  local res="$ROOT/Export/att-lr-results.txt"
+  ATT_EXPERIMENT=1 NOCOOL=1 ATT_KEEP="$2" COUNTS="200" ATT_NOSYNC=1 NOUPLOAD=1 zsh "$TOOLS/att-lr-exports.zsh" >> "$LOGF" 2>&1
+  local s=$(sed -n 's/^RUN|200|\([0-9.]*\)|.*/\1/p' "$res" 2>/dev/null | tail -1)
+  local f=$(sed -n 's/^RUN|200|[0-9.]*|\([0-9]*\).*/\1/p' "$res" 2>/dev/null | tail -1)
+  if [[ -n $s ]] && (( ${f:-0} >= 200 )); then T[$1:lr]=$s; say_ "  Lightroom 200: ${s}s"
+  else say_ "  !! Lightroom export didn't finish (${f:-0} files). See $LOGF"; fi
+}
+run_hb() {
+  want hb || return 0
+  say_ "\n[$(date +%H:%M:%S)] $1: HandBrake 4K -> 1080p, VideoToolbox H.265..."
+  local out="$TMPDIR/att-loaded-hb.mp4" t0=$EPOCHREALTIME
+  "$HB" -i "$SRC" -o "$out" --preset "Fast 1080p30" -e vt_h265 > "$OUT/.hb_$1.log" 2>&1
+  local rc=$? s=$(( EPOCHREALTIME - t0 ))
+  if (( rc == 0 )) && [[ -s $out ]]; then T[$1:hb]=$(printf "%.2f" $s); say_ "  HandBrake: ${T[$1:hb]}s"
+  else say_ "  !! HandBrake failed (exit $rc)."; fi
+  rm -f "$out"
+}
+ROMAN10="Write exactly 10 paragraphs about the history of the Roman Empire, from its founding to the fall of the Western Empire."
+run_qwen() {
+  want qwen || return 0
+  say_ "\n[$(date +%H:%M:%S)] $1: Qwen 9B writing speed (Roman 10, thinking off)..."
+  "$LMS" server start >/dev/null 2>&1
+  "$LMS" ps 2>/dev/null | grep -qi "qwen3.5-9b" || "$LMS" load "$Q9" --yes --context-length 8192 >/dev/null 2>&1
+  local p="$TMPDIR/att-loaded-q.json" r="$TMPDIR/att-loaded-r.json" tps
+  jq -n --arg m "$Q9" --arg q "$ROMAN10" '{model:$m, prompt:("<|im_start|>user\n"+$q+"<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"), max_tokens:1500, temperature:0, stream:false, stop:["<|im_end|>","<|endoftext|>"]}' > "$p"
+  curl -s -m 900 http://localhost:1234/api/v0/completions -H 'Content-Type: application/json' -d @"$p" > "$r"
+  tps=$(jq -r '.stats.tokens_per_second // empty' "$r" 2>/dev/null)
+  if [[ -n $tps ]]; then T[$1:qwen]=$(printf "%.2f" $tps); say_ "  Qwen 9B: ${T[$1:qwen]} tok/s"
+  else say_ "  !! Qwen didn't answer (LM Studio). $(head -c 200 "$r" 2>/dev/null)"; fi
+}
+
+# ---------- CLEAN ----------
+"$LMS" unload --all >/dev/null 2>&1
+osascript -e 'tell application "Safari" to close every window' >/dev/null 2>&1; att_quit_hard Safari 2>/dev/null
+ATT_KEEP="$LRPROC" att_cooldown
+phase clean; W0=$(ssd_written_bytes)
+run_lr clean "$LRPROC"
+run_hb clean
+run_qwen clean
+"$LMS" unload --all >/dev/null 2>&1
+W1=$(ssd_written_bytes)
+
+# ---------- LOAD the Mac: same tabs + Qwen 9B on every Mac ----------
+phase filling
+say_ "\n[$(date +%H:%M:%S)] Filling memory: $TABS Safari tabs (3 s apart)$([[ -n $Q9 ]] && print ' + Qwen 9B loaded')..."
+for (( i = 1; i <= TABS; i++ )); do open -a Safari "${SITES[$i]}"; sleep 3; done
+[[ -n $Q9 ]] && { "$LMS" server start >/dev/null 2>&1; "$LMS" load "$Q9" --yes --context-length 8192 >/dev/null 2>&1; }
+say_ "  Settling 60 s..."; sleep 60
+LOADED_START_SWAP=$(swap_gb)
+phase loaded; W2=$(ssd_written_bytes)
+run_lr loaded "$LRPROC,Safari,LM Studio"
+run_hb loaded
+run_qwen loaded
+W3=$(ssd_written_bytes)
+phase done
+
+# ---------- clean up ----------
+"$LMS" unload --all >/dev/null 2>&1
+osascript -e 'tell application "Safari" to close every window' >/dev/null 2>&1; att_quit_hard Safari 2>/dev/null
+kill $SAMPLER 2>/dev/null; sleep 1
+
+# ---------- card ----------
+pct() { awk -v c="$1" -v l="$2" -v up="$3" 'BEGIN{ if (c==""||l==""||c==0) {print "?"; exit}
+  d = (up=="higher") ? (c-l)/c*100 : (l-c)/c*100; printf "%+.0f%%", d }'; }
+fmt() { local s=$1 m; [[ -z $s ]] && { print "?"; return; }; m=$(( ${s%.*} / 60 )); (( m > 0 )) && printf "%dm %.1fs" $m $(( s - m*60 )) || printf "%.1fs" $s; }
+lvl() { case $1 in 4) print red;; 2) print yellow;; *) print green;; esac; }
+PEAKSWAP=$(awk -F, '$2=="loaded"{if($3>m)m=$3} END{printf "%.1f", m+0}' "$SAMPLES")
+WORST=$(awk -F, '$2=="loaded"{if($4>m)m=$4} END{print m+0}' "$SAMPLES")
+YSEC=$(awk -F, '$2=="loaded" && $4>=2 {n++} END{print (n+0)*5}' "$SAMPLES")
+MEMPK=$(awk -F, '$2=="loaded"{if($5>m)m=$5} END{printf "%.1f", m+0}' "$SAMPLES")
+SSDL=$(awk -v a="$W2" -v b="$W3" 'BEGIN{printf "%.1f", (b-a)/1e9}')
+SSDC=$(awk -v a="$W0" -v b="$W1" 'BEGIN{printf "%.1f", (b-a)/1e9}')
+{
+  att_card_start "Clean vs Loaded (RAM test): same tasks, empty Mac vs ${TABS} Safari tabs$([[ -n $Q9 ]] && print ' + Qwen 9B') open"
+  printf "  %-26s %12s %12s %9s\n" "Task" "Clean" "Loaded" "Change"
+  want lr   && printf "  %-26s %12s %12s %9s\n" "Lightroom 200 export" "$(fmt ${T[clean:lr]})" "$(fmt ${T[loaded:lr]})" "$(pct "${T[clean:lr]}" "${T[loaded:lr]}") slower"
+  want hb   && printf "  %-26s %12s %12s %9s\n" "HandBrake 4K->1080p (VT)" "$(fmt ${T[clean:hb]})" "$(fmt ${T[loaded:hb]})" "$(pct "${T[clean:hb]}" "${T[loaded:hb]}") slower"
+  want qwen && printf "  %-26s %12s %12s %9s\n" "Qwen 9B writing (tok/s)" "${T[clean:qwen]:-?}" "${T[loaded:qwen]:-?}" "$(pct "${T[clean:qwen]}" "${T[loaded:qwen]}" higher) slower"
+  print "  Loaded run: memory used peak ${MEMPK} of ${RAM_GB} GB | swap peak ${PEAKSWAP} GB (was ${LOADED_START_SWAP} at the start) | worst pressure $(lvl $WORST) (${YSEC}s yellow/red) | SSD written ${SSDL} GB (clean run ${SSDC} GB)"
+  for k in clean:lr loaded:lr clean:hb loaded:hb clean:qwen loaded:qwen; do
+    [[ $SKIP == *${k#*:}* ]] && continue
+    [[ -z ${T[$k]} ]] && print "!! ${k/:/ } is missing: rerun before logging."
+  done
+  att_log "New Tests" "Clean vs Loaded" "LR 200 $(fmt ${T[clean:lr]}) -> $(fmt ${T[loaded:lr]}) ($(pct "${T[clean:lr]}" "${T[loaded:lr]}")) | HandBrake VT $(fmt ${T[clean:hb]}) -> $(fmt ${T[loaded:hb]}) ($(pct "${T[clean:hb]}" "${T[loaded:hb]}")) | Qwen 9B ${T[clean:qwen]:-?} -> ${T[loaded:qwen]:-?} tok/s ($(pct "${T[clean:qwen]}" "${T[loaded:qwen]}" higher) slower)"
+  att_log "New Tests" "Loaded run" "mem ${MEMPK}/${RAM_GB} GB | swap ${PEAKSWAP} GB | $(lvl $WORST) (${YSEC}s yellow/red) | SSD ${SSDL} GB"
+  att_card_end
+} | tee "$CARD"
+print "Saved: ${CARD/#$HOME/~}  (every 5-s sample: ${SAMPLES:t})"
+afplay /System/Library/Sounds/Glass.aiff 2>/dev/null

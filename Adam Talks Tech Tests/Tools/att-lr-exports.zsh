@@ -64,7 +64,7 @@ print "Waiting for the Mac to cool down and go idle (Lightroom loading the catal
 zsh "$TOOLS/att-lr-fill.zsh"
 
 # 2. Cool, quiet Mac (other apps quit, heat back to Nominal), then start the test from the menu (or ask once)
-ATT_KEEP="$LRPROC" att_cooldown
+ATT_KEEP="$LRPROC${ATT_KEEP:+,$ATT_KEEP}" att_cooldown   # Nov 30: the Clean vs Loaded test keeps Safari + LM Studio open
 print "Starting: Library > Plug-in Extras > ATT Export Test (500 / 200 / 50)"
 # Nov 30: after a restart Lightroom takes a while to open the catalog; keep trying the menu for up to 3 min
 for try in {1..36}; do
