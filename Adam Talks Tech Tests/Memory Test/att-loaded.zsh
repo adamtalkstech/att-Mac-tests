@@ -81,8 +81,8 @@ typeset -A T   # T[clean:lr] = seconds etc.
 # Nov 30 (Adam: "can't use Adobe at all"): Adobe allows 2 signed-in Macs, so the RAM test uses no Adobe.
 # Photo task = 200 of the test RAWs converted to full-size JPEG by Apple's own RAW engine (sips: the same
 # Core Image RAW decoder Photos and Preview use), 6 at a time. Built into macOS, no sign-in, never hangs.
-# Nov 30: Adam's own 6K S5IIX clip (first 3 min) downscaled to 4K HEVC = the heavy export where RAM shows
-SIXK=""; for f in "$ROOT/Memory Test"/6K\ test\ clip.*(N) /Volumes/*/"Adam Talks Tech Tests"/"Memory Test"/6K\ test\ clip.*(N); do SIXK=$f; break; done
+# Nov 30: Adam's own open-gate clip (5088x3392 10-bit HEVC, 2:34) downscaled to 4K HEVC = the heavy export where RAM shows
+SIXK=""; for f in "$ROOT/Memory Test"/(Heavy|6K)\ test\ clip.*(N) /Volumes/*/"Adam Talks Tech Tests"/"Memory Test"/(Heavy|6K)\ test\ clip.*(N); do SIXK=$f; break; done
 RAWDIR="$ROOT/Lightroom Test/RAWs"
 if [[ ! -d $RAWDIR ]] || (( $(ls "$RAWDIR" 2>/dev/null | wc -l) < 200 )); then
   for d in /Volumes/*/"Adam Talks Tech Tests"/"Lightroom Test"/RAWs(N/); do RAWDIR=$d; break; done
@@ -122,14 +122,15 @@ run_media() {   # $1 = clean|loaded
   for key in $keys; do
     local src=$SRC
     case $key in
-      sixk)   preset=PresetHEVC3840x2160; src=$SIXK; label="6K S5IIX -> 4K HEVC (heavy)" ;;
+      sixk)   preset=PresetHEVC3840x2160; src=$SIXK; label="Open gate 5K -> 4K HEVC (heavy)" ;;
       hevc)   preset=PresetHEVC3840x2160;       label="4K HEVC (media engine)" ;;
       prores) preset=PresetAppleProRes422LPCM;  label="ProRes 422 (media engine)" ;;
     esac
     say_ "\n[$(date +%H:%M:%S)] $1: Apple export, 3 min of 4K -> $label..."
     out="$TMPDIR/att-loaded-$key.mov"; rm -f "$out"
     t0=$EPOCHREALTIME
-    avconvert --source "$src" --preset $preset --output "$out" --start 0 --duration 180 --replace > "$OUT/.av_${1}_$key.log" 2>&1
+    local dur=(--start 0 --duration 180); [[ $key == sixk ]] && dur=()   # heavy clip: whole clip
+    avconvert --source "$src" --preset $preset --output "$out" $dur --replace > "$OUT/.av_${1}_$key.log" 2>&1
     rc=$?; s=$(( EPOCHREALTIME - t0 ))
     if (( rc == 0 )) && [[ -s $out ]]; then T[$1:$key]=$(printf "%.2f" $s); say_ "  $label: ${T[$1:$key]}s"
     else say_ "  !! avconvert $key failed (exit $rc): $(tail -2 "$OUT/.av_${1}_$key.log" | tr '\n' ' ')"; fi
@@ -201,14 +202,14 @@ SSDC=$(awk -v a="$W0" -v b="$W1" 'BEGIN{printf "%.1f", (b-a)/1e9}')
   want hb   && printf "  %-26s %12s %12s %9s\n" "HandBrake 4K->1080p (VT)" "$(fmt ${T[clean:hb]})" "$(fmt ${T[loaded:hb]})" "$(pct "${T[clean:hb]}" "${T[loaded:hb]}") slower"
   want media && printf "  %-26s %12s %12s %9s\n" "Apple 4K HEVC export" "$(fmt ${T[clean:hevc]})" "$(fmt ${T[loaded:hevc]})" "$(pct "${T[clean:hevc]}" "${T[loaded:hevc]}") slower"
   want media && printf "  %-26s %12s %12s %9s\n" "Apple ProRes 422 export" "$(fmt ${T[clean:prores]})" "$(fmt ${T[loaded:prores]})" "$(pct "${T[clean:prores]}" "${T[loaded:prores]}") slower"
-  [[ -n $SIXK ]] && want media && printf "  %-26s %12s %12s %9s\n" "6K -> 4K HEVC (heavy)" "$(fmt ${T[clean:sixk]})" "$(fmt ${T[loaded:sixk]})" "$(pct "${T[clean:sixk]}" "${T[loaded:sixk]}") slower"
+  [[ -n $SIXK ]] && want media && printf "  %-26s %12s %12s %9s\n" "5K -> 4K HEVC (heavy)" "$(fmt ${T[clean:sixk]})" "$(fmt ${T[loaded:sixk]})" "$(pct "${T[clean:sixk]}" "${T[loaded:sixk]}") slower"
   want qwen && printf "  %-26s %12s %12s %9s\n" "Qwen 9B writing (tok/s)" "${T[clean:qwen]:-?}" "${T[loaded:qwen]:-?}" "$(pct "${T[clean:qwen]}" "${T[loaded:qwen]}" higher) slower"
   print "  Loaded run: memory used peak ${MEMPK} of ${RAM_GB} GB | compressed peak ${COMPPK} GB | swap peak ${PEAKSWAP} GB (was ${LOADED_START_SWAP} at the start) | worst pressure $(lvl $WORST) (${YSEC}s yellow/red) | SSD written ${SSDL} GB (clean run ${SSDC} GB)"
   for k in clean:photos loaded:photos clean:hb loaded:hb clean:hevc loaded:hevc clean:prores loaded:prores $([[ -n $SIXK ]] && print "clean:sixk loaded:sixk") clean:qwen loaded:qwen; do
     [[ $SKIP == *${k#*:}* ]] && continue; [[ ${k#*:} == (hevc|prores) && $SKIP == *media* ]] && continue
     [[ -z ${T[$k]} ]] && print "!! ${k/:/ } is missing: rerun before logging."
   done
-  att_log "New Tests" "Clean vs Loaded" "Photos 200 RAW $(fmt ${T[clean:photos]}) -> $(fmt ${T[loaded:photos]}) ($(pct "${T[clean:photos]}" "${T[loaded:photos]}")) | HandBrake VT $(fmt ${T[clean:hb]}) -> $(fmt ${T[loaded:hb]}) ($(pct "${T[clean:hb]}" "${T[loaded:hb]}")) | Apple HEVC $(fmt ${T[clean:hevc]}) -> $(fmt ${T[loaded:hevc]}) ($(pct "${T[clean:hevc]}" "${T[loaded:hevc]}")) | Apple ProRes $(fmt ${T[clean:prores]}) -> $(fmt ${T[loaded:prores]}) ($(pct "${T[clean:prores]}" "${T[loaded:prores]}")) $([[ -n $SIXK ]] && print "| 6K->4K $(fmt ${T[clean:sixk]}) -> $(fmt ${T[loaded:sixk]}) ($(pct "${T[clean:sixk]}" "${T[loaded:sixk]}")) ")| Qwen 9B ${T[clean:qwen]:-?} -> ${T[loaded:qwen]:-?} tok/s ($(pct "${T[clean:qwen]}" "${T[loaded:qwen]}" higher) slower)"
+  att_log "New Tests" "Clean vs Loaded" "Photos 200 RAW $(fmt ${T[clean:photos]}) -> $(fmt ${T[loaded:photos]}) ($(pct "${T[clean:photos]}" "${T[loaded:photos]}")) | HandBrake VT $(fmt ${T[clean:hb]}) -> $(fmt ${T[loaded:hb]}) ($(pct "${T[clean:hb]}" "${T[loaded:hb]}")) | Apple HEVC $(fmt ${T[clean:hevc]}) -> $(fmt ${T[loaded:hevc]}) ($(pct "${T[clean:hevc]}" "${T[loaded:hevc]}")) | Apple ProRes $(fmt ${T[clean:prores]}) -> $(fmt ${T[loaded:prores]}) ($(pct "${T[clean:prores]}" "${T[loaded:prores]}")) $([[ -n $SIXK ]] && print "| 5K->4K $(fmt ${T[clean:sixk]}) -> $(fmt ${T[loaded:sixk]}) ($(pct "${T[clean:sixk]}" "${T[loaded:sixk]}")) ")| Qwen 9B ${T[clean:qwen]:-?} -> ${T[loaded:qwen]:-?} tok/s ($(pct "${T[clean:qwen]}" "${T[loaded:qwen]}" higher) slower)"
   att_log "New Tests" "Loaded run" "mem ${MEMPK}/${RAM_GB} GB | compressed ${COMPPK} GB | swap ${PEAKSWAP} GB | $(lvl $WORST) (${YSEC}s yellow/red) | SSD ${SSDL} GB"
   att_card_end
 } | tee "$CARD"
