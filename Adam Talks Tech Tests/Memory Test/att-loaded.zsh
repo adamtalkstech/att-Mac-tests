@@ -87,9 +87,14 @@ SIXK=""; for f in "$ROOT/Memory Test"/(Heavy|6K)\ test\ clip.*(N) /Volumes/*/"Ad
 # Nov 30 (Adam: "we want the heavy clip on all of them"): copy it onto this Mac the first time a drive has it
 # (3.6 GB, needs 20 GB free), so later runs don't need the drive. No clip anywhere = the card is held.
 if [[ -n $SIXK && $SIXK == /Volumes/* && $SIXK != "$ROOT"/* && -d "$ROOT/Memory Test" ]]; then
+  if (( $(df -k "$ROOT" | awk 'NR==2{print $4}') > 20971520 )); then :
+  else print "Not enough free space to copy the heavy clip onto this Mac: using it straight from the drive."; fi
   if (( $(df -k "$ROOT" | awk 'NR==2{print $4}') > 20971520 )); then
     print "Copying the heavy test clip onto this Mac (one time, ~3.6 GB)..."
-    cp "$SIXK" "$ROOT/Memory Test/${SIXK:t}.part" && mv "$ROOT/Memory Test/${SIXK:t}.part" "$ROOT/Memory Test/${SIXK:t}" && SIXK="$ROOT/Memory Test/${SIXK:t}"
+    _c0=$EPOCHREALTIME
+    if cp "$SIXK" "$ROOT/Memory Test/${SIXK:t}.part" && mv "$ROOT/Memory Test/${SIXK:t}.part" "$ROOT/Memory Test/${SIXK:t}"; then
+      SIXK="$ROOT/Memory Test/${SIXK:t}"; printf "  Heavy clip copied (%.0fs). Next runs on this Mac skip this.\n" $(( EPOCHREALTIME - _c0 ))
+    else rm -f "$ROOT/Memory Test/${SIXK:t}.part"; print "  Copy failed: using the clip straight from the drive this time."; fi
   fi
 fi
 [[ -z $SIXK ]] && { print "\n!! Heavy test clip not found: plug in a test drive that has Memory Test/Heavy test clip.mov."; print "   The run goes on, but the card will be held (not logged) until it's rerun with the clip.\n"; afplay /System/Library/Sounds/Sosumi.aiff 2>/dev/null; } | tee -a "$LOGF"
