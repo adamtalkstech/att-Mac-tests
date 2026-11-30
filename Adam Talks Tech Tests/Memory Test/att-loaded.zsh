@@ -93,9 +93,16 @@ SAMPLER=$!
 # Nov 30: these REPLACED att-card's traps, so paused background services (Spotlight, Photos, etc.) were never
 # woken after a run or a Control-C, and Final Cut wouldn't open afterward. Now they chain to att-card's.
 trap 'kill $SAMPLER 2>/dev/null; rm -f /tmp/att-loaded-phase; att_resume_bg; att_sync_results; att_upload_results; att_refresh_next' EXIT
-trap 'print "\nStopped."; kill $SAMPLER 2>/dev/null; rm -f /tmp/att-loaded-phase; att_resume_bg; att_sync_results; att_upload_results; exit 130' INT TERM HUP
+trap 'print "\nStopped."; tick_stop; kill $SAMPLER 2>/dev/null; rm -f /tmp/att-loaded-phase; att_resume_bg; att_sync_results; att_upload_results; exit 130' INT TERM HUP
 phase() { print -r -- "$1" > /tmp/att-loaded-phase; }
 
+# Nov 30 (Adam: "I like when the terminal shows progress"): while a task runs, show a live
+# "working... 0:45" counter on the same line (screen only, not the log). Extra info per task via $1.
+TICK_PID=""
+tick_start() { ( local t0=$EPOCHSECONDS e; while sleep 5; do e=$(( EPOCHSECONDS - t0 )); printf "\r    working... %d:%02d %s   " $(( e / 60 )) $(( e % 60 )) "$($1 2>/dev/null)"; done ) &! TICK_PID=$!; }
+tick_stop() { [[ -n $TICK_PID ]] && kill $TICK_PID 2>/dev/null; TICK_PID=""; printf "\r%60s\r" ""; }
+jpg_count() { print "($(ls "$TMPDIR/att-loaded-jpg" 2>/dev/null | wc -l | tr -d ' ') of 200 photos)"; }
+mem_now() { local m=$(att_mem_used 2>/dev/null); [[ -n $m ]] && print "(memory used ${m%%|*} GB, swap $(swap_gb) GB)"; }
 # ---------- the three tasks ----------
 typeset -A T   # T[clean:lr] = seconds etc.
 # Nov 30 (Adam: "can't use Adobe at all"): Adobe allows 2 signed-in Macs, so the RAM test uses no Adobe.
@@ -130,7 +137,9 @@ run_photos() {
   raws=(${${(o)raws}[1,200]})
   (( ${#raws} >= 200 )) || say_ "  (only ${#raws} RAW files found)"
   local t0=$EPOCHREALTIME
+  tick_start jpg_count
   print -l -- $raws | xargs -P 6 -I{} sh -c 'sips -s format jpeg -s formatOptions 100 "$1" --out "$2/$(basename "$1").jpg" >/dev/null 2>&1' _ {} "$out"
+  tick_stop
   local s=$(( EPOCHREALTIME - t0 )) n=$(ls "$out" | wc -l | tr -d ' ')
   if (( n >= ${#raws} - 2 && n > 0 )); then T[${1}:photos]=$(printf "%.2f" $s); say_ "  RAW -> JPEG: ${T[${1}:photos]}s ($n files)"
   else say_ "  !! Only $n of ${#raws} photos converted."; fi
@@ -140,8 +149,9 @@ run_hb() {
   want hb || return 0
   say_ "\n[$(date +%H:%M:%S)] $1: HandBrake 4K -> 1080p, VideoToolbox H.265..."
   local out="$TMPDIR/att-loaded-hb.mp4" t0=$EPOCHREALTIME
+  tick_start mem_now
   "$HB" -i "$SRC" -o "$out" --preset "Fast 1080p30" -e vt_h265 > "$OUT/.hb_$1.log" 2>&1
-  local rc=$? s=$(( EPOCHREALTIME - t0 ))
+  local rc=$? s=$(( EPOCHREALTIME - t0 )); tick_stop
   if (( rc == 0 )) && [[ -s $out ]]; then T[${1}:hb]=$(printf "%.2f" $s); say_ "  HandBrake: ${T[${1}:hb]}s"
   else say_ "  !! HandBrake failed (exit $rc)."; fi
   rm -f "$out"
@@ -177,8 +187,9 @@ run_media() {   # $1 = clean|loaded
       [[ $way == hq ]] && pr=PresetHEVCHighestQuality
       out="$TMPDIR/att-loaded-$key.$ext"; rm -f "$out"
       t0=$EPOCHREALTIME
+      tick_start mem_now
       avconvert --source "$src" --preset $pr --output "$out" $d --replace > "$OUT/.av_${1}_$key.log" 2>&1
-      rc=$?; s=$(( EPOCHREALTIME - t0 ))
+      rc=$?; tick_stop; s=$(( EPOCHREALTIME - t0 ))
       if (( rc == 0 )) && [[ -s $out ]]; then AVWAY[$key]=$way; break; fi
       say_ "  (avconvert $key as $way failed, exit $rc: $(tail -1 "$OUT/.av_${1}_$key.log" | tr -d '\n'))"
       rm -f "$out"
@@ -198,7 +209,9 @@ run_qwen() {
   "$LMS" ps 2>/dev/null | grep -qi "qwen3.5-9b" || "$LMS" load "$Q9" --yes --context-length 8192 >/dev/null 2>&1
   local p="$TMPDIR/att-loaded-q.json" r="$TMPDIR/att-loaded-r.json" tps
   jq -n --arg m "$Q9" --arg q "$ROMAN10" '{model:$m, prompt:("<|im_start|>user\n"+$q+"<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"), max_tokens:1500, temperature:0, stream:false, stop:["<|im_end|>","<|endoftext|>"]}' > "$p"
+  tick_start mem_now
   curl -s -m 900 http://localhost:1234/api/v0/completions -H 'Content-Type: application/json' -d @"$p" > "$r"
+  tick_stop
   tps=$(jq -r '.stats.tokens_per_second // empty' "$r" 2>/dev/null)
   if [[ -n $tps ]]; then T[${1}:qwen]=$(printf "%.2f" $tps); say_ "  Qwen 9B: ${T[${1}:qwen]} tok/s"
   else say_ "  !! Qwen didn't answer (LM Studio). $(head -c 200 "$r" 2>/dev/null)"; fi
@@ -219,9 +232,9 @@ W1=$(ssd_written_bytes)
 # ---------- LOAD the Mac: same tabs + Qwen 9B on every Mac ----------
 phase filling
 say_ "\n[$(date +%H:%M:%S)] Filling memory: $TABS Safari tabs (3 s apart)$([[ -n $Q9 ]] && print ' + Qwen 9B loaded')..."
-for (( i = 1; i <= TABS; i++ )); do open -a Safari "${SITES[$i]}"; sleep 3; done
+for (( i = 1; i <= TABS; i++ )); do open -a Safari "${SITES[$i]}"; printf "\r    tab %d of %d   " $i $TABS; sleep 3; done; print ""
 [[ -n $Q9 ]] && { "$LMS" server start >/dev/null 2>&1; "$LMS" load "$Q9" --yes --context-length 8192 >/dev/null 2>&1; }
-say_ "  Settling 60 s..."; sleep 60
+say_ "  Settling 60 s..."; tick_start mem_now; sleep 60; tick_stop
 LOADED_START_SWAP=$(swap_gb)
 phase loaded; W2=$(ssd_written_bytes)
 run_photos loaded
