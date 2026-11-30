@@ -131,7 +131,6 @@ run_hb() {
 # the frameworks Final Cut and Compressor export through) via macOS's built-in avconvert: the first 3 min of
 # the 4K test movie (like the 3-min Final Cut export) to 4K HEVC and to ProRes 422, both on the media engine.
 typeset -A AVWAY   # which avconvert way worked per export (mov / mp4 / whole), so loaded matches clean
-avinfo_dur() { mdls -raw -name kMDItemDurationSeconds "$1" 2>/dev/null | awk '{printf "%d", $1}'; }
 run_media() {   # $1 = clean|loaded
   want media || return 0
   local preset label key out t0 rc s way
@@ -143,7 +142,8 @@ run_media() {   # $1 = clean|loaded
       hevc)   preset=PresetHEVC3840x2160;       label="4K HEVC (media engine)" ;;
       prores) preset=PresetAppleProRes422LPCM;  label="ProRes 422 (media engine)" ;;
     esac
-    local what="3 min of 4K"; [[ $key == sixk ]] && { what="heavy clip"; local sd=$(avinfo_dur "$src"); (( ${sd:-0} > 0 )) && what="heavy clip ($(( sd / 60 )):$(printf %02d $(( sd % 60 ))))"; }
+    # Nov 30: no mdls here: Spotlight (mds) is paused for the test, so mdls hung forever on every Mac
+    local what="3 min of 4K"; [[ $key == sixk ]] && what="heavy clip (whole 2:34)"
     say_ "\n[$(date +%H:%M:%S)] $1: Apple export, $what -> $label..."
     local dur=(--start 0 --duration 180); [[ $key == sixk ]] && dur=()   # heavy clip: whole clip
     # Nov 30: HEVC from Tears of Steel failed on the MacBook (exit 205, "completed with error:1") while
