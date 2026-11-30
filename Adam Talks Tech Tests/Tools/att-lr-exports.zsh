@@ -87,7 +87,9 @@ NPH=$(sed -n 's/^PHOTOS|//p' "$RES")
     line=$(grep "^RUN|$n|" "$RES" | tail -1); s=$(print -r -- "$line" | cut -d'|' -f3); f=$(print -r -- "$line" | cut -d'|' -f4)
     if [[ -z $s ]]; then print "!! No time for the $n run."; continue; fi
     printf "  %3s photos:  %-12s (%s files)\n" $n "$(fmt $s)" "$f"
-    (( f < n )) && print "!! Only $f of $n files for the $n run: rerun before logging."
+    want=$n; (( n >= 500 && ${NPH:-0} < n && ${NPH:-0} >= n - 5 )) && want=$NPH   # the 500 set is 497 real photos (3 empty files)
+    (( f < want )) && print "!! Only $f of $want files for the $n run: rerun before logging."
+    (( want != n )) && print "     ($n run = all $want photos in the catalog; 3 of the 500 RAW files are empty and never import, same on every Mac)"
     total=$(( total + s ))
     case $n in
       500) att_log "Main Results" "Export Test 500 photos" "$(fmt $s)" ;;

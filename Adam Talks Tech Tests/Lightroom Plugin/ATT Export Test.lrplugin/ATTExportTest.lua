@@ -57,14 +57,18 @@ LrTasks.startAsyncTask(function()
   writeLine('PHOTOS|' .. #named)
 
   for _, n in ipairs(readCounts()) do
-    if #named < n then
+    -- Nov 30: the "500" set has always been 497 photos (3 of the 500 RAW files are empty, 0 bytes, and never import).
+    -- So the 500 run exports every photo in the catalog when it's within 5 of 500; 200 and 50 stay exact.
+    local use = n
+    if #named < n and n >= 500 and #named >= n - 5 then use = #named end
+    if #named < use then
       writeLine('ERROR|' .. n .. '|only ' .. #named .. ' photos in this catalog')
     else
       local dest = child(EXPORT, 'LR-' .. n)
       LrFileUtils.createAllDirectories(dest)
       for old in LrFileUtils.files(dest) do LrFileUtils.delete(old) end   -- test JPGs from an earlier run
       local subset = {}
-      for i = 1, n do subset[i] = named[i].photo end
+      for i = 1, use do subset[i] = named[i].photo end
       local session = LrExportSession {
         photosToExport = subset,
         exportSettings = {
