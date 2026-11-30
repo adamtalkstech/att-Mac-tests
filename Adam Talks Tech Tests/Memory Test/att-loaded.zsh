@@ -46,10 +46,27 @@ HB=""; for c in "$ROOT/HandBrake Test/HandBrakeCLI" /opt/homebrew/bin/HandBrakeC
 [[ -z $HB ]] && HB=$(command -v HandBrakeCLI 2>/dev/null)
 SRC=""; for f in "$ROOT/HandBrake Test"/*.(mov|mp4|mkv|m4v|MOV|MP4)(N) /Volumes/*/"Adam Talks Tech Tests"/"HandBrake Test"/*.(mov|mp4|MOV|MP4)(N); do SRC=$f; break; done
 [[ -z $HB ]] && for c in /Volumes/*/"Adam Talks Tech Tests"/"HandBrake Test"/HandBrakeCLI(N); do HB=$c; break; done
+# Nov 30 (Adam: "it should be going with the run order"): no HandBrakeCLI on this Mac = set it up here,
+# same as the HandBrake test does (dmg from Apps & Installers / a drive, else HandBrake's GitHub, v1.11.2).
+if [[ -z $HB ]]; then
+  _dmg=$(print -l "$ROOT/Apps & Installers"/HandBrakeCLI-*.dmg(N) /Volumes/*/"Adam Talks Tech Tests"/"Apps & Installers"/HandBrakeCLI-*.dmg(N) | head -1)
+  if [[ -z $_dmg ]]; then
+    print "Setting up HandBrakeCLI (one time): downloading 1.11.2 from HandBrake's GitHub..."
+    curl -fsL -o "$TMPDIR/HandBrakeCLI-1.11.2.dmg" "https://github.com/HandBrake/HandBrake/releases/download/1.11.2/HandBrakeCLI-1.11.2.dmg" && _dmg="$TMPDIR/HandBrakeCLI-1.11.2.dmg"
+  fi
+  if [[ -n $_dmg ]]; then
+    _mnt=$(mktemp -d); mkdir -p "$ROOT/HandBrake Test"
+    if hdiutil attach -nobrowse -readonly -mountpoint "$_mnt" "$_dmg" >/dev/null 2>&1; then
+      cp "$_mnt/HandBrakeCLI" "$ROOT/HandBrake Test/HandBrakeCLI" 2>/dev/null; hdiutil detach "$_mnt" -quiet
+      chmod +x "$ROOT/HandBrake Test/HandBrakeCLI" 2>/dev/null; xattr -d com.apple.quarantine "$ROOT/HandBrake Test/HandBrakeCLI" 2>/dev/null
+      [[ -x "$ROOT/HandBrake Test/HandBrakeCLI" ]] && { HB="$ROOT/HandBrake Test/HandBrakeCLI"; print "  HandBrakeCLI set up."; }
+    fi
+  fi
+fi
 # Nov 30: a Mac without the big test files (a laptop for a quick check) can run straight off a plugged-in test drive
 [[ $SRC == /Volumes/* ]] && NOTE+=("Test movie read from the drive (${${SRC#/Volumes/}%%/*}): fine for a check; the queue copies it onto the Mac for real runs.")
 [[ -z $SRC ]] && SKIP="$SKIP media"
-[[ -z $HB || -z $SRC ]] && { SKIP="$SKIP hb"; NOTE+=("HandBrakeCLI or the Tears of Steel file isn't in HandBrake Test: run HandBrake once (it sets itself up). HandBrake part skipped."); }
+[[ -z $HB || -z $SRC ]] && { SKIP="$SKIP hb"; NOTE+=("!! HandBrakeCLI couldn't be set up (no dmg on a drive, no internet) or no Tears of Steel file: HandBrake part skipped, card held."); }
 [[ -z $Q9 ]] && { SKIP="$SKIP qwen"; NOTE+=("Qwen 9B isn't on this Mac and couldn't be copied: the load and the Qwen part use Safari only."); }
 
 print "================ ATT Clean vs Loaded (RAM test) ================" | tee "$LOGF"
@@ -243,6 +260,7 @@ SSDC=$(awk -v a="$W0" -v b="$W1" 'BEGIN{printf "%.1f", (b-a)/1e9}')
     [[ $SKIP == *${k#*:}* ]] && continue; [[ ${k#*:} == (hevc|prores) && $SKIP == *media* ]] && continue
     [[ -z ${T[$k]} ]] && print "!! ${k/:/ } is missing: rerun before logging."
   done
+  [[ " $SKIP " == *" hb "* ]] && print "!! HandBrake was skipped (HandBrakeCLI couldn't be set up): rerun before logging."
   [[ -z $SIXK ]] && want media && print "!! heavy clip missing (no Heavy test clip.mov): plug in a test drive and rerun before logging."
   att_log "New Tests" "Clean vs Loaded" "Photos 200 RAW $(fmt ${T[clean:photos]}) -> $(fmt ${T[loaded:photos]}) ($(pct "${T[clean:photos]}" "${T[loaded:photos]}")) | HandBrake VT $(fmt ${T[clean:hb]}) -> $(fmt ${T[loaded:hb]}) ($(pct "${T[clean:hb]}" "${T[loaded:hb]}")) | Apple HEVC $(fmt ${T[clean:hevc]}) -> $(fmt ${T[loaded:hevc]}) ($(pct "${T[clean:hevc]}" "${T[loaded:hevc]}")) | Apple ProRes $(fmt ${T[clean:prores]}) -> $(fmt ${T[loaded:prores]}) ($(pct "${T[clean:prores]}" "${T[loaded:prores]}")) $([[ -n $SIXK ]] && print "| 5K->4K $(fmt ${T[clean:sixk]}) -> $(fmt ${T[loaded:sixk]}) ($(pct "${T[clean:sixk]}" "${T[loaded:sixk]}")) ")| Qwen 9B ${T[clean:qwen]:-?} -> ${T[loaded:qwen]:-?} tok/s ($(pct "${T[clean:qwen]}" "${T[loaded:qwen]}" higher) slower)"
   att_log "New Tests" "Loaded run" "mem ${MEMPK}/${RAM_GB} GB | compressed ${COMPPK} GB | swap ${PEAKSWAP} GB | $(lvl $WORST) (${YSEC}s yellow/red) | SSD ${SSDL} GB"
