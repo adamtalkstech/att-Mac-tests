@@ -52,13 +52,14 @@ zsh "$TOOLS/att-lr-fill.zsh"
 # 2. Cool, quiet Mac (other apps quit, heat back to Nominal), then start the test from the menu (or ask once)
 ATT_KEEP="$LRPROC" att_cooldown
 print "Starting: Library > Plug-in Extras > ATT Export Test (500 / 200 / 50)"
-osascript -e "tell application \"$LRPROC\" to activate" >/dev/null 2>&1; sleep 2
-osascript -e "tell application \"System Events\" to tell process \"$LRPROC\"
-  keystroke \"g\"
-  delay 1
-  click menu item \"ATT Export Test (500 / 200 / 50)\" of menu 1 of menu item \"Plug-in Extras\" of menu \"Library\" of menu bar 1
-end tell" >/dev/null 2>&1
-for i in {1..20}; do [[ -s $RES ]] && break; sleep 1; done
+# Nov 30: after a restart Lightroom takes a while to open the catalog; keep trying the menu for up to 3 min
+for try in {1..36}; do
+  osascript -e "tell application \"$LRPROC\" to activate" >/dev/null 2>&1; sleep 1
+  osascript -e "tell application \"System Events\" to tell process \"$LRPROC\"
+    click menu item \"ATT Export Test (500 / 200 / 50)\" of menu 1 of menu item \"Plug-in Extras\" of menu \"Library\" of menu bar 1
+  end tell" >/dev/null 2>&1
+  for i in {1..4}; do [[ -s $RES ]] && break 2; sleep 1; done
+done
 if [[ ! -s $RES ]]; then
   afplay /System/Library/Sounds/Sosumi.aiff 2>/dev/null
   print "** Couldn't click the menu. In Lightroom: Library > Plug-in Extras > ATT Export Test (500 / 200 / 50)."
