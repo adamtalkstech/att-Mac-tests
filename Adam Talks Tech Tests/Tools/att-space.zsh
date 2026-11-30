@@ -170,6 +170,20 @@ if [[ $MODE == auto ]] && (( $(gb) < ${ATT_SPACE_TARGET:-45} )); then
       (( have )) || { print "  keeping $rel (no full copy on the drive)"; continue; }
       print "  $rel ($(fmt $(kb "$p")) GB, copy on ${${d#/Volumes/}%%/*})"; zap "offloaded $rel" "$p"
     done
+    # Nov 30: LM Studio's installed models are the biggest thing left on a 256GB Mac. Offload any the drive
+    # has a full copy of, except the ones this run loads (ATT_KEEP "model:<name>"); att-models.zsh get puts
+    # them back from the drive when a test needs them.
+    if (( $(gb) < ${ATT_SPACE_TARGET:-45} )) && [[ "|${ATT_KEEP}|" != *"|AI Tests/LM Studio Models|"* ]]; then
+      for m in $HOME/.lmstudio/models/*/*(N/); do
+        (( $(gb) >= ${ATT_SPACE_TARGET:-45} )) && break
+        [[ "|${ATT_KEEP}|" == *"|model:${m:t}|"* ]] && { print "  keeping model ${m:t} (a test in this run loads it)"; continue; }
+        (( $(kb "$m") < 1048576 )) && continue
+        mdrv=""; for d in /Volumes/*/"Adam Talks Tech Tests"/"AI Tests"/"LM Studio Models"/${m:h:t}/${m:t}(N/); do
+          (( $(kb "$d") >= $(kb "$m") * 98 / 100 )) && { mdrv=${${d#/Volumes/}%%/*}; break; }; done
+        [[ -n $mdrv ]] || { print "  keeping model ${m:t} (no full copy on the drive)"; continue; }
+        print "  model ${m:t} ($(fmt $(kb "$m")) GB, copy on $mdrv)"; zap "offloaded model ${m:t}" "$m"
+      done
+    fi
     G="$HOME/Downloads/Adam Talks Tech Games"
     if (( $(gb) < ${ATT_SPACE_TARGET:-45} )) && [[ -d $G && "|${ATT_KEEP}|" != *"|Games|"* ]]; then
       for d in /Volumes/*/"Adam Talks Tech Games"(N/); do
@@ -203,7 +217,7 @@ if [[ $MODE != auto ]]; then
   done
   for m in $HOME/.lmstudio/models/*/*(N/); do
     [[ ${SAFE[(I)$m]} -gt 0 ]] && continue; (( $(kb "$m") < 1048576 )) && continue
-    [[ "|${ATT_KEEP}|" == *"|AI Tests/LM Studio Models|"* ]] && { print "  keeping model ${m:t} (the AI tests about to run need it)"; continue; }
+    [[ "|${ATT_KEEP}|" == *"|AI Tests/LM Studio Models|"* || "|${ATT_KEEP}|" == *"|model:${m:t}|"* ]] && { print "  keeping model ${m:t} (the AI tests about to run need it)"; continue; }
     ask "model ${m:t}" "$m"
   done
   [[ -d $HOME/.cache/huggingface ]] && ask "Hugging Face cache (image gen models, redownload)" $HOME/.cache/huggingface

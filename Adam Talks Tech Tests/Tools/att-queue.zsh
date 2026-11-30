@@ -87,6 +87,10 @@ for t in $RUN; do case $t in
   qwen27b) want+=(Qwen3.8-27B-MLX-4bit) ;;
   gemma) want+=(gemma-3-4b-it-GGUF) ;;
   ladder) want+=(Qwen3.8-27B-MLX-4bit Qwen3.8-27B-MLX-5bit Qwen3.8-27B-MLX-6bit Qwen3.8-27B-MLX-8bit) ;;
+  # Nov 30: Real Day creator and App RAM load Qwen 9B (App RAM adds the 27B on 32GB+); get them up front too,
+  # so the space clear below keeps just these models instead of the whole models folder
+  realdaycreator) want+=(Qwen3.5-9B-MLX-4bit) ;;
+  appmem) want+=(Qwen3.5-9B-MLX-4bit); (( RAM >= 32 )) && want+=(Qwen3.8-27B-MLX-4bit) ;;
 esac; done
 if (( ${#want} )); then
   print "\nChecking the AI models are on this Mac..."
@@ -178,7 +182,8 @@ if (( $(freegb) < CLEARGB )); then
   export ATT_SPACE_TARGET=$CLEARGB
   print "Under $CLEARGB GB free: clearing test leftovers (Tools/att-space.zsh auto)..."
   KEEP=(); for t in $RUN; do KEEP+=(${(s:|:)NEEDS[$t]}); done
-  [[ " $RUN " == *" "(qwen9b|qwen27b|gemma|ladder|realdaycreator)" "* ]] && KEEP+=("AI Tests/LM Studio Models")
+  # Nov 30: keep only the models this run loads (was the whole models folder: 60-100+ GB on a 256GB Mac)
+  for w in ${(u)want}; do KEEP+=("model:$w"); done
   [[ " $RUN " == *" puget"* ]] && KEEP+=("Puget Test/Assets")
   [[ " $RUN " == *(cyberpunk|game|warthunder|gaming)* ]] && KEEP+=(Games)
   mkdir -p "$ROOT/Results"; ATT_KEEP=${(j:|:)${(u)KEEP}} zsh "$ROOT/Tools/att-space.zsh" auto > "$ROOT/Results/space-last.txt" 2>&1

@@ -293,7 +293,16 @@ if [[ $1 == go ]]; then
       typeset -A SPN; SPN=(xcode "Xcode Test" blender "Blender Test" redautumn "Blender Test" sustained "Blender Test"
         handbrake "HandBrake Test" appmem "Final Cut Test|Logic Test" realdaycreator "Final Cut Test|Logic Test")
       sp_keep=(); for t in ${=GO}; do sp_keep+=(${(s:|:)SPN[$t]}); done
-      [[ " $GO " == *" "(qwen9b|qwen27b|gemma|ladder|realdaycreator)" "* ]] && sp_keep+=("AI Tests/LM Studio Models")
+      # Nov 30: keep only the models these tests load (was the whole models folder)
+      sp_ram=$(( $(sysctl -n hw.memsize) / 1073741824 ))
+      for t in ${=GO}; do case $t in
+        qwen9b|realdaycreator) sp_keep+=("model:Qwen3.5-9B-MLX-4bit") ;;
+        appmem) sp_keep+=("model:Qwen3.5-9B-MLX-4bit"); (( sp_ram >= 32 )) && sp_keep+=("model:Qwen3.8-27B-MLX-4bit") ;;
+        qwen27b) sp_keep+=("model:Qwen3.8-27B-MLX-4bit") ;;
+        gemma) sp_keep+=("model:gemma-3-4b-it-GGUF") ;;
+        ladder) sp_keep+=("model:Qwen3.8-27B-MLX-4bit" "model:Qwen3.8-27B-MLX-5bit" "model:Qwen3.8-27B-MLX-6bit" "model:Qwen3.8-27B-MLX-8bit") ;;
+        sheet) sp_keep+=("AI Tests/LM Studio Models") ;;   # GO=sheet: can't tell which AI tests yet, keep them all
+      esac; done
       print "\n$(sp_free) GB free, this run wants ${sp_need} GB$([[ " $GO " == *" ssdint "* ]] && print " (the Internal SSD test is only clean at 75% full or less)")."
       print "Clearing space first. Test folders the plugged-in drive has a full copy of get cleared by themselves (they come back when a test needs them). You only get asked about the rest.\n"
       if [[ -t 0 ]]; then

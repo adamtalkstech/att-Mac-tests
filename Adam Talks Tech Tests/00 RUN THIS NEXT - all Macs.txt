@@ -87,6 +87,9 @@ REDO=xcode blender redautumn gemma geekbench cinebench logic fcpexports lightroo
 DESKTOP REDO (Nov 22): everything again on 27.2.1 so it matches the M5 Pro laptops. Old numbers stay on the sheet until each rerun lands.
 Nov 30: Puget Bench for Premiere Pro, After Effects and Photoshop are reruns too (Nov 10 runs were PS 27.11 and beta bench builds).
    Puget Bench for Lightroom Classic is current (Nov 16), no rerun. After Effects: run twice, log run 2.
+Nov 30: Qwen 27B (14b) says "Won't load" on Relaxed again (peak 10 GB; the 18-core with the same 24GB loads and swaps).
+   SOP rule: once by hand with LM Studio > Settings > guardrails OFF, log that run with its swap, then set Relaxed back:
+   cd ~/Downloads/"Adam Talks Tech Tests"/"AI Tests" && zsh lmstudio-bench.sh qwen27b
 FIRST: Update Scripts, macOS 27.2.1 (same as the laptops), auto-updates off, restart, 15 min idle, version card (att-versions.zsh).
    Lightroom and Puget Bench for Lightroom Classic: only while no other Mac is running Lightroom.
 WALK-AWAY (~4 h): zsh ~/Downloads/"Adam Talks Tech Tests"/Tools/att-next.zsh go
