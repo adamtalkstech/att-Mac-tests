@@ -1,97 +1,104 @@
 #!/bin/zsh
 # =============================================================================
-#  att-lr-exports.zsh  -  Lightroom Classic exports 500 / 200 / 50, back to back (v1, Nov 30 2026)
+#  att-lr-exports.zsh  -  Lightroom Classic exports 500 / 200 / 50, back to back (v2, Nov 30 2026)
 # =============================================================================
-#  One command for the whole Lightroom export test (Main Results: "Export Test 500 photos",
-#  "200 photos", "50 photos"). It makes an empty folder for each run (Export/LR-500, LR-200,
-#  LR-50; anything left in them from an earlier run is moved to _To Delete, which att-space.zsh
-#  clears), tells you what to select before each run, times each export with
-#  att-export-timer.zsh, and ends with ONE card that auto-logs all three times.
+#  Lightroom times ITSELF: a small Lightroom plugin ("ATT Export Test", in Lightroom Plugin/) exports
+#  the first 500, 200 and 50 photos of the open catalog with fixed settings (JPEG 100, full size, sRGB,
+#  no sharpening) and clocks each export inside Lightroom. No Return key, no folder watching.
+#  This script installs the plugin, starts it (Library > Plug-in Extras), waits, and prints ONE card
+#  that auto-logs Export Test 500 / 200 / 50 photos (Main Results).
 #
-#  BEFORE (once per Mac):
-#   - Lightroom Classic (same version as the other Macs; the card prints it).
-#   - New catalog. Import all 500 RAWs from Adam Talks Tech Tests/Lightroom Test/RAWs with "Add"
-#     (don't copy). Let the import and previews finish. No edits.
-#   - Export settings: JPEG, quality 100, full size (Resize off), no sharpening, no watermark.
-#     Tip: save them as an export preset ("ATT 100 JPG") so each run is the same.
-#
-#  RUN
-#    cd ~/Downloads/"Adam Talks Tech Tests"/Tools && zsh att-lr-exports.zsh
-#    COUNTS="500 200 50" is the default; e.g. COUNTS="500" for one run.
-#  One Mac at a time running Lightroom (same rule as Puget Bench for Lightroom Classic).
+#  BEFORE (once per Mac): Lightroom Classic open with a catalog that has the 500 test RAWs
+#  (Adam Talks Tech Tests/Lightroom Test/RAWs, imported with Add, no edits, previews finished).
+#  RUN:   cd ~/Downloads/"Adam Talks Tech Tests"/Tools && zsh att-lr-exports.zsh
+#  One Mac at a time running Lightroom. COUNTS="500" for a single run.
 # =============================================================================
 ATT_STEP=E6
 source "${0:A:h}/att-card.zsh" 2>/dev/null || { print "Can't find Tools/att-card.zsh. Run Update Scripts first."; exit 1; }
 zmodload zsh/datetime
 TOOLS=${0:A:h}; ROOT=${TOOLS:h}
-[[ $ROOT == /Volumes/* ]] && { print "This is on an external drive. Run it from ~/Downloads/Adam Talks Tech Tests."; exit 1; }
+[[ $ROOT == $HOME/Downloads/"Adam Talks Tech Tests" ]] || { print "Run this from ~/Downloads/Adam Talks Tech Tests (the plugin writes its results there)."; exit 1; }
 MAC=$(scutil --get ComputerName 2>/dev/null); MAC=${MAC:-$(hostname -s)}
 COUNTS=(${=COUNTS:-500 200 50})
 STAMP=$(strftime %Y-%m-%d_%H-%M $EPOCHSECONDS)
-OUT="$ROOT/Results/$MAC/Lightroom"; mkdir -p "$OUT"
+OUT="$ROOT/Results/$MAC/Lightroom"; mkdir -p "$OUT" "$ROOT/Export"
 CARD="$OUT/lr-exports_$STAMP.txt"
-EXCSV="$ROOT/Results/$MAC/Exports/exports.csv"
+RES="$ROOT/Export/att-lr-results.txt"
+print -l $COUNTS > "$ROOT/Export/att-lr-counts.txt"
+rm -f "$RES"
 
 LRAPP=$(print -l /Applications/Adobe\ Lightroom\ Classic/*.app(N) /Applications/*Lightroom\ Classic*.app(N) | head -1)
-LRVER=$( [[ -n $LRAPP ]] && defaults read "$LRAPP/Contents/Info" CFBundleShortVersionString 2>/dev/null )
+[[ -n $LRAPP ]] || { print "Lightroom Classic isn't installed in /Applications."; exit 1; }
+LRPROC="${${LRAPP:t}%.app}"
 
-# Empty folder per run; old JPGs go to _To Delete (att-space.zsh clears it)
-for n in $COUNTS; do
-  d="$ROOT/Export/LR-$n"; mkdir -p "$d"
-  if [[ -n $(print -l "$d"/*(ND)) ]]; then
-    mkdir -p "$ROOT/_To Delete/lr-exports-$STAMP"; mv "$d" "$ROOT/_To Delete/lr-exports-$STAMP/LR-$n"; mkdir -p "$d"
-    print "Moved the old files in Export/LR-$n to _To Delete (att-space.zsh clears it)."
+# 1. Install / update the plugin (Lightroom loads plugins from its Modules folder at launch)
+SRC="$ROOT/Lightroom Plugin/ATT Export Test.lrplugin"
+DST="$HOME/Library/Application Support/Adobe/Lightroom/Modules/ATT Export Test.lrplugin"
+[[ -d $SRC ]] || { print "Missing Lightroom Plugin/ATT Export Test.lrplugin. Run Update Scripts."; exit 1; }
+changed=0; diff -rq "$SRC" "$DST" >/dev/null 2>&1 || changed=1
+if (( changed )); then
+  mkdir -p "${DST:h}"; rm -rf "$DST"; cp -R "$SRC" "$DST"; print "Installed the ATT Export Test plugin."
+  if pgrep -xq "$LRPROC"; then
+    print "Restarting Lightroom so it loads the plugin (your catalog reopens by itself)..."
+    osascript -e "tell application \"$LRPROC\" to quit" >/dev/null 2>&1
+    for i in {1..60}; do pgrep -xq "$LRPROC" || break; sleep 1; done
   fi
-done
+fi
+if ! pgrep -xq "$LRPROC"; then open -a "$LRAPP"; print "Opening Lightroom..."; sleep 25; fi
 
-print "================ ATT Lightroom exports ================"
-print "Mac:       $MAC"
-print "Lightroom: ${LRVER:-not found in /Applications}"
-print "Runs:      ${(j: / :)COUNTS} photos, back to back (no break between)"
-print "Before you start: new catalog with the 500 RAWs (Add, no edits), previews finished,"
-print "export settings = JPEG quality 100, full size."
-print "======================================================="
+# 2. Quiet Mac, then start the test from the menu (or ask once)
+whence att_pause_bg >/dev/null && att_pause_bg
+print "Starting: Library > Plug-in Extras > ATT Export Test (500 / 200 / 50)"
+osascript -e "tell application \"$LRPROC\" to activate" >/dev/null 2>&1; sleep 2
+osascript -e "tell application \"System Events\" to tell process \"$LRPROC\"
+  keystroke \"g\"
+  delay 1
+  click menu item \"ATT Export Test (500 / 200 / 50)\" of menu 1 of menu item \"Plug-in Extras\" of menu \"Library\" of menu bar 1
+end tell" >/dev/null 2>&1
+for i in {1..20}; do [[ -s $RES ]] && break; sleep 1; done
+if [[ ! -s $RES ]]; then
+  afplay /System/Library/Sounds/Sosumi.aiff 2>/dev/null
+  print "** Couldn't click the menu. In Lightroom: Library > Plug-in Extras > ATT Export Test (500 / 200 / 50)."
+  print "   (Plug-in not there? File > Plug-in Manager > Add, pick ${DST/#$HOME/~}.) Waiting..."
+  for i in {1..600}; do [[ -s $RES ]] && break; sleep 1; done
+fi
+[[ -s $RES ]] || { print "The test never started. Nothing logged."; exit 1; }
+print "Running. Hands off Lightroom until the card prints (about 3-4 min on a fast Mac)."
 
-typeset -A SECS FILES
-i=0
-for n in $COUNTS; do
-  (( i++ ))
-  d="$ROOT/Export/LR-$n"
-  print "\n---------------- Run $i of ${#COUNTS}: $n photos ----------------"
-  case $n in
-    500) print "In Lightroom: select ALL 500 photos (Cmd-A in Grid)." ;;
-    *)   print "In Lightroom: select the FIRST $n photos (click photo 1, Shift-click photo $n)." ;;
-  esac
-  print "File > Export, Export To: Specific folder ->  ${d/#$HOME/~}"
-  print "   (Put in Subfolder OFF). Then click Export and press Return below at the same moment."
-  ATT_STEP_OVERRIDE=1 NOUPLOAD=1 ATT_NOSYNC=1 zsh "$TOOLS/att-export-timer.zsh" "" "Lightroom $n" COUNT=$n FOLDER="$d" || { print "!! Run $i didn't finish (export timer stopped)."; break; }
-  row=$(tail -1 "$EXCSV" 2>/dev/null)
-  SECS[$n]=$(print -r -- "$row" | awk -F, '{print $5}')
-  FILES[$n]=$(print -r -- "$row" | awk -F, '{print $7}')
+# 3. Wait for DONE (up to 60 min), show progress
+t0=$EPOCHSECONDS; seen=0
+while ! grep -q '^DONE|' "$RES" 2>/dev/null; do
+  n=$(grep -c '^RUN|' "$RES"); (( n > seen )) && { grep '^RUN|' "$RES" | sed -n "${n}p" | awk -F'|' '{printf "  %s photos: %.2f s\n",$2,$3}'; seen=$n; }
+  (( EPOCHSECONDS - t0 > 3600 )) && { print "!! Still not done after 60 min."; break; }
+  sleep 2
 done
+whence att_resume_bg >/dev/null && att_resume_bg
 
 fmt() { local s=$1 m; [[ -z $s ]] && { print "?"; return; }; m=$(( ${s%.*} / 60 )); if (( m > 0 )); then printf "%dm %.2fs" $m $(( s - m * 60 )); else printf "%.2fs" $s; fi; }
+LRVER=$(sed -n 's/^DONE|//p' "$RES")
+NPH=$(sed -n 's/^PHOTOS|//p' "$RES")
 {
-  att_card_start "Lightroom Classic exports ${(j:/:)COUNTS} (JPEG 100, back to back)"
-  print "Lightroom Classic: ${LRVER:-?}   (other Macs: 16.0)"
+  att_card_start "Lightroom Classic exports ${(j:/:)COUNTS} (JPEG 100, back to back, Lightroom's own clock)"
+  print "Lightroom Classic: ${LRVER:-?}   (other Macs: 16.0)   Photos in catalog: ${NPH:-?}"
+  grep '^ERROR|' "$RES" | sed 's/^ERROR|/!! /'
+  grep -q '^DONE|' "$RES" || print "!! The plugin didn't finish: rerun before logging."
   total=0
   for n in $COUNTS; do
-    s=${SECS[$n]}; f=${FILES[$n]}
-    printf "  %3s photos:  %-12s (%s files)\n" $n "$(fmt $s)" "${f:-?}"
-    [[ -n $s ]] && total=$(( total + s ))
-    [[ -n $f && $f -lt $n ]] && print "!! Only $f of $n files for the $n run: check it, rerun before logging."
-    [[ -z $s ]] && print "!! The $n run has no time: rerun before logging."
-  done
-  print "  Session (all runs): $(fmt $total)"
-  for n in $COUNTS; do
-    [[ -n ${SECS[$n]} ]] || continue
+    line=$(grep "^RUN|$n|" "$RES" | tail -1); s=$(print -r -- "$line" | cut -d'|' -f3); f=$(print -r -- "$line" | cut -d'|' -f4)
+    if [[ -z $s ]]; then print "!! No time for the $n run."; continue; fi
+    printf "  %3s photos:  %-12s (%s files)\n" $n "$(fmt $s)" "$f"
+    (( f < n )) && print "!! Only $f of $n files for the $n run: rerun before logging."
+    total=$(( total + s ))
     case $n in
-      500) att_log "Main Results" "Export Test 500 photos" "$(fmt ${SECS[$n]})" ;;
-      200) att_log "Main Results" "200 photos" "$(fmt ${SECS[$n]})" ;;
-      50)  att_log "Main Results" "50 photos" "$(fmt ${SECS[$n]})" ;;
+      500) att_log "Main Results" "Export Test 500 photos" "$(fmt $s)" ;;
+      200) att_log "Main Results" "200 photos" "$(fmt $s)" ;;
+      50)  att_log "Main Results" "50 photos" "$(fmt $s)" ;;
     esac
   done
+  print "  Session (all runs): $(fmt $total)"
   att_card_end
 } | tee "$CARD"
+cp "$RES" "$OUT/lr-exports_${STAMP}_raw.txt" 2>/dev/null
 print "Saved: ${CARD/#$HOME/~}"
+print "The exported JPGs are in Export/LR-500, LR-200, LR-50 (att-space.zsh clears them)."
 afplay /System/Library/Sounds/Glass.aiff 2>/dev/null
