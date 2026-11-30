@@ -33,15 +33,17 @@ KIND=$(att_mac_kind 2>/dev/null)
 STAMP=$(date +%Y-%m-%d_%H-%M)
 QDIR="$ROOT/Results/$MAC/Queue"; mkdir -p "$QDIR"
 LOG="$QDIR/queue_${STAMP}.log"; SUMMARY="$QDIR/queue_${STAMP}.txt"
-typeset -A QSTEP; QSTEP=(ssdint 20 cinebench 7 xcode 8 blender 9 redautumn 9b sustained 10 handbrake 11 qwen9b 14a qwen27b 14b gemma 14c ladder 14d whisper 14f bandwidth 14e responsiveness 17b appmem 17c realday 17d realdaycreator 17d)   # Run Order steps
+typeset -A QSTEP; QSTEP=(ssdint 20 cinebench 7 xcode 8 blender 9 redautumn 9b sustained 10 handbrake 11 qwen9b 14a qwen27b 14b gemma 14c ladder 14d whisper 14f bandwidth 14e responsiveness 17b appmem 17c realday 17d realdaycreator 17d loaded 17L moe 14g coding 14h agents 14i)   # Run Order steps
 
 typeset -A DIR CMD MINS
 DIR=(ssdint "SSD Test" cinebench "Tools" xcode "Xcode Test" blender "Blender Test" redautumn "Blender Test" handbrake "HandBrake Test" sustained "Blender Test"
-     qwen9b "AI Tests" qwen27b "AI Tests" gemma "AI Tests" ladder "AI Tests" whisper "AI Tests" bandwidth "Bandwidth Test" responsiveness "Memory Test" appmem "Memory Test" realday "Memory Test" realdaycreator "Memory Test")
+     qwen9b "AI Tests" qwen27b "AI Tests" gemma "AI Tests" ladder "AI Tests" whisper "AI Tests" bandwidth "Bandwidth Test" responsiveness "Memory Test" appmem "Memory Test" realday "Memory Test" realdaycreator "Memory Test"
+     loaded "Memory Test" moe "AI Tests" coding "AI Tests" agents "AI Tests")
 CMD=(ssdint "att-ssd-internal.zsh" cinebench "att-cinebench.zsh" xcode "xcode-bench.sh" blender "blender-bench.sh" redautumn "blender-bench.sh redautumn" handbrake "handbrake-bench.zsh"
      sustained "sustained-test.sh" qwen9b "lmstudio-bench.sh qwen9b" qwen27b "lmstudio-bench.sh qwen27b" gemma "lmstudio-bench.sh gemma"
-     ladder "lmstudio-bench.sh ladder" whisper "lmstudio-bench.sh whisper" bandwidth "att-bandwidth.zsh" responsiveness "att-responsiveness.zsh" appmem "att-appmem.zsh" realday "att-realday.zsh everyday" realdaycreator "att-realday.zsh creator")
-MINS=(ssdint 20 cinebench 35 xcode 10 blender 15 redautumn 12 handbrake 15 sustained 35 qwen9b 20 qwen27b 20 gemma 6 ladder 20 whisper 10 bandwidth 4 responsiveness 50 appmem 25 realday 70 realdaycreator 80)
+     ladder "lmstudio-bench.sh ladder" whisper "lmstudio-bench.sh whisper" bandwidth "att-bandwidth.zsh" responsiveness "att-responsiveness.zsh" appmem "att-appmem.zsh" realday "att-realday.zsh everyday" realdaycreator "att-realday.zsh creator"
+     loaded "att-loaded.zsh" moe "lmstudio-bench.sh moe" coding "lmstudio-bench.sh coding" agents "lmstudio-bench.sh agents")
+MINS=(ssdint 20 cinebench 35 xcode 10 blender 15 redautumn 12 handbrake 15 sustained 35 qwen9b 20 qwen27b 20 gemma 6 ladder 20 whisper 10 bandwidth 4 responsiveness 50 appmem 25 realday 70 realdaycreator 80 loaded 35 moe 20 coding 15 agents 10)
 
 if [[ -n $QUEUE ]]; then LIST=(${=QUEUE})
 else
@@ -102,6 +104,9 @@ for t in $RUN; do case $t in
   # so the space clear below keeps just these models instead of the whole models folder
   realdaycreator) want+=(Qwen3.5-9B-MLX-4bit) ;;
   appmem) want+=(Qwen3.5-9B-MLX-4bit); (( RAM >= 32 )) && want+=(Qwen3.8-27B-MLX-4bit) ;;
+  loaded|coding|agents) want+=(Qwen3.5-9B-MLX-4bit) ;;
+  moe) want+=(Qwen3-30B-A3B-MLX-4bit) ;;
+  coding) want+=(Qwen3-30B-A3B-MLX-4bit) ;;   # coding runs on the 9B and the MoE
 esac; done
 if (( ${#want} )); then
   print "\nChecking the AI models are on this Mac..."
@@ -118,7 +123,8 @@ fi
 # starts. Only what's missing gets copied (rsync --ignore-existing), and only if there's room.
 export ATT_UNATTENDED=1   # Nov 23: tests never wait for a person inside the walk-away run
 typeset -A NEEDS; NEEDS=(xcode "Xcode Test" blender "Blender Test" redautumn "Blender Test" sustained "Blender Test"
-  handbrake "HandBrake Test" appmem "Final Cut Test|Logic Test" realdaycreator "Final Cut Test|Logic Test")
+  handbrake "HandBrake Test" appmem "Final Cut Test|Logic Test" realdaycreator "Final Cut Test|Logic Test"
+  loaded "HandBrake Test|Lightroom Test")
 att_fetch_dir() {   # $1 = folder inside "Adam Talks Tech Tests"
   local rel=$1 src d have need free
   for d in /Volumes/*/"Adam Talks Tech Tests"(N/); do [[ -d "$d/$rel" ]] && { src="$d/$rel"; break; }; done
@@ -150,7 +156,8 @@ att_fetch_dir() {   # $1 = folder inside "Adam Talks Tech Tests"
 # never started (no 0-minute errors, no NOT CLEAN SSD numbers); (6) all of it goes in the queue log + upload.
 typeset -A REQ; REQ=(xcode "Xcode Test/XcodeBenchmark-master" blender "Blender Test" redautumn "Blender Test" sustained "Blender Test"
   handbrake "HandBrake Test" appmem "Final Cut Test/Test Library rev.fcpbundle|Logic Test/NewLogicBenchmarkTest 2.logicx"
-  realdaycreator "Final Cut Test/Test Library rev.fcpbundle|Logic Test/NewLogicBenchmarkTest 2.logicx")
+  realdaycreator "Final Cut Test/Test Library rev.fcpbundle|Logic Test/NewLogicBenchmarkTest 2.logicx"
+  loaded "HandBrake Test/tearsofsteel_4k.mov|Lightroom Test/RAWs")
 freegb() { df -k / | awk 'NR==2{print int($4/1048576)}'; }
 drives() { print -l /Volumes/*/"Adam Talks Tech Tests"(N/); }
 missing() { local t=$1 r out=(); for r in ${(s:|:)REQ[$t]}; do [[ -e "$ROOT/$r" ]] || out+=("$r"); done; print -r -- "${(j:, :)out}"; }

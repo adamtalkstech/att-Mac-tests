@@ -52,7 +52,8 @@ RES="$ROOT/Results/$(scutil --get ComputerName 2>/dev/null)"
 typeset -A PAT; PAT=(ssdint "SSD/ssd-internal_*.txt" cinebench "Cinebench/cinebench_*.txt" bandwidth "Bandwidth/bandwidth_*" handbrake "HandBrake/handbrake_*.txt" sustained "Sustained/CPU_*"
   xcode "Xcode/xcode-bench_*" blender "Blender/blender-standard_*" redautumn "Blender/blender-redautumn_*"
   qwen9b "LM Studio/*qwen9b*" qwen27b "LM Studio/*qwen27b*" gemma "LM Studio/*gemma*" ladder "LM Studio/*ladder*"
-  whisper "LM Studio/*whisper*" responsiveness "Memory/responsiveness_*.txt" appmem "Memory/appmem_2*.txt" realday "Memory/realday_everyday_*.txt" realdaycreator "Memory/realday_creator_*.txt")
+  whisper "LM Studio/*whisper*" responsiveness "Memory/responsiveness_*.txt" appmem "Memory/appmem_2*.txt" realday "Memory/realday_everyday_*.txt" realdaycreator "Memory/realday_creator_*.txt"
+  loaded "Memory/loaded_*[0-9].txt" moe "LM Studio/*moe*" coding "LM Studio/*coding*" agents "LM Studio/*agents*")
 # Nov 22: read the live Mac Tests sheet (the same published copy the website reads). Each Mac's section
 # has ROWS=MR:<Main Results row> NT:<New Tests row>. A test with a blank cell, or one marked RERUN / NOT CLEAN /
 # NOT VALID / PROVISIONAL, shows as still needed. GO=sheet runs every walk-away test the sheet is missing.
@@ -97,7 +98,7 @@ if [[ " $GO " == *" sheet "* ]]; then
   g2=(); for t in ${=GO}; do [[ $t == sheet ]] && g2+=($SH_WALK) || g2+=($t); done
   g2=(${(u)g2}); g3=()   # no repeats, in the queue's usual order
   # Nov 22 (Adam): steady tests first, the multi-app ones (App RAM, responsiveness, Real Day) always last
-  for t in bandwidth whisper cinebench xcode blender redautumn handbrake sustained qwen9b qwen27b gemma ladder ssdint appmem responsiveness realday realdaycreator; do
+  for t in bandwidth whisper cinebench xcode blender redautumn handbrake sustained qwen9b qwen27b gemma ladder moe coding agents ssdint appmem responsiveness realday loaded realdaycreator; do
     (( ${g2[(Ie)$t]} )) && g3+=($t); done
   for t in $g2; do (( ${g3[(Ie)$t]} )) || g3+=($t); done
   GO="${(j: :)g3}"
@@ -223,7 +224,7 @@ LINE="============================================================"
   # only remaining walk-away test was bandwidth looked like it didn't have it.
   (( ${#DONE_GO} )) && print "✓ Walk-away already done on this Mac: ${(j:, :)DONE_GO}"
   if [[ -n $GO ]]; then
-    typeset -A ST; ST=(ssdint 20 cinebench 7 xcode 8 blender 9 redautumn 9b sustained 10 handbrake 11 qwen9b 14a qwen27b 14b gemma 14c ladder 14d whisper 14f bandwidth 14e responsiveness 17b appmem 17c realday 17d realdaycreator 17d)
+    typeset -A ST; ST=(ssdint 20 cinebench 7 xcode 8 blender 9 redautumn 9b sustained 10 handbrake 11 qwen9b 14a qwen27b 14b gemma 14c ladder 14d whisper 14f bandwidth 14e responsiveness 17b appmem 17c realday 17d realdaycreator 17d loaded 17L moe 14g coding 14h agents 14i)
     print "WALK-AWAY TESTS (one command runs them all, hands-off):"
     for t in ${=GO}; do print "   · Step ${ST[$t]:-?} · $t"; done
     print -r -- '   zsh ~/Downloads/"Adam Talks Tech Tests"/Tools/att-next.zsh go'
@@ -291,12 +292,13 @@ if [[ $1 == go ]]; then
     if (( $(sp_free) < sp_need )); then
       # folders the tests about to run need: never offered for deleting (same list the queue keeps)
       typeset -A SPN; SPN=(xcode "Xcode Test" blender "Blender Test" redautumn "Blender Test" sustained "Blender Test"
-        handbrake "HandBrake Test" appmem "Final Cut Test|Logic Test" realdaycreator "Final Cut Test|Logic Test")
+        handbrake "HandBrake Test" appmem "Final Cut Test|Logic Test" realdaycreator "Final Cut Test|Logic Test" loaded "HandBrake Test|Lightroom Test")
       sp_keep=(); for t in ${=GO}; do sp_keep+=(${(s:|:)SPN[$t]}); done
       # Nov 30: keep only the models these tests load (was the whole models folder)
       sp_ram=$(( $(sysctl -n hw.memsize) / 1073741824 ))
       for t in ${=GO}; do case $t in
-        qwen9b|realdaycreator) sp_keep+=("model:Qwen3.5-9B-MLX-4bit") ;;
+        qwen9b|realdaycreator|loaded|coding|agents) sp_keep+=("model:Qwen3.5-9B-MLX-4bit") ;;
+        moe|coding) sp_keep+=("model:Qwen3-30B-A3B-MLX-4bit") ;;
         appmem) sp_keep+=("model:Qwen3.5-9B-MLX-4bit"); (( sp_ram >= 32 )) && sp_keep+=("model:Qwen3.8-27B-MLX-4bit") ;;
         qwen27b) sp_keep+=("model:Qwen3.8-27B-MLX-4bit") ;;
         gemma) sp_keep+=("model:gemma-3-4b-it-GGUF") ;;
