@@ -1,0 +1,7 @@
+Double-click any of these to run it (Terminal opens and runs it; nothing to type).
+1 Walk-Away Tests     every walk-away test this Mac still needs (Run This Next)
+2 Lightroom Exports   500 / 200 / 50 back to back, Lightroom times itself (catalog with the 500 RAWs open first)
+3 Upload Results      Puget CSVs + any results not sent yet
+4 Free Up Space       shows what's using space, asks before clearing (not right before a queue)
+5 / 6 Stacker         RAM test: restart, closer; restart, stacker
+Update Scripts.command (in the main folder) keeps these current.
