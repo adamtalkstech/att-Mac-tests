@@ -44,7 +44,8 @@ if (( changed )); then
     for i in {1..60}; do pgrep -xq "$LRPROC" || break; sleep 1; done
   fi
 fi
-if ! pgrep -xq "$LRPROC"; then open -a "$LRAPP"; print "Opening Lightroom..."; sleep 25; fi
+if ! pgrep -xq "$LRPROC"; then open -a "$LRAPP"; print "Opening Lightroom (it opens your last catalog)..."; sleep 25; fi
+print "Waiting for the Mac to cool down and go idle (Lightroom loading the catalog can make this take a few minutes)..."
 
 # 1b. Nov 30: the set stays 497 photos (3 RAW files are empty); undo an earlier fill if there was one
 zsh "$TOOLS/att-lr-fill.zsh"
@@ -54,6 +55,7 @@ ATT_KEEP="$LRPROC" att_cooldown
 print "Starting: Library > Plug-in Extras > ATT Export Test (500 / 200 / 50)"
 # Nov 30: after a restart Lightroom takes a while to open the catalog; keep trying the menu for up to 3 min
 for try in {1..36}; do
+  [[ -s $RES ]] && break   # already started (e.g. clicked by hand): never start a second run
   osascript -e "tell application \"$LRPROC\" to activate" >/dev/null 2>&1; sleep 1
   osascript -e "tell application \"System Events\" to tell process \"$LRPROC\"
     click menu item \"ATT Export Test (500 / 200 / 50)\" of menu 1 of menu item \"Plug-in Extras\" of menu \"Library\" of menu bar 1
