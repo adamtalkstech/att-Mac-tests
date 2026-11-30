@@ -48,24 +48,7 @@ LrTasks.startAsyncTask(function()
   local f = io.open(RESULTS, 'w'); if f then f:write('START|' .. LrDate.timeToUserFormat(LrDate.currentTime(), '%Y-%m-%d %H:%M:%S') .. '\n'); f:close() end
 
   local catalog = LrApplication.activeCatalog()
-  -- Nov 30: make sure every real photo in Lightroom Test/RAWs is in the catalog (the 3 files that used to be
-  -- empty are now real copies, filled by Tools/att-lr-fill.zsh). Adds only what's missing, no copying of files.
-  local RAWS = child(child(ROOT, 'Lightroom Test'), 'RAWs')
-  local added = 0
-  if LrFileUtils.exists(RAWS) then
-    local toAdd = {}
-    for f in LrFileUtils.files(RAWS) do
-      local ext = string.lower(LrPathUtils.extension(f) or '')
-      local size = (LrFileUtils.fileAttributes(f) or {}).fileSize or 0
-      if (ext == 'arw' or ext == 'rw2') and size > 0 and not catalog:findPhotoByPath(f) then toAdd[#toAdd + 1] = f end
-    end
-    if #toAdd > 0 then
-      catalog:withWriteAccessDo('ATT Export Test: add missing test photos', function()
-        for _, f in ipairs(toAdd) do if catalog:addPhoto(f) then added = added + 1 end end
-      end)
-    end
-  end
-  writeLine('ADDED|' .. added)
+  -- Nov 30 (Adam): the test set stays 497 photos (3 of the 500 RAW files are empty), same as every earlier run.
   local photos = catalog:getAllPhotos()
   local named = {}
   for _, p in ipairs(photos) do

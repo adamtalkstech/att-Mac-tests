@@ -43,10 +43,10 @@ if [[ -f "$DEST/Tools/att-whisper-kit.zsh" ]] && ! grep -q CPUAndNeuralEngine "$
   mkdir -p "$HOME/.att"; nohup zsh "$DEST/Tools/att-whisper-kit.zsh" > "$HOME/.att/whisper-kit.log" 2>&1 &!
   print "Getting the new Whisper kit in the background (log: ~/.att/whisper-kit.log)."
 fi
-# Nov 30: fill the 3 empty Lightroom test RAWs (true 500-photo set) on this Mac and on plugged-in test drives
+# Nov 30: keep the Lightroom test set at 497 photos on this Mac and plugged-in drives (undoes an earlier fill)
 if [[ -f "$DEST/Tools/att-lr-fill.zsh" ]]; then
   for r in "$DEST/Lightroom Test/RAWs"(N/) /Volumes/*/"Adam Talks Tech Tests"/"Lightroom Test"/RAWs(N/); do
-    zsh "$DEST/Tools/att-lr-fill.zsh" "$r" 2>/dev/null | grep -q "filled [1-9]" && print "Filled the empty Lightroom test photos in ${r:h:h:h:t}/.../RAWs (now 500)."
+    zsh "$DEST/Tools/att-lr-fill.zsh" "$r" 2>/dev/null | grep -q "back to empty" && print "Lightroom test set back to 497 photos in ${r:h:h:h:t}/.../RAWs."
   done
 fi
 # Nov 30 (Adam: "make sure the upload happens every script update"): gather Puget CSVs from app runs and
@@ -70,7 +70,7 @@ if [[ -t 0 && -z $ATT_NOMENU ]]; then
     print "  3  Lightroom export 500 only"
     print "  4  Show the last Lightroom export times"
     print "  5  Permissions: Final Cut + Lightroom (once per Mac), then checks Final Cut"
-    print "  6  Fill the Lightroom test photos to 500 (also done above)"
+    print "  6  Check the Lightroom test set is 497 photos (also done above)"
     print "  7  Upload results now (Puget CSVs included)"
     print "  8  Free up space (shows first, asks)"
     print "  9  Stacker part 1: closer (restart the Mac first)"
