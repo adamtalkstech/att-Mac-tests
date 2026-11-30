@@ -45,7 +45,7 @@ OUT="$ROOT/Results/$MACNAME/Memory"; mkdir -p "$OUT"
 STAMP=$(date +%Y-%m-%d_%H-%M); RES="$OUT/realday_${PILE}_$STAMP.txt"; PCSV="$OUT/realday_${PILE}_$STAMP.csv"
 APPCSV="$OUT/appmem_realday_${PILE}_$STAMP.csv"
 
-source "$ROOT/Tools/att-ui.zsh"; source "$ROOT/Tools/att-appmem.zsh"; source "$ROOT/Tools/att-prime.zsh"
+ASSIST=(); source "$ROOT/Tools/att-ui.zsh"; source "$ROOT/Tools/att-appmem.zsh"; source "$ROOT/Tools/att-prime.zsh"
 SITES=("${(@f)$(sed -n "/^SITES=(/,/^)/p" "$HERE/att-tabtest.zsh" | grep -o "https://[^']*")}")
 (( ${#SITES} >= 40 )) || { print "Couldn't read the test sites from att-tabtest.zsh."; exit 1; }
 WB=""; for f in "$HERE/ATT Stack Test Workbook v1.1.numbers" "$HERE/ATT Stack Test Workbook v1.numbers"; do [[ -e $f ]] && { WB=$f; break; }; done
@@ -115,7 +115,7 @@ if [[ -n $CHROME && $PILE == (everyday|creator) ]]; then
 fi
 step "open: Notes, Calendar$([[ $PILE == (light|work) ]] || print ', Numbers')"
 [[ $PILE == (light|work) ]] && WB=""
-open -a Notes; [[ $PILE == work ]] || open -a Calendar; [[ -n $WB ]] && { NUMAPP=$(att_app_path Numbers); NUMAPP=${NUMAPP:-Numbers}; open -a "$NUMAPP" "$WB"; att_clear_dialogs "${${NUMAPP:t}%.app}" 16; }; att_clear_dialogs Calendar 4; att_clear_dialogs Notes 2
+open -a Notes; [[ $PILE == work ]] || open -a Calendar; [[ -n $WB ]] && { NUMAPP=$(att_app_path Numbers); NUMAPP=${NUMAPP:-Numbers}; open -a "$NUMAPP" "$WB"; att_clear_dialogs "${${NUMAPP:t}%.app}" 16; att_numbers_wait 60 >/dev/null || { att_assist_open numbers "In Numbers, open Memory Test, ATT Stack Test Workbook." && ASSIST+=("Numbers"); }; }; att_clear_dialogs Calendar 4; att_clear_dialogs Notes 2
 APPS+=(Notes); [[ $PILE == work ]] || APPS+=(Calendar); [[ -n $WB ]] && APPS+=("${${NUMAPP:t}%.app}")
 PAGES=$(att_app_path "Pages")
 if [[ $PILE == (light|heavy) && -n $PAGES ]]; then
@@ -128,6 +128,10 @@ if [[ -n $PBOOTH && $PILE != work ]] && (( HAS_CAM )); then step "open: Photo Bo
 if [[ $PILE == (creator|work) ]]; then
   step "open: Final Cut"; att_fcp_unlock "$LIB"; open -a "$FCP_APP" "$LIB"; FCP_OK=0
   att_fcp_wait "$FCP_NAME" "$LIB" && sleep 5 && att_fcp_open_project "$FCP_NAME" "$FCP_PROJECT" && FCP_OK=1
+  if (( ! FCP_OK )); then   # Nov 30 assist mode: ask Adam to open the project, then the day runs as designed
+    [[ -z $(att_fcp_pid) ]] && { att_fcp_unlock "$LIB"; open -a "$FCP_APP"; sleep 10; }
+    att_assist_open fcp "In Final Cut, open the Test Library and double click the project universal control on mac 3 min." && { FCP_OK=1; ASSIST+=("Final Cut"); }
+  fi
   if (( FCP_OK )); then APPS+=("$(att_fcp_proc "$FCP_NAME")")
   else   # Nov 23: no project / Final Cut hung -> leave Final Cut out of the day, card held, no export
     pkill -9 -f "Final Cut[^/]*\.app/Contents/MacOS/" 2>/dev/null; FCP_FAIL=1
@@ -141,7 +145,10 @@ if [[ $PILE == (creator|work) ]]; then
     print "  Final Cut left out of this day (project didn't open). The card is held so the sheet asks for a rerun."; fi
 fi
 if [[ $PILE == creator ]]; then
-  if [[ -n $LOGIC_APP && -n $LOGIC_PRJ ]]; then step "open: Logic"; open -a "$LOGIC_APP" "$LOGIC_PRJ"; sleep 60; APPS+=("${${LOGIC_APP:t}%.app}"); fi
+  if [[ -n $LOGIC_APP && -n $LOGIC_PRJ ]]; then step "open: Logic"; open -a "$LOGIC_APP" "$LOGIC_PRJ"; sleep 60; APPS+=("${${LOGIC_APP:t}%.app}")
+    att_osa_capped 6 "tell application \"System Events\" to get name of every window of process \"${${LOGIC_APP:t}%.app}\"" | grep -q NewLogicBenchmark ||
+      { att_assist_open logic "In Logic, open the project New Logic Benchmark Test from the Logic Test folder." && ASSIST+=("Logic"); }
+  fi
   if [[ -n $PIX ]]; then step "open: Pixelmator Pro"; open -a "$PIX"; sleep 10; APPS+=("Pixelmator Pro"); fi
   step "open: Qwen 9B"; "$LMS" server start >/dev/null 2>&1; "$LMS" load "$Q9" --yes --context-length 8192 >/dev/null 2>&1; APPS+=("LM Studio")
 fi
@@ -231,6 +238,7 @@ SWAP=$(awk -v a="$(val 'Peak swap GB')" -v b="$(val 'Swap at start GB')" 'BEGIN{
 {
 att_card_start "RAM: Real Day, $PILE pile, $(( DURATION / 60 )) min (Step 17d)"
 [[ $TIMER == ms ]] || print "!! Timed with the old AppleScript check (the ms timer did not build: needs Command Line Tools). Not logged."
+(( ${#ASSIST} )) && print "Assist mode: ${(j:, :)ASSIST} opened by hand, then the day ran as designed (counts as clean)."
 [[ -n $FCP_FAIL ]] && print "!! Final Cut's project didn't open, so Final Cut wasn't part of this day: run it again. Not logged."
 print "Open all day: ${(j:, :)APPS}"
 print "App switch (Step 17b check): avg ${A_ALL} ms, worst ${W_ALL} ms over ${N_ALL} switches"

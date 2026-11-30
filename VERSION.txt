@@ -1,4 +1,4 @@
-Nov 30 2026, 1:00 PM - App RAM assist mode: if Final Cut / Numbers / Logic won't open by itself, it beeps, asks you to open it, then measures as usual
+Nov 30 2026, 1:05 PM - Real Day assist mode too: Final Cut / Logic / Numbers ask for a hand open instead of stopping
 2026-11-30 12:25 Nov 30 2026 - att-lr-exports.zsh clicked Library > Plug-in Extras > ATT Export Test once, before Lightroom had finished opening the catalog after a plugin-update restart, then waited for a hand click. It now retries every 5 s for up to 3 min before asking.
 2026-11-30 12:20 Nov 30 2026 - Adam's call: keep the Lightroom set at 497 photos (3 of the 500 RAWs are empty) so every Mac's results compare. att-lr-fill.zsh now puts filled copies back to empty; the plugin (v1.3) no longer adds photos to the catalog; the 500 run = all 497 photos; the card flags a catalog with more than 497.
 2026-11-30 12:15 Nov 30 2026 - After updating, Update Scripts shows a menu (1 walk-away, 2/3 Lightroom exports, 4 last Lightroom times, 5 permissions, 6 fill Lightroom photos, 7 upload, 8 free space, 9/10 stacker). Return = done. Only when someone's at the keyboard (ATT_NOMENU=1 skips).
