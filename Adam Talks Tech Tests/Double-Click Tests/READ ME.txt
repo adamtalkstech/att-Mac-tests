@@ -14,3 +14,6 @@ Update Scripts.command (in the main folder) keeps these current.
 11 Draw Things (open the app once first)  (Nov 30)
    Draw Things image test. Plug in a drive with the Z-Image Turbo model (LaCie TB5 has it). When it asks,
    turn on Draw Things > Settings > API Server (HTTP, port 7860) and pick Z-Image Turbo. Card logs itself.
+
+12 Log Logic Tracks (after a hand run)  (Nov 30)
+   After the Logic track-count test by hand (Logic Test/LOGIC TEST - READ ME.txt): type the counts, it logs them.
