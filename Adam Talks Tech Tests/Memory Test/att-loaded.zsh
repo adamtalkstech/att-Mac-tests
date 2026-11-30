@@ -7,18 +7,18 @@ source "${0:A:h:h}/Tools/att-appmem.zsh"
 # =============================================================================
 #  Replaces App RAM / the stacker / Real Day creator as THE RAM test (those depended on scripts
 #  driving Final Cut, Logic and Numbers, which macOS 27 keeps breaking). Only uses apps that
-#  script reliably: the Lightroom plugin, HandBrakeCLI, LM Studio, Safari.
+#  script reliably: Apple's RAW engine (sips), HandBrakeCLI, LM Studio, Safari. No Adobe.
 #
-#  CLEAN run  (nothing else open):  Lightroom 200-photo export, HandBrake 4K->1080p (VideoToolbox),
+#  CLEAN run  (nothing else open):  200 RAW photos -> JPEG (Apple RAW engine, no Adobe), HandBrake 4K->1080p (VideoToolbox),
 #                                   Qwen 9B writing speed (Roman 10 prompt)
 #  LOADED run (memory full like a real day: the same 80 Safari tabs + Qwen 9B loaded the whole time):
 #                                   the same three tasks
 #  Card: each task clean -> loaded and how much slower, plus swap, worst memory pressure, SSD written
 #  and memory used during the loaded run. Same load on every Mac, so the 16 vs 24 vs 32GB gap is RAM.
 #
-#  BEFORE: Lightroom Classic with the 497-photo test catalog (same as 2 Lightroom Exports).
+#  No Adobe (2-Mac sign-in limit): the photo task uses macOS's own RAW engine.
 #  RUN:    double-click "10 Clean vs Loaded (RAM test)". About 25-30 min, hands off.
-#  Options in front: SKIP="lr hb qwen"  TABS=80
+#  Options in front: SKIP="photos hb qwen"  TABS=80
 # =============================================================================
 zmodload zsh/datetime
 HERE=${0:A:h}; ROOT=${HERE:h}; TOOLS="$ROOT/Tools"
@@ -45,15 +45,12 @@ fi
 HB=""; for c in "$ROOT/HandBrake Test/HandBrakeCLI" /opt/homebrew/bin/HandBrakeCLI /usr/local/bin/HandBrakeCLI; do [[ -x $c ]] && { HB=$c; break; }; done
 [[ -z $HB ]] && HB=$(command -v HandBrakeCLI 2>/dev/null)
 SRC=""; for f in "$ROOT/HandBrake Test"/*.(mov|mp4|mkv|m4v|MOV|MP4)(N); do SRC=$f; break; done
-LRAPP=$(print -l /Applications/Adobe\ Lightroom\ Classic/*.app(N) /Applications/*Lightroom\ Classic*.app(N) | head -1)
-LRPROC="${${LRAPP:t}%.app}"
-[[ -z $LRAPP ]] && { SKIP="$SKIP lr"; NOTE+=("Lightroom Classic isn't installed: Lightroom part skipped."); }
 [[ -z $HB || -z $SRC ]] && { SKIP="$SKIP hb"; NOTE+=("HandBrakeCLI or the Tears of Steel file isn't in HandBrake Test: run HandBrake once (it sets itself up). HandBrake part skipped."); }
 [[ -z $Q9 ]] && { SKIP="$SKIP qwen"; NOTE+=("Qwen 9B isn't on this Mac and couldn't be copied: the load and the Qwen part use Safari only."); }
 
 print "================ ATT Clean vs Loaded (RAM test) ================" | tee "$LOGF"
 print "Mac: $MACNAME | $(sysctl -n machdep.cpu.brand_string) | ${RAM_GB}GB" | tee -a "$LOGF"
-print "Tasks: $(want lr && print 'Lightroom 200 export, ')$(want hb && print 'HandBrake VideoToolbox, ')$(want qwen && print 'Qwen 9B speed')" | tee -a "$LOGF"
+print "Tasks: $(want photos && print '200 RAW photos to JPEG (Apple RAW engine), ')$(want hb && print 'HandBrake VideoToolbox, ')$(want qwen && print 'Qwen 9B speed')" | tee -a "$LOGF"
 print "Load: $TABS Safari tabs$([[ -n $Q9 ]] && print ' + Qwen 9B loaded') the whole loaded run" | tee -a "$LOGF"
 print "Hands off, about 25-30 min. Don't use the Mac." | tee -a "$LOGF"
 (( ${#NOTE} )) && print -l "  ${^NOTE}" | tee -a "$LOGF"
@@ -77,15 +74,24 @@ phase() { print -r -- "$1" > /tmp/att-loaded-phase; }
 
 # ---------- the three tasks ----------
 typeset -A T   # T[clean:lr] = seconds etc.
-run_lr() {   # $1 = clean|loaded ; $2 = apps to keep open
-  want lr || return 0
-  say_ "\n[$(date +%H:%M:%S)] $1: Lightroom 200-photo export (Lightroom's own clock)..."
-  local res="$ROOT/Export/att-lr-results.txt"
-  ATT_EXPERIMENT=1 NOCOOL=1 ATT_KEEP="$2" COUNTS="200" ATT_NOSYNC=1 NOUPLOAD=1 zsh "$TOOLS/att-lr-exports.zsh" >> "$LOGF" 2>&1
-  local s=$(sed -n 's/^RUN|200|\([0-9.]*\)|.*/\1/p' "$res" 2>/dev/null | tail -1)
-  local f=$(sed -n 's/^RUN|200|[0-9.]*|\([0-9]*\).*/\1/p' "$res" 2>/dev/null | tail -1)
-  if [[ -n $s ]] && (( ${f:-0} >= 200 )); then T[$1:lr]=$s; say_ "  Lightroom 200: ${s}s"
-  else say_ "  !! Lightroom export didn't finish (${f:-0} files). See $LOGF"; fi
+# Nov 30 (Adam: "can't use Adobe at all"): Adobe allows 2 signed-in Macs, so the RAM test uses no Adobe.
+# Photo task = 200 of the test RAWs converted to full-size JPEG by Apple's own RAW engine (sips: the same
+# Core Image RAW decoder Photos and Preview use), 6 at a time. Built into macOS, no sign-in, never hangs.
+RAWDIR="$ROOT/Lightroom Test/RAWs"
+run_photos() {
+  want photos || return 0
+  [[ -d $RAWDIR ]] || { say_ "  !! No Lightroom Test/RAWs folder on this Mac: photo task skipped."; return 0; }
+  say_ "\n[$(date +%H:%M:%S)] $1: 200 RAW photos -> JPEG with Apple's RAW engine (6 at a time)..."
+  local out="$TMPDIR/att-loaded-jpg"; rm -rf "$out"; mkdir -p "$out"
+  local -a raws; raws=("$RAWDIR"/*.(ARW|arw|RW2|rw2|CR3|cr3|NEF|nef|DNG|dng)(N.L+1000000om))   # skip the 3 empty files
+  raws=(${${(o)raws}[1,200]})
+  (( ${#raws} >= 200 )) || say_ "  (only ${#raws} RAW files found)"
+  local t0=$EPOCHREALTIME
+  print -l -- $raws | xargs -P 6 -I{} sh -c 'sips -s format jpeg -s formatOptions 100 "$1" --out "$2/$(basename "$1").jpg" >/dev/null 2>&1' _ {} "$out"
+  local s=$(( EPOCHREALTIME - t0 )) n=$(ls "$out" | wc -l | tr -d ' ')
+  if (( n >= ${#raws} - 2 && n > 0 )); then T[$1:photos]=$(printf "%.2f" $s); say_ "  RAW -> JPEG: ${T[$1:photos]}s ($n files)"
+  else say_ "  !! Only $n of ${#raws} photos converted."; fi
+  rm -rf "$out"
 }
 run_hb() {
   want hb || return 0
@@ -114,9 +120,9 @@ run_qwen() {
 # ---------- CLEAN ----------
 "$LMS" unload --all >/dev/null 2>&1
 osascript -e 'tell application "Safari" to close every window' >/dev/null 2>&1; att_quit_hard Safari 2>/dev/null
-ATT_KEEP="$LRPROC" att_cooldown
+att_cooldown
 phase clean; W0=$(ssd_written_bytes)
-run_lr clean "$LRPROC"
+run_photos clean
 run_hb clean
 run_qwen clean
 "$LMS" unload --all >/dev/null 2>&1
@@ -130,7 +136,7 @@ for (( i = 1; i <= TABS; i++ )); do open -a Safari "${SITES[$i]}"; sleep 3; done
 say_ "  Settling 60 s..."; sleep 60
 LOADED_START_SWAP=$(swap_gb)
 phase loaded; W2=$(ssd_written_bytes)
-run_lr loaded "$LRPROC,Safari,LM Studio"
+run_photos loaded
 run_hb loaded
 run_qwen loaded
 W3=$(ssd_written_bytes)
@@ -155,15 +161,15 @@ SSDC=$(awk -v a="$W0" -v b="$W1" 'BEGIN{printf "%.1f", (b-a)/1e9}')
 {
   att_card_start "Clean vs Loaded (RAM test): same tasks, empty Mac vs ${TABS} Safari tabs$([[ -n $Q9 ]] && print ' + Qwen 9B') open"
   printf "  %-26s %12s %12s %9s\n" "Task" "Clean" "Loaded" "Change"
-  want lr   && printf "  %-26s %12s %12s %9s\n" "Lightroom 200 export" "$(fmt ${T[clean:lr]})" "$(fmt ${T[loaded:lr]})" "$(pct "${T[clean:lr]}" "${T[loaded:lr]}") slower"
+  want photos && printf "  %-26s %12s %12s %9s\n" "200 RAW -> JPEG (Apple)" "$(fmt ${T[clean:photos]})" "$(fmt ${T[loaded:photos]})" "$(pct "${T[clean:photos]}" "${T[loaded:photos]}") slower"
   want hb   && printf "  %-26s %12s %12s %9s\n" "HandBrake 4K->1080p (VT)" "$(fmt ${T[clean:hb]})" "$(fmt ${T[loaded:hb]})" "$(pct "${T[clean:hb]}" "${T[loaded:hb]}") slower"
   want qwen && printf "  %-26s %12s %12s %9s\n" "Qwen 9B writing (tok/s)" "${T[clean:qwen]:-?}" "${T[loaded:qwen]:-?}" "$(pct "${T[clean:qwen]}" "${T[loaded:qwen]}" higher) slower"
   print "  Loaded run: memory used peak ${MEMPK} of ${RAM_GB} GB | swap peak ${PEAKSWAP} GB (was ${LOADED_START_SWAP} at the start) | worst pressure $(lvl $WORST) (${YSEC}s yellow/red) | SSD written ${SSDL} GB (clean run ${SSDC} GB)"
-  for k in clean:lr loaded:lr clean:hb loaded:hb clean:qwen loaded:qwen; do
+  for k in clean:photos loaded:photos clean:hb loaded:hb clean:qwen loaded:qwen; do
     [[ $SKIP == *${k#*:}* ]] && continue
     [[ -z ${T[$k]} ]] && print "!! ${k/:/ } is missing: rerun before logging."
   done
-  att_log "New Tests" "Clean vs Loaded" "LR 200 $(fmt ${T[clean:lr]}) -> $(fmt ${T[loaded:lr]}) ($(pct "${T[clean:lr]}" "${T[loaded:lr]}")) | HandBrake VT $(fmt ${T[clean:hb]}) -> $(fmt ${T[loaded:hb]}) ($(pct "${T[clean:hb]}" "${T[loaded:hb]}")) | Qwen 9B ${T[clean:qwen]:-?} -> ${T[loaded:qwen]:-?} tok/s ($(pct "${T[clean:qwen]}" "${T[loaded:qwen]}" higher) slower)"
+  att_log "New Tests" "Clean vs Loaded" "Photos 200 RAW $(fmt ${T[clean:photos]}) -> $(fmt ${T[loaded:photos]}) ($(pct "${T[clean:photos]}" "${T[loaded:photos]}")) | HandBrake VT $(fmt ${T[clean:hb]}) -> $(fmt ${T[loaded:hb]}) ($(pct "${T[clean:hb]}" "${T[loaded:hb]}")) | Qwen 9B ${T[clean:qwen]:-?} -> ${T[loaded:qwen]:-?} tok/s ($(pct "${T[clean:qwen]}" "${T[loaded:qwen]}" higher) slower)"
   att_log "New Tests" "Loaded run" "mem ${MEMPK}/${RAM_GB} GB | swap ${PEAKSWAP} GB | $(lvl $WORST) (${YSEC}s yellow/red) | SSD ${SSDL} GB"
   att_card_end
 } | tee "$CARD"

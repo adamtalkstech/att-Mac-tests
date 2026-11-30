@@ -5,7 +5,7 @@ Double-click any of these to run it (Terminal opens and runs it; nothing to type
 3 Upload Results      Puget CSVs + any results not sent yet
 4 Free Up Space       shows what's using space, asks before clearing (not right before a queue)
 5 / 6 Stacker         RAM test: restart, closer; restart, stacker
-10 Clean vs Loaded   THE RAM test: Lightroom, HandBrake, Qwen on an empty Mac vs with 80 tabs + Qwen loaded (25-30 min, Lightroom open first)
+10 Clean vs Loaded   THE RAM test: RAW photos (Apple), HandBrake, Qwen on an empty Mac vs with 80 tabs + Qwen loaded (25-30 min, no Adobe)
 9 Wake Background    Final Cut / Numbers / Logic won't open, even by hand? this wakes the services tests pause
 8 Assist Check       open Final Cut / Numbers / Logic by hand first; checks the scripts can take over from there
 7 Log Last Lightroom  clicked the Lightroom plugin by hand? this makes the card and logs it (waits if it is still running)
