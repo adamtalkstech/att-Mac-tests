@@ -128,6 +128,15 @@ if [[ -n $PBOOTH && $PILE != work ]] && (( HAS_CAM )); then step "open: Photo Bo
 if [[ $PILE == (creator|work) ]]; then
   step "open: Final Cut"; att_fcp_unlock "$LIB"; open -a "$FCP_APP" "$LIB"; FCP_OK=0
   att_fcp_wait "$FCP_NAME" "$LIB" && sleep 5 && att_fcp_open_project "$FCP_NAME" "$FCP_PROJECT" && FCP_OK=1
+  # Nov 30 4:25 PM (Adam: "the Final Cut library was just closed"): Final Cut opened with no library.
+  # Second try before giving up: hand the library to Final Cut again (Finder-style open, then the app's own open).
+  if (( ! FCP_OK )) && [[ -n $(att_fcp_pid) ]] && ! lsof -c "Final Cut" 2>/dev/null | grep -q "${LIB:t}"; then
+    print "  Final Cut is open but the Test Library isn't: opening it again..."
+    open "$LIB"; sleep 15
+    lsof -c "Final Cut" 2>/dev/null | grep -q "${LIB:t}" || { osascript -e "tell application \"$FCP_NAME\" to open POSIX file \"$LIB\"" >/dev/null 2>&1; sleep 15; }
+    att_fcp_wait "$FCP_NAME" "$LIB" && sleep 5 && att_fcp_open_project "$FCP_NAME" "$FCP_PROJECT" && FCP_OK=1
+  fi
+  [[ -d $LIB ]] || print "  !! The Test Library isn't on this Mac: $LIB"
   if (( ! FCP_OK )); then   # Nov 30 assist mode: ask Adam to open the project, then the day runs as designed
     [[ -z $(att_fcp_pid) ]] && { att_fcp_unlock "$LIB"; open -a "$FCP_APP"; sleep 10; }
     att_assist_open fcp "In Final Cut, open the Test Library and double click the project universal control on mac 3 min." && { FCP_OK=1; ASSIST+=("Final Cut"); }
