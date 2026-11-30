@@ -10,3 +10,7 @@ Double-click any of these to run it (Terminal opens and runs it; nothing to type
 8 Assist Check       open Final Cut / Numbers / Logic by hand first; checks the scripts can take over from there
 7 Log Last Lightroom  clicked the Lightroom plugin by hand? this makes the card and logs it (waits if it is still running)
 Update Scripts.command (in the main folder) keeps these current.
+
+11 Draw Things (open the app once first)  (Nov 30)
+   Draw Things image test. Plug in a drive with the Z-Image Turbo model (LaCie TB5 has it). When it asks,
+   turn on Draw Things > Settings > API Server (HTTP, port 7860) and pick Z-Image Turbo. Card logs itself.
