@@ -75,6 +75,8 @@ att_card_start() {
 # (Mac Map tab), keeps the old value in the cell's note and lists it in the Auto Log tab.
 # A card with WARM-UP / don't log / NOT CLEAN / a line starting !! is held, not written.
 # Nov 22: experiments (ATT_EXPERIMENT=1) print EXP lines instead, which the sheet never auto-logs
+# Nov 30: Adam's own MacBook (shakedowns) is always an experiment: its cards print EXP lines, never logged
+[[ "$(scutil --get ComputerName 2>/dev/null)" == *PROLED* ]] && export ATT_EXPERIMENT=1
 att_log() { if [[ -n $ATT_EXPERIMENT ]]; then print -r -- "EXP | $1 | $2 | $3"; else print -r -- "LOG | $1 | $2 | $3"; fi; }
 att_card_end() {
   print "###############################################################"
