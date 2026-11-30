@@ -230,7 +230,24 @@ ATT_BG_ROOT=(mds mds_stores kernelmanager_helper XprotectService)   # root: paus
 # background malware scans (XprotectService + the XProtectRemediator* scanners) are paused too.
 # NOT paused: syspolicyd (the "Verifying <app>..." on first launch) -- pausing it would freeze
 # every app a test opens (Final Cut, Logic, Safari), so first launches still go through att-prime.
+# Nov 30 FINAL CUT FIX: Final Cut, Numbers and Logic all hung at ~0.2 GB with no window whenever a TEST
+# opened them, but opened fine by hand outside a test. The difference: tests freeze these background
+# services first, and the pro apps talk to some of them while they open (Photos library for the media
+# browser, Spotlight). The failures started Nov 22-23, right when the Spotlight indexer (mds) and the
+# XProtect/extension checkers were added to the pause list. So: tests that drive the pro apps never pause
+# anything, and wake up anything a parent test (the queue) paused.
+ATT_APP_TESTS='att-appmem.zsh|att-realday.zsh|att-stacker.zsh|att-fcp-neural.zsh|att-export-timer.zsh|att-permissions.zsh|att-assist-check.zsh'
+att_unpause_all() {
+  local p
+  for p in $ATT_BG_PROCS; do pkill -CONT -x -U $UID "$p" 2>/dev/null; done
+  for p in $ATT_BG_ROOT; do sudo -n pkill -CONT -x "$p" 2>/dev/null; done
+  sudo -n pkill -CONT -f "XProtectRemediator" 2>/dev/null
+  ATT_BG_PAUSED=""; export NOPAUSE=1
+}
 att_pause_bg() {
+  if [[ ${ZSH_ARGZERO:t} =~ "^($ATT_APP_TESTS)$" ]]; then
+    att_unpause_all; print "Background services left running (this test opens Final Cut / Logic / Numbers)."; return 0
+  fi
   [[ $NOPAUSE == 1 ]] && return 0
   [[ -n $ATT_BG_PAUSED ]] && return 0
   # A test started from another test (export timer inside the stacker) leaves the
