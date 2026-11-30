@@ -54,9 +54,10 @@ SRC=""; for f in "$ROOT/HandBrake Test"/*.(mov|mp4|mkv|m4v|MOV|MP4)(N) /Volumes/
 
 print "================ ATT Clean vs Loaded (RAM test) ================" | tee "$LOGF"
 print "Mac: $MACNAME | $(sysctl -n machdep.cpu.brand_string) | ${RAM_GB}GB" | tee -a "$LOGF"
-print "Tasks: $(want photos && print '200 RAW photos to JPEG (Apple RAW engine), ')$(want hb && print 'HandBrake VideoToolbox, ')$(want qwen && print 'Qwen 9B speed')" | tee -a "$LOGF"
+print "Tasks: $(want photos && print '200 RAW photos to JPEG (Apple RAW engine), ')$(want hb && print 'HandBrake VideoToolbox, ')$(want media && print 'Apple media-engine exports (4K HEVC, ProRes 422, heavy clip), ')$(want qwen && print 'Qwen 9B speed')" | tee -a "$LOGF"
 print "Load: $TABS Safari tabs$([[ -n $Q9 ]] && print ' + Qwen 9B loaded') the whole loaded run" | tee -a "$LOGF"
-print "Hands off, about 25-30 min. Don't use the Mac." | tee -a "$LOGF"
+print "Hands off, about 35-40 min. Don't use the Mac." | tee -a "$LOGF"
+[[ -n $ATT_EXPERIMENT ]] && print "EXPERIMENT: this Mac's results print EXP lines and never go in the sheet." | tee -a "$LOGF"
 (( ${#NOTE} )) && print -l "  ${^NOTE}" | tee -a "$LOGF"
 print "================================================================" | tee -a "$LOGF"
 sudo -v 2>/dev/null   # (optional) lets the background-service wake-up reach the root ones
