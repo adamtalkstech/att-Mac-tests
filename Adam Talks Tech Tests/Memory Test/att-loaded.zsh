@@ -90,8 +90,10 @@ print "time,phase,swap_GB,pressure_level,mem_used_GB,compressed_GB" > "$SAMPLES"
     sleep 5
   done ) &!
 SAMPLER=$!
-trap 'kill $SAMPLER 2>/dev/null; rm -f /tmp/att-loaded-phase' EXIT
-trap 'print "\nStopped."; exit 130' INT TERM
+# Nov 30: these REPLACED att-card's traps, so paused background services (Spotlight, Photos, etc.) were never
+# woken after a run or a Control-C, and Final Cut wouldn't open afterward. Now they chain to att-card's.
+trap 'kill $SAMPLER 2>/dev/null; rm -f /tmp/att-loaded-phase; att_resume_bg; att_sync_results; att_upload_results; att_refresh_next' EXIT
+trap 'print "\nStopped."; kill $SAMPLER 2>/dev/null; rm -f /tmp/att-loaded-phase; att_resume_bg; att_sync_results; att_upload_results; exit 130' INT TERM HUP
 phase() { print -r -- "$1" > /tmp/att-loaded-phase; }
 
 # ---------- the three tasks ----------
