@@ -30,7 +30,7 @@ OUT="$ROOT/Results/$MACNAME/Memory"; mkdir -p "$OUT"
 STAMP=$(date +%Y-%m-%d_%H-%M)
 CARD="$OUT/loaded_${STAMP}.txt"; SAMPLES="$OUT/loaded_${STAMP}_samples.csv"; LOGF="$OUT/loaded_${STAMP}_log.txt"
 want() { [[ " $SKIP " != *" $1 "* ]]; }
-say_() { print -r -- "$*" | tee -a "$LOGF"; }
+say_() { local nl=$'\n'; print -r -- "${*//\\n/$nl}" | tee -a "$LOGF"; }   # Nov 30: "\n" printed literally before
 
 # ---------- what this Mac has ----------
 SITES=("${(@f)$(sed -n "/^SITES=(/,/^)/p" "$HERE/att-tabtest.zsh" | grep -o "https://[^']*")}")
@@ -116,9 +116,11 @@ run_hb() {
 # Nov 30 (Adam: "make it use the media encoders for video"): Apple's own export pipeline (AVFoundation,
 # the frameworks Final Cut and Compressor export through) via macOS's built-in avconvert: the first 3 min of
 # the 4K test movie (like the 3-min Final Cut export) to 4K HEVC and to ProRes 422, both on the media engine.
+typeset -A AVWAY   # which avconvert way worked per export (mov / mp4 / whole), so loaded matches clean
+avinfo_dur() { mdls -raw -name kMDItemDurationSeconds "$1" 2>/dev/null | awk '{printf "%d", $1}'; }
 run_media() {   # $1 = clean|loaded
   want media || return 0
-  local preset label key out t0 rc s
+  local preset label key out t0 rc s way
   local keys=(hevc prores); [[ -n $SIXK ]] && keys+=(sixk)
   for key in $keys; do
     local src=$SRC
@@ -127,14 +129,28 @@ run_media() {   # $1 = clean|loaded
       hevc)   preset=PresetHEVC3840x2160;       label="4K HEVC (media engine)" ;;
       prores) preset=PresetAppleProRes422LPCM;  label="ProRes 422 (media engine)" ;;
     esac
-    say_ "\n[$(date +%H:%M:%S)] $1: Apple export, 3 min of 4K -> $label..."
-    out="$TMPDIR/att-loaded-$key.mov"; rm -f "$out"
-    t0=$EPOCHREALTIME
+    local what="3 min of 4K"; [[ $key == sixk ]] && { what="heavy clip"; local sd=$(avinfo_dur "$src"); (( ${sd:-0} > 0 )) && what="heavy clip ($(( sd / 60 )):$(printf %02d $(( sd % 60 ))))"; }
+    say_ "\n[$(date +%H:%M:%S)] $1: Apple export, $what -> $label..."
     local dur=(--start 0 --duration 180); [[ $key == sixk ]] && dur=()   # heavy clip: whole clip
-    avconvert --source "$src" --preset $preset --output "$out" $dur --replace > "$OUT/.av_${1}_$key.log" 2>&1
-    rc=$?; s=$(( EPOCHREALTIME - t0 ))
-    if (( rc == 0 )) && [[ -s $out ]]; then T[$1:$key]=$(printf "%.2f" $s); say_ "  $label: ${T[$1:$key]}s"
-    else say_ "  !! avconvert $key failed (exit $rc): $(tail -2 "$OUT/.av_${1}_$key.log" | tr '\n' ' ')"; fi
+    # Nov 30: HEVC from Tears of Steel failed on the MacBook (exit 205, "completed with error:1") while
+    # ProRes and the heavy clip worked. Try fallbacks in order; the loaded phase reuses whatever worked clean.
+    local -a tries; tries=(${(s:;:)${AVWAY[$key]:-mov;mp4;whole}})
+    rc=1
+    [[ ${AVWAY[$key]} == none ]] && { say_ "  (skipped: failed in the clean phase too)"; continue; }
+    for way in $tries; do
+      local ext=mov d=($dur); [[ $way == mp4 ]] && ext=mp4; [[ $way == whole ]] && d=()
+      out="$TMPDIR/att-loaded-$key.$ext"; rm -f "$out"
+      t0=$EPOCHREALTIME
+      avconvert --source "$src" --preset $preset --output "$out" $d --replace > "$OUT/.av_${1}_$key.log" 2>&1
+      rc=$?; s=$(( EPOCHREALTIME - t0 ))
+      if (( rc == 0 )) && [[ -s $out ]]; then AVWAY[$key]=$way; break; fi
+      say_ "  (avconvert $key as $way failed, exit $rc: $(tail -1 "$OUT/.av_${1}_$key.log" | tr -d '\n'))"
+      rm -f "$out"
+    done
+    if (( rc == 0 )) && [[ -s $out ]]; then T[$1:$key]=$(printf "%.2f" $s)
+      local how=""; [[ ${AVWAY[$key]} == mp4 ]] && how=" (as .mp4)"; [[ ${AVWAY[$key]} == whole && $key != sixk ]] && how=" (whole movie, 3-min trim failed)"
+      say_ "  $label: ${T[$1:$key]}s$how"
+    else AVWAY[$key]=none; say_ "  !! avconvert $key failed every way (exit $rc): $(tail -2 "$OUT/.av_${1}_$key.log" | tr '\n' ' ')"; fi
     rm -f "$out"
   done
 }
