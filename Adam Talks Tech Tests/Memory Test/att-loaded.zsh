@@ -84,6 +84,15 @@ typeset -A T   # T[clean:lr] = seconds etc.
 # Core Image RAW decoder Photos and Preview use), 6 at a time. Built into macOS, no sign-in, never hangs.
 # Nov 30: Adam's own open-gate clip (5088x3392 10-bit HEVC, 2:34) downscaled to 4K HEVC = the heavy export where RAM shows
 SIXK=""; for f in "$ROOT/Memory Test"/(Heavy|6K)\ test\ clip.*(N) /Volumes/*/"Adam Talks Tech Tests"/"Memory Test"/(Heavy|6K)\ test\ clip.*(N); do SIXK=$f; break; done
+# Nov 30 (Adam: "we want the heavy clip on all of them"): copy it onto this Mac the first time a drive has it
+# (3.6 GB, needs 20 GB free), so later runs don't need the drive. No clip anywhere = the card is held.
+if [[ -n $SIXK && $SIXK == /Volumes/* && $SIXK != "$ROOT"/* && -d "$ROOT/Memory Test" ]]; then
+  if (( $(df -k "$ROOT" | awk 'NR==2{print $4}') > 20971520 )); then
+    print "Copying the heavy test clip onto this Mac (one time, ~3.6 GB)..."
+    cp "$SIXK" "$ROOT/Memory Test/${SIXK:t}.part" && mv "$ROOT/Memory Test/${SIXK:t}.part" "$ROOT/Memory Test/${SIXK:t}" && SIXK="$ROOT/Memory Test/${SIXK:t}"
+  fi
+fi
+[[ -z $SIXK ]] && { print "\n!! Heavy test clip not found: plug in a test drive that has Memory Test/Heavy test clip.mov."; print "   The run goes on, but the card will be held (not logged) until it's rerun with the clip.\n"; afplay /System/Library/Sounds/Sosumi.aiff 2>/dev/null; } | tee -a "$LOGF"
 RAWDIR="$ROOT/Lightroom Test/RAWs"
 if [[ ! -d $RAWDIR ]] || (( $(ls "$RAWDIR" 2>/dev/null | wc -l) < 200 )); then
   for d in /Volumes/*/"Adam Talks Tech Tests"/"Lightroom Test"/RAWs(N/); do RAWDIR=$d; break; done
@@ -226,6 +235,7 @@ SSDC=$(awk -v a="$W0" -v b="$W1" 'BEGIN{printf "%.1f", (b-a)/1e9}')
     [[ $SKIP == *${k#*:}* ]] && continue; [[ ${k#*:} == (hevc|prores) && $SKIP == *media* ]] && continue
     [[ -z ${T[$k]} ]] && print "!! ${k/:/ } is missing: rerun before logging."
   done
+  [[ -z $SIXK ]] && want media && print "!! heavy clip missing (no Heavy test clip.mov): plug in a test drive and rerun before logging."
   att_log "New Tests" "Clean vs Loaded" "Photos 200 RAW $(fmt ${T[clean:photos]}) -> $(fmt ${T[loaded:photos]}) ($(pct "${T[clean:photos]}" "${T[loaded:photos]}")) | HandBrake VT $(fmt ${T[clean:hb]}) -> $(fmt ${T[loaded:hb]}) ($(pct "${T[clean:hb]}" "${T[loaded:hb]}")) | Apple HEVC $(fmt ${T[clean:hevc]}) -> $(fmt ${T[loaded:hevc]}) ($(pct "${T[clean:hevc]}" "${T[loaded:hevc]}")) | Apple ProRes $(fmt ${T[clean:prores]}) -> $(fmt ${T[loaded:prores]}) ($(pct "${T[clean:prores]}" "${T[loaded:prores]}")) $([[ -n $SIXK ]] && print "| 5K->4K $(fmt ${T[clean:sixk]}) -> $(fmt ${T[loaded:sixk]}) ($(pct "${T[clean:sixk]}" "${T[loaded:sixk]}")) ")| Qwen 9B ${T[clean:qwen]:-?} -> ${T[loaded:qwen]:-?} tok/s ($(pct "${T[clean:qwen]}" "${T[loaded:qwen]}" higher) slower)"
   att_log "New Tests" "Loaded run" "mem ${MEMPK}/${RAM_GB} GB | compressed ${COMPPK} GB | swap ${PEAKSWAP} GB | $(lvl $WORST) (${YSEC}s yellow/red) | SSD ${SSDL} GB"
   att_card_end

@@ -124,7 +124,7 @@ fi
 export ATT_UNATTENDED=1   # Nov 23: tests never wait for a person inside the walk-away run
 typeset -A NEEDS; NEEDS=(xcode "Xcode Test" blender "Blender Test" redautumn "Blender Test" sustained "Blender Test"
   handbrake "HandBrake Test" appmem "Final Cut Test|Logic Test" realdaycreator "Final Cut Test|Logic Test"
-  loaded "HandBrake Test|Lightroom Test")
+  loaded "HandBrake Test|Lightroom Test|Memory Test")
 att_fetch_dir() {   # $1 = folder inside "Adam Talks Tech Tests"
   local rel=$1 src d have need free
   for d in /Volumes/*/"Adam Talks Tech Tests"(N/); do [[ -d "$d/$rel" ]] && { src="$d/$rel"; break; }; done
@@ -157,7 +157,7 @@ att_fetch_dir() {   # $1 = folder inside "Adam Talks Tech Tests"
 typeset -A REQ; REQ=(xcode "Xcode Test/XcodeBenchmark-master" blender "Blender Test" redautumn "Blender Test" sustained "Blender Test"
   handbrake "HandBrake Test" appmem "Final Cut Test/Test Library rev.fcpbundle|Logic Test/NewLogicBenchmarkTest 2.logicx"
   realdaycreator "Final Cut Test/Test Library rev.fcpbundle|Logic Test/NewLogicBenchmarkTest 2.logicx"
-  loaded "HandBrake Test/tearsofsteel_4k.mov|Lightroom Test/RAWs")
+  loaded "HandBrake Test/tearsofsteel_4k.mov|Lightroom Test/RAWs|Memory Test/Heavy test clip.mov")
 freegb() { df -k / | awk 'NR==2{print int($4/1048576)}'; }
 drives() { print -l /Volumes/*/"Adam Talks Tech Tests"(N/); }
 missing() { local t=$1 r out=(); for r in ${(s:|:)REQ[$t]}; do [[ -e "$ROOT/$r" ]] || out+=("$r"); done; print -r -- "${(j:, :)out}"; }
