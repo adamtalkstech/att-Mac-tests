@@ -79,6 +79,17 @@ KEEP=$!
 caffeinate -dims -w $$ &
 trap 'kill $KEEP 2>/dev/null; att_resume_bg; att_sync_results; att_upload_results' EXIT
 trap 'print "\nQueue stopped."; exit 130' INT TERM
+# Nov 30 (Adam, 24/256: "it should do the tests that need drive space first"): the Internal SSD test needs
+# the most free space, and copying the Final Cut / Logic folders back (45+ GB) eats exactly that space.
+# So when ssdint is on the list with tests that need folders copied back, ssdint runs FIRST as its own
+# mini-queue (nothing copied back yet), and the copy-back + the rest of the list happen after it.
+if [[ -z $ATT_QUEUE_PHASE && " $RUN " == *" ssdint "* && ${#RUN} -gt 1 ]] && \
+   [[ " $RUN " == *(" appmem "|" realdaycreator "|" xcode "|" blender "|" redautumn "|" sustained "|" handbrake ")* ]]; then
+  print "\n---- Space-hungry test first: Internal SSD runs before any test files are copied back ----"
+  ATT_QUEUE_PHASE=1 QUEUE="ssdint" zsh "${0:A}"
+  RUN=(${RUN:#ssdint})
+  print "\n---- Internal SSD done. Now the rest: ${(j:, :)RUN} ----"
+fi
 
 # Models first, so the drive can be unplugged
 want=()
