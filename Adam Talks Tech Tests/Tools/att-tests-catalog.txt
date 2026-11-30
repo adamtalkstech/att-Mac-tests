@@ -19,7 +19,7 @@ responsiveness|17b|walk|0|NT:Responsiveness LOADED score|Responsiveness (felt sp
 appmem|17c|walk|0|NT:App RAM: Safari 20 / 80;NT:App RAM: Final Cut / Logic / Numbers|App RAM appetite|
 realday|17d|walk|0|NT:Real Day everyday|Real Day everyday (60 min, no clicking)|
 realdaycreator|17d|walk|0|NT:Real Day creator|Real Day creator (70 min, no clicking)|
-loaded|17L|walk|0|NT:Clean vs Loaded|Clean vs Loaded RAM test (35 min, no clicking, no Adobe)|
+loaded|17L|walk|0|NT:Clean vs Loaded|Clean vs Loaded RAM test (20 min, no clicking, no Adobe)|
 moe|14g|walk|24|NT:MoE generation (tok/s)|MoE model, Qwen3 30B-A3B (local AI video)|
 coding|14h|walk|0|NT:Coding task, Qwen 9B|Coding task, Qwen 9B + MoE (local AI video)|
 agents|14i|walk|0|NT:Agents: 4 at once|AI agents, 1 vs 4 at once (local AI video)|
