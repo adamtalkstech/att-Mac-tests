@@ -59,3 +59,36 @@ if [[ -s $HOME/.att/upload.conf && -f "$DEST/Tools/att-upload.zsh" ]]; then
 fi
 # Show this Mac's next tests (00 RUN THIS NEXT) in TextEdit
 [[ -f "$DEST/Tools/att-next.zsh" ]] && { print ""; zsh "$DEST/Tools/att-next.zsh" >/dev/null 2>&1 && print "Opened this Mac's RUN THIS NEXT list in TextEdit."; }
+# Nov 30 (Adam: "double-click commands for all, I can't copy and paste quickly"): a number menu after every
+# update, so any test starts from the Update Scripts double-click. Only when someone is at the keyboard.
+if [[ -t 0 && -z $ATT_NOMENU ]]; then
+  T="$DEST/Tools"
+  while true; do
+    print "\n================ What next? (type a number, Return = done) ================"
+    print "  1  Walk-away tests this Mac still needs (Run This Next)"
+    print "  2  Lightroom exports 500 / 200 / 50 (Lightroom open with the test catalog)"
+    print "  3  Lightroom export 500 only"
+    print "  4  Show the last Lightroom export times"
+    print "  5  Permissions: Final Cut + Lightroom (once per Mac), then checks Final Cut"
+    print "  6  Fill the Lightroom test photos to 500 (also done above)"
+    print "  7  Upload results now (Puget CSVs included)"
+    print "  8  Free up space (shows first, asks)"
+    print "  9  Stacker part 1: closer (restart the Mac first)"
+    print " 10  Stacker part 2: stacker (restart the Mac first)"
+    read -r "?Number: " c
+    case $c in
+      1)  zsh "$T/att-next.zsh" go ;;
+      2)  zsh "$T/att-lr-exports.zsh" ;;
+      3)  COUNTS="500" zsh "$T/att-lr-exports.zsh" ;;
+      4)  r="$DEST/Export/att-lr-results.txt"; [[ -f $r ]] && awk -F'|' '/^RUN/{printf "  %s photos: %.2f s (%s files)\n",$2,$3,$4} /^PHOTOS/{print "  photos in catalog: "$2} /^ERROR/{print "  !! "$2": "$3}' "$r" || print "  No Lightroom results yet." ;;
+      5)  zsh "$T/att-permissions.zsh" ;;
+      6)  zsh "$T/att-lr-fill.zsh" ;;
+      7)  ( cd "$DEST/Puget Test" && NOUPLOAD=1 zsh att-puget.zsh collect >/dev/null 2>&1 ); zsh "$T/att-upload.zsh" now; print "  Uploaded." ;;
+      8)  zsh "$T/att-space.zsh" report; read -r "?Clear it now? (y/n) " a; [[ $a == [yY]* ]] && zsh "$T/att-space.zsh" ;;
+      9)  ( cd "$DEST/Memory Test" && zsh att-stacker.zsh closer ) ;;
+      10) ( cd "$DEST/Memory Test" && zsh att-stacker.zsh stacker ) ;;
+      "") break ;;
+      *)  print "  Pick 1-10, or just Return to finish." ;;
+    esac
+  done
+fi
