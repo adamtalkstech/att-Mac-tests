@@ -43,5 +43,13 @@ if [[ -f "$DEST/Tools/att-whisper-kit.zsh" ]] && ! grep -q CPUAndNeuralEngine "$
   mkdir -p "$HOME/.att"; nohup zsh "$DEST/Tools/att-whisper-kit.zsh" > "$HOME/.att/whisper-kit.log" 2>&1 &!
   print "Getting the new Whisper kit in the background (log: ~/.att/whisper-kit.log)."
 fi
+# Nov 30 (Adam: "make sure the upload happens every script update"): gather Puget CSVs from app runs and
+# upload any results not sent yet (Raw Results / Puget Detail + Drive), in the background so this stays quick.
+# Only on a Mac that's set up for uploads; "now" sends only files newer than the last upload (no duplicates).
+if [[ -s $HOME/.att/upload.conf && -f "$DEST/Tools/att-upload.zsh" ]]; then
+  mkdir -p "$HOME/.att"
+  nohup zsh -c 'cd "$1/Puget Test" 2>/dev/null && NOUPLOAD=1 zsh att-puget.zsh collect; zsh "$1/Tools/att-upload.zsh" now' _ "$DEST" > "$HOME/.att/update-upload.log" 2>&1 &!
+  print "Uploading any results not sent yet (Puget CSVs included) in the background (log: ~/.att/update-upload.log)."
+fi
 # Show this Mac's next tests (00 RUN THIS NEXT) in TextEdit
 [[ -f "$DEST/Tools/att-next.zsh" ]] && { print ""; zsh "$DEST/Tools/att-next.zsh" >/dev/null 2>&1 && print "Opened this Mac's RUN THIS NEXT list in TextEdit."; }

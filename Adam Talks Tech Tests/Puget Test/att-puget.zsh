@@ -195,7 +195,8 @@ case ${1:-} in
       done)
     print "Found ${#found} Puget CSV(s) outside the Results folder."
     for f in $found; do
-      [[ -e "$OUT/${f:t}" ]] || { cp -p "$f" "$OUT/" && print "  + ${f:t}"; }
+      # Nov 30: plain cp (new file time), so the upload's "newer than last upload" check picks it up
+      [[ -e "$OUT/${f:t}" ]] || { cp "$f" "$OUT/" && print "  + ${f:t}"; }
     done
     dests=(/Volumes/*/"$NAME"(N/))
     (( ${#dests} )) || print "No test drive plugged in, so they're only in $OUT"
