@@ -1,0 +1,8 @@
+Lightroom Classic exports 500 / 200 / 50, back to back (one command, one card, auto-logs)
+Before: new catalog with the 500 RAWs (Lightroom Test/RAWs, Add, no edits), previews done,
+export settings JPEG quality 100, full size. One Mac at a time running Lightroom.
+
+cd ~/Downloads/"Adam Talks Tech Tests"/Tools && zsh att-lr-exports.zsh
+
+It makes Export/LR-500, LR-200, LR-50 (empty), tells you what to select before each run,
+and you press Return the moment you click Export.
