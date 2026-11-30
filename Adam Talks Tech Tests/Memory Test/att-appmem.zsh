@@ -90,7 +90,7 @@ fi
 if want numbers && [[ -n $WB ]]; then
   phase numbers '^Numbers' "Numbers workbook"; open -a Numbers "$WB"; att_clear_dialogs Numbers 20
   if (( UIOK )); then
-    att_numbers_wait 90 >/dev/null || { att_assist_open numbers "In Numbers, open Memory Test, ATT Stack Test Workbook." && NUM_ASSIST=1; }
+    att_numbers_wait 90 >/dev/null || { if att_assist_open numbers "In Numbers, open Memory Test, ATT Stack Test Workbook."; then NUM_ASSIST=1; else NUM_FAIL=1; fi; }
   else sleep 60; fi
   hold 30; phase_end; quit_hard Numbers; between
 fi
@@ -196,9 +196,10 @@ _hand=(); [[ -n $FCP_ASSIST ]] && _hand+=("Final Cut"); [[ -n $LOGIC_ASSIST ]] &
 (( ${#_hand} )) && print "Assist mode: ${(j:, :)_hand} opened by hand, then measured by the script the same way (counts as clean)."
 # Nov 30: a "-" (Final Cut or Logic didn't run) was being written over the NOT CLEAN mark, so the rerun dropped off
 # every Mac's list. Now a missing part is written WITH a NOT CLEAN prefix: the rest still lands, and the list keeps the rerun.
+[[ -n $NUM_FAIL ]] && { print "Note: the Numbers workbook never opened, so Numbers' number is left out (it would only be an empty Numbers)."; ADD[numbers]=""; }
 _cbv="$FCPV / $(ga logic) / $(ga numbers)"
-if [[ $FCPV == - || $(ga logic) == - ]]; then
-  _miss=(); [[ $FCPV == - ]] && _miss+=("Final Cut"); [[ $(ga logic) == - ]] && _miss+=("Logic")
+if [[ $FCPV == - || $(ga logic) == - || $(ga numbers) == - ]]; then
+  _miss=(); [[ $FCPV == - ]] && _miss+=("Final Cut"); [[ $(ga logic) == - ]] && _miss+=("Logic"); [[ $(ga numbers) == - ]] && _miss+=("Numbers")
   _cbv="NOT CLEAN (${(j: + :)_miss} didn't run; rerun App RAM 17c): $_cbv"
 fi
 att_log "New Tests" "App RAM: Final Cut / Logic / Numbers" "$_cbv"
