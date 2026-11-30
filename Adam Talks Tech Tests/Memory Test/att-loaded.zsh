@@ -197,6 +197,9 @@ run_media() {   # $1 = clean|loaded
     if (( rc == 0 )) && [[ -s $out ]]; then T[${1}:$key]=$(printf "%.2f" $s)
       local how=""; [[ ${AVWAY[$key]} == mp4 ]] && how=" (as .mp4)"; [[ ${AVWAY[$key]} == whole && $key != sixk ]] && how=" (whole movie, 3-min trim failed)"; [[ ${AVWAY[$key]} == hq ]] && how=" (HEVC at source size: 4K preset failed on this Mac)"
       say_ "  $label: ${T[${1}:$key]}s$how"
+    # Nov 30 5:15 PM: Tears of Steel -> HEVC fails all 4 ways on every M5 Pro (works on M6). A plain 4K HEVC
+    # failure is noted, not a hold: the heavy clip is the HEVC number that counts. Other exports still hold.
+    elif [[ $key == hevc ]]; then AVWAY[$key]=none; say_ "  (4K HEVC export fails on this Mac every way: left out, the heavy clip covers HEVC. Card still logs.)"
     else AVWAY[$key]=none; say_ "  !! avconvert $key failed every way (exit $rc): $(tail -2 "$OUT/.av_${1}_$key.log" | tr '\n' ' ')"; fi
     rm -f "$out"
   done
@@ -266,18 +269,20 @@ SSDC=$(awk -v a="$W0" -v b="$W1" 'BEGIN{printf "%.1f", (b-a)/1e9}')
   printf "  %-26s %12s %12s %9s\n" "Task" "Clean" "Loaded" "Change"
   want photos && printf "  %-26s %12s %12s %9s\n" "200 RAW -> JPEG (Apple)" "$(fmt ${T[clean:photos]})" "$(fmt ${T[loaded:photos]})" "$(pct "${T[clean:photos]}" "${T[loaded:photos]}") slower"
   want hb   && printf "  %-26s %12s %12s %9s\n" "HandBrake 4K->1080p (VT)" "$(fmt ${T[clean:hb]})" "$(fmt ${T[loaded:hb]})" "$(pct "${T[clean:hb]}" "${T[loaded:hb]}") slower"
-  want media && printf "  %-26s %12s %12s %9s\n" "Apple 4K HEVC export" "$(fmt ${T[clean:hevc]})" "$(fmt ${T[loaded:hevc]})" "$(pct "${T[clean:hevc]}" "${T[loaded:hevc]}") slower"
+  [[ ${AVWAY[hevc]} == none ]] && print "  Apple 4K HEVC export: fails on this Mac (Tears of Steel -> 4K HEVC), left out"
+  [[ ${AVWAY[hevc]} != none ]] && want media && printf "  %-26s %12s %12s %9s\n" "Apple 4K HEVC export" "$(fmt ${T[clean:hevc]})" "$(fmt ${T[loaded:hevc]})" "$(pct "${T[clean:hevc]}" "${T[loaded:hevc]}") slower"
   want media && printf "  %-26s %12s %12s %9s\n" "Apple ProRes 422 export" "$(fmt ${T[clean:prores]})" "$(fmt ${T[loaded:prores]})" "$(pct "${T[clean:prores]}" "${T[loaded:prores]}") slower"
   [[ -n $SIXK ]] && want media && printf "  %-26s %12s %12s %9s\n" "5K -> 4K HEVC (heavy)" "$(fmt ${T[clean:sixk]})" "$(fmt ${T[loaded:sixk]})" "$(pct "${T[clean:sixk]}" "${T[loaded:sixk]}") slower"
   want qwen && printf "  %-26s %12s %12s %9s\n" "Qwen 9B writing (tok/s)" "${T[clean:qwen]:-?}" "${T[loaded:qwen]:-?}" "$(pct "${T[clean:qwen]}" "${T[loaded:qwen]}" higher) slower"
   print "  Loaded run: memory used peak ${MEMPK} of ${RAM_GB} GB | compressed peak ${COMPPK} GB | swap peak ${PEAKSWAP} GB (was ${LOADED_START_SWAP} at the start) | worst pressure $(lvl $WORST) (${YSEC}s yellow/red) | SSD written ${SSDL} GB (clean run ${SSDC} GB)"
   for k in clean:photos loaded:photos clean:hb loaded:hb clean:hevc loaded:hevc clean:prores loaded:prores $([[ -n $SIXK ]] && print "clean:sixk loaded:sixk") clean:qwen loaded:qwen; do
     [[ $SKIP == *${k#*:}* ]] && continue; [[ ${k#*:} == (hevc|prores) && $SKIP == *media* ]] && continue
+    [[ ${k#*:} == hevc && ${AVWAY[hevc]} == none ]] && continue   # noted above the card, not a hold
     [[ -z ${T[$k]} ]] && print "!! ${k/:/ } is missing: rerun before logging."
   done
   [[ " $SKIP " == *" hb "* ]] && print "!! HandBrake was skipped (HandBrakeCLI couldn't be set up): rerun before logging."
   [[ -z $SIXK ]] && want media && print "!! heavy clip missing (no Heavy test clip.mov): plug in a test drive and rerun before logging."
-  att_log "New Tests" "Clean vs Loaded" "Photos 200 RAW $(fmt ${T[clean:photos]}) -> $(fmt ${T[loaded:photos]}) ($(pct "${T[clean:photos]}" "${T[loaded:photos]}")) | HandBrake VT $(fmt ${T[clean:hb]}) -> $(fmt ${T[loaded:hb]}) ($(pct "${T[clean:hb]}" "${T[loaded:hb]}")) | Apple HEVC $(fmt ${T[clean:hevc]}) -> $(fmt ${T[loaded:hevc]}) ($(pct "${T[clean:hevc]}" "${T[loaded:hevc]}")) | Apple ProRes $(fmt ${T[clean:prores]}) -> $(fmt ${T[loaded:prores]}) ($(pct "${T[clean:prores]}" "${T[loaded:prores]}")) $([[ -n $SIXK ]] && print "| 5K->4K $(fmt ${T[clean:sixk]}) -> $(fmt ${T[loaded:sixk]}) ($(pct "${T[clean:sixk]}" "${T[loaded:sixk]}")) ")| Qwen 9B ${T[clean:qwen]:-?} -> ${T[loaded:qwen]:-?} tok/s ($(pct "${T[clean:qwen]}" "${T[loaded:qwen]}" higher) slower)"
+  att_log "New Tests" "Clean vs Loaded" "Photos 200 RAW $(fmt ${T[clean:photos]}) -> $(fmt ${T[loaded:photos]}) ($(pct "${T[clean:photos]}" "${T[loaded:photos]}")) | HandBrake VT $(fmt ${T[clean:hb]}) -> $(fmt ${T[loaded:hb]}) ($(pct "${T[clean:hb]}" "${T[loaded:hb]}")) | $([[ ${AVWAY[hevc]} == none ]] && print "Apple HEVC n/a (fails on this Mac)" || print "Apple HEVC $(fmt ${T[clean:hevc]}) -> $(fmt ${T[loaded:hevc]}) ($(pct "${T[clean:hevc]}" "${T[loaded:hevc]}"))") | Apple ProRes $(fmt ${T[clean:prores]}) -> $(fmt ${T[loaded:prores]}) ($(pct "${T[clean:prores]}" "${T[loaded:prores]}")) $([[ -n $SIXK ]] && print "| 5K->4K $(fmt ${T[clean:sixk]}) -> $(fmt ${T[loaded:sixk]}) ($(pct "${T[clean:sixk]}" "${T[loaded:sixk]}")) ")| Qwen 9B ${T[clean:qwen]:-?} -> ${T[loaded:qwen]:-?} tok/s ($(pct "${T[clean:qwen]}" "${T[loaded:qwen]}" higher) slower)"
   att_log "New Tests" "Loaded run" "mem ${MEMPK}/${RAM_GB} GB | compressed ${COMPPK} GB | swap ${PEAKSWAP} GB | $(lvl $WORST) (${YSEC}s yellow/red) | SSD ${SSDL} GB"
   att_card_end
 } | tee "$CARD"
