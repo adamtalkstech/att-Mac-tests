@@ -11,8 +11,8 @@ print "  Numbers:   double-click Memory Test/ATT Stack Test Workbook"
 print "  Logic:     open the NewLogicBenchmarkTest project"
 read -r "?Press Return when they're open (leave them alone while this runs, ~30 s)... "
 ok=0; bad=0
-pass() { print "  OK  $*"; (( ok++ )); }
-fail() { print "  !!  $*"; (( bad++ )); }
+pass() { print "  OK  $*"; (( ++ok )); return 0; }
+fail() { print "  !!  $*"; (( ++bad )); return 0; }
 
 print "\nTerminal control (Accessibility):"
 [[ $(att_osa_capped 6 'tell application "System Events" to get UI elements enabled') == true ]] && pass "Terminal can click buttons" || fail "Accessibility is OFF for Terminal (System Settings > Privacy & Security > Accessibility)"
@@ -25,7 +25,7 @@ if [[ -n $(att_fcp_pid) ]]; then
   [[ -n $w ]] && pass "script can see its windows: $w" || fail "script can't see any Final Cut window"
   att_fcp_has_project "$app" && pass "a project is open in the timeline (Share is enabled)" || fail "no project open in the timeline (Share is greyed out)"
   items=$(att_fcp_share_items "$app")
-  [[ $items == *"Apple Devices 4K=true"* ]] && pass "File > Share > Apple Devices 4K is there and enabled (the timed export can run)" || fail "no enabled 'Apple Devices 4K' in File > Share (found: ${items:-nothing})"
+  [[ $items == *"Apple Devices 4K"*"=true"* && $items =~ "Apple Devices 4K[^,]*=true" ]] && pass "File > Share > Apple Devices 4K is there and enabled (the timed export can run)" || fail "no enabled 'Apple Devices 4K' in File > Share (found: ${items:-nothing})"
 else print "  --  not open (skipped)"; fi
 
 print "\nNumbers:"

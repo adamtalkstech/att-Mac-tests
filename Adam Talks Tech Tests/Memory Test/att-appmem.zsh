@@ -89,7 +89,9 @@ if want chrome && [[ -n $CHROME ]]; then
 fi
 if want numbers && [[ -n $WB ]]; then
   phase numbers '^Numbers' "Numbers workbook"; open -a Numbers "$WB"; att_clear_dialogs Numbers 20
-  (( UIOK )) && att_numbers_wait 300 >/dev/null || sleep 60
+  if (( UIOK )); then
+    att_numbers_wait 90 >/dev/null || { att_assist_open numbers "In Numbers, open Memory Test, ATT Stack Test Workbook." && NUM_ASSIST=1; }
+  else sleep 60; fi
   hold 30; phase_end; quit_hard Numbers; between
 fi
 if want finalcut && [[ -n $FCP_APP && -e $LIB ]]; then
@@ -97,6 +99,11 @@ if want finalcut && [[ -n $FCP_APP && -e $LIB ]]; then
   if (( UIOK )); then
     FCP_OK=0
     if att_fcp_wait "$FCP_NAME" "$LIB" && sleep 5 && att_fcp_open_project "$FCP_NAME" "$FCP_PROJECT"; then FCP_OK=1; fi
+    # Nov 30 assist mode: the script can't get the project open by itself on macOS 27, so ask Adam to
+    if (( ! FCP_OK )); then
+      [[ -z $(att_fcp_pid) ]] && { open -a "$FCP_APP"; sleep 10; }
+      att_assist_open fcp "In Final Cut, open the Test Library and double click the project universal control on mac 3 min." && { FCP_OK=1; FCP_ASSIST=1; }
+    fi
     if (( FCP_OK )); then
       att_osa_capped 8 "tell application \"System Events\" to tell process \"$(att_fcp_proc "$FCP_NAME")\" to set frontmost to true
         delay 0.5
@@ -109,9 +116,14 @@ if want finalcut && [[ -n $FCP_APP && -e $LIB ]]; then
 elif want finalcut; then print "  (Final Cut or the Final Cut Test library isn't on this Mac: skipped. The stacker copies the library over.)"; fi
 if want logic && [[ -n $LOGIC_APP && -n $LOGIC_PRJ ]]; then
   phase logic '^Logic' "Logic (600-track benchmark project)"; open -a "$LOGIC_APP" "$LOGIC_PRJ"
-  sleep 60; hold
+  sleep 60
   # Nov 22: on Macs where Logic was never opened, its first-launch window stopped the project from loading (0.4 GB)
   osascript -e "tell application \"System Events\" to get name of every window of process \"${${LOGIC_APP:t}%.app}\"" 2>/dev/null | grep -q "NewLogicBenchmark" && LOGIC_OK=1 || LOGIC_OK=0
+  # Nov 30 assist mode: project didn't open by itself -> ask, then measure
+  if (( ! LOGIC_OK )); then
+    att_assist_open logic "In Logic, open the project New Logic Benchmark Test from the Logic Test folder." && { LOGIC_OK=1; LOGIC_ASSIST=1; sleep 30; }
+  fi
+  hold
   phase_end; quit_hard "${${LOGIC_APP:t}%.app}"; between
 fi
 if want qwen && [[ -x $LMS ]]; then
@@ -180,6 +192,8 @@ ga() { [[ -n ${ADD[$1]} ]] && printf "%.1f" $(( ADD[$1] / 1024.0 )) || printf --
 (( ${LOGIC_OK:-1} )) || { print "Note: Logic's project didn't open (first-launch window?), so Logic's number is left out. Open Logic once, rerun."; ADD[logic]=""; }
 print "'Mac adds' = how much more memory the whole Mac used with that app open than idle (the app plus macOS's video/audio helpers)."
 FCPV=$(ga finalcut); [[ -n $FCP_SKIPPED ]] && FCPV="-"
+_hand=(); [[ -n $FCP_ASSIST ]] && _hand+=("Final Cut"); [[ -n $LOGIC_ASSIST ]] && _hand+=("Logic"); [[ -n $NUM_ASSIST ]] && _hand+=("Numbers")
+(( ${#_hand} )) && print "Assist mode: ${(j:, :)_hand} opened by hand, then measured by the script the same way (counts as clean)."
 # Nov 30: a "-" (Final Cut or Logic didn't run) was being written over the NOT CLEAN mark, so the rerun dropped off
 # every Mac's list. Now a missing part is written WITH a NOT CLEAN prefix: the rest still lands, and the list keeps the rerun.
 _cbv="$FCPV / $(ga logic) / $(ga numbers)"

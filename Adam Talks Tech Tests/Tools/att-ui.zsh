@@ -315,3 +315,32 @@ att_fcp_share() {
   done
   rm -f "$mark"; print "  Nothing showed up in Export, Documents or Movies."; SHARE_START=""; return 1
 }
+
+# ---------- Nov 30: ASSIST MODE ----------
+# Scripts can drive Final Cut / Numbers / Logic fine once a file is open (8 Assist Check: all OK on the 32GB),
+# they just can't get the file to OPEN by themselves on macOS 27. So when the automatic open fails, the test
+# beeps, says what to open, waits (up to ATT_ASSIST_MAX s, default 600) and carries on by itself once it's open.
+# ATT_ASSIST=0 turns it off (old behaviour: skip that part and leave the cell blank).
+att_assist_open() {   # $1 = fcp | numbers | logic   $2 = what to tell Adam   -> 0 once it's open, 1 if it never was
+  [[ ${ATT_ASSIST:-1} == 0 ]] && return 1
+  local kind=$1 what=$2 t0=$EPOCHSECONDS last=-999 ok=0
+  print "\n  ############################################################"
+  print "  ## YOUR TURN (assist mode): $what"
+  print "  ## The test waits here and carries on by itself once it's open."
+  print "  ############################################################"
+  while (( EPOCHSECONDS - t0 < ${ATT_ASSIST_MAX:-600} )); do
+    if (( EPOCHSECONDS - last >= 60 )); then
+      afplay /System/Library/Sounds/Glass.aiff 2>/dev/null &
+      att_say "Your turn. $what"; last=$EPOCHSECONDS
+    fi
+    case $kind in
+      fcp)     att_fcp_has_project && ok=1 ;;
+      numbers) [[ $(att_osa_capped 5 'tell application "Numbers" to count documents') == <1-> ]] && ok=1 ;;
+      logic)   [[ -n $(att_osa_capped 6 'tell application "System Events" to get name of every window of (first process whose bundle identifier starts with "com.apple.logic")' | grep NewLogicBenchmark) ]] && ok=1 ;;
+    esac
+    (( ok )) && { print "  Got it ($(( EPOCHSECONDS - t0 ))s). Hands off again, the test takes it from here."; sleep 5; return 0; }
+    sleep 3
+  done
+  print "  !! Nobody opened it in $(( ${ATT_ASSIST_MAX:-600} / 60 )) min: skipping this part (left blank so it reruns)."
+  return 1
+}
