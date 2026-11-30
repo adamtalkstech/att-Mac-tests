@@ -1,4 +1,5 @@
 Double-click any of these to run it (Terminal opens and runs it; nothing to type).
+0 Permissions        ONCE per Mac: Full Disk Access for Final Cut + Lightroom, then checks Final Cut opens the library by itself
 1 Walk-Away Tests     every walk-away test this Mac still needs (Run This Next)
 2 Lightroom Exports   500 / 200 / 50 back to back, Lightroom times itself (catalog with the 500 RAWs open first)
 3 Upload Results      Puget CSVs + any results not sent yet
