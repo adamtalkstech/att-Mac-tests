@@ -92,7 +92,7 @@ typeset -a TA; NOTE=""
 for (( r = 1; r <= RUNS; r++ )); do
   fcp_quit
   if [[ -d $SEG ]]; then if [[ -d $KEEP ]]; then rm -rf "$SEG"; else mv "$SEG" "$KEEP"; fi; fi
-  open -a "$FCP_APP" "$LIB"; att_fcp_wait "$FCP_NAME" "$LIB"; sleep 5
+  { att_fcp_unlock "$LIB"; open -a "$FCP_APP" "$LIB"; }; att_fcp_wait "$FCP_NAME" "$LIB"; sleep 5
   att_fcp_open_project "$FCP_NAME" "$P_MASK"; sleep 5
   print "\n== Run $r of $RUNS: Analyze =="
   t0=$EPOCHREALTIME

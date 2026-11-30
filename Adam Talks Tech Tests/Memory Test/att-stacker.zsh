@@ -96,7 +96,7 @@ numbers_ready() {
   if (( UIOK )) && NUM_S=$(att_numbers_wait 600); then print "  Numbers open: ${NUM_S}s (timed by the script)"
   else NUM_S=$(timed "When the Numbers Dashboard has filled in:"); fi
 }
-fcp_ready() { if (( UIOK )); then att_fcp_wait "$FCP_NAME" "$LIB"; sleep 5; att_fcp_open_project "$FCP_NAME" "$FCP_PROJECT" || { (( ATT_FCP_HUNG )) && open -a "$FCP_APP" "$LIB" && sleep 20 && att_fcp_open_project "$FCP_NAME" "$FCP_PROJECT"; }; else ask "$1"; fi; }
+fcp_ready() { if (( UIOK )); then att_fcp_wait "$FCP_NAME" "$LIB"; sleep 5; att_fcp_open_project "$FCP_NAME" "$FCP_PROJECT" || { (( ATT_FCP_HUNG )) && { att_fcp_unlock "$LIB"; open -a "$FCP_APP" "$LIB"; } && sleep 20 && att_fcp_open_project "$FCP_NAME" "$FCP_PROJECT"; }; else ask "$1"; fi; }
 fcp_export() {   # $1 label for the export log
   if (( UIOK )) && att_fcp_share "$FCP_NAME" "$ROOT/Export"; then
     print "  Script clicked Share > Apple Devices 4K > Save. Timing it."
@@ -160,13 +160,13 @@ if [[ $MODE == closer ]]; then
   step "numbers quit"; quit_app Numbers
   step "qwen 9b loaded"; lms_load "$Q9"; sleep 30
   step "qwen unloaded"; "$LMS" unload --all >/dev/null 2>&1
-  step "final cut open"; open -a "$FCP_APP" "$LIB"; fcp_ready "When Final Cut has the Test Library open:"
+  step "final cut open"; { att_fcp_unlock "$LIB"; open -a "$FCP_APP" "$LIB"; }; fcp_ready "When Final Cut has the Test Library open:"
   step "final cut export"; clear_export
   fcp_export "FCP 3-min 4K, closer ($MACNAME)"
   step "final cut quit"; quit_app "$FCP_NAME"
 else
   step "safari 80 tabs"; open_tabs 80; sleep 30
-  step "final cut open"; open -a "$FCP_APP" "$LIB"; fcp_ready "When Final Cut has the Test Library open (stacked 6K timeline showing):"
+  step "final cut open"; { att_fcp_unlock "$LIB"; open -a "$FCP_APP" "$LIB"; }; fcp_ready "When Final Cut has the Test Library open (stacked 6K timeline showing):"
   step "numbers open"; open -a Numbers "$WB"; numbers_ready
   step "qwen 9b loaded"; lms_load "$Q9"
   if (( BIG )); then sleep 60; step "qwen 27b loaded"; "$LMS" unload --all >/dev/null 2>&1; lms_load "$Q27"; fi

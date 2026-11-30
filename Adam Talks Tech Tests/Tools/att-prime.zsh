@@ -89,7 +89,7 @@ att_prime() {   # att_prime <test names...>   e.g. att_prime appmem responsivene
   local fapp=$(att_app_path "Final Cut Pro") flib="$r/Final Cut Test/Test Library rev.fcpbundle"
   if (( need_fcp )) && [[ -n $fapp && -e $flib ]] && whence att_fcp_open_project >/dev/null; then
     print "  Final Cut: opening the test library to check the project opens..."
-    open -a "$fapp" "$flib"; sleep 3
+    att_fcp_unlock "$flib"; open -a "$fapp" "$flib"; sleep 3
     if att_fcp_wait "$fapp" "$flib"; then
       ATT_UNATTENDED= att_fcp_open_project "$fapp" "universal control on mac 3 min"
       local items=$(att_fcp_share_items "$fapp")

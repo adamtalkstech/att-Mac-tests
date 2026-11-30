@@ -56,6 +56,19 @@ att_osa_capped() { local secs=$1 out=$(mktemp -t attosa) pid w=0 rc=0; shift
   else wait $pid 2>/dev/null; rc=$?; fi
   cat "$out"; rm -f "$out"; return $rc; }
 
+# Nov 30: the master Test Library was copied to the drives while it was open on the Mac Studio, so every copy
+# carries the Studio's lock (.lock / .lock-info: hostname adams-mac-studio.local). On another Mac, Final Cut
+# then treats the library as "in use by another computer" and the project never opens. A test Mac's own copy
+# is never shared, so with Final Cut not running, any lock in it is stale: remove it before opening.
+att_fcp_unlock() {   # $1 = library path
+  local lib=$1; [[ -d $lib ]] || return 0
+  [[ -n $(att_fcp_pid 2>/dev/null) ]] && return 0      # Final Cut is running: leave its own lock alone
+  local had=0; [[ -e "$lib/.lock" || -e "$lib/.lock-info" || -e "$lib/.lock-dir" ]] && had=1
+  rm -rf "$lib/.lock" "$lib/.lock-info" "$lib/.lock-dir" 2>/dev/null
+  (( had )) && print "  Cleared a stale Final Cut lock in ${lib:t} (copied from another Mac)."
+  return 0
+}
+
 # Wait until Final Cut has the library open and has settled. $1 app name, $2 library path
 # The real process name of Final Cut (the Creator Studio version isn't called "Final Cut Pro"). Nov 21.
 att_fcp_proc() {
