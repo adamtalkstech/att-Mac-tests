@@ -150,9 +150,28 @@ if (( want_drive )) && [[ -z $(drives) ]]; then
     for i in {1..120}; do [[ -n $(drives) ]] && { print "   Found ${${$(drives | head -1)#/Volumes/}%%/*}."; sleep 3; break; }; read -t 5 -s && break; done
   fi
 fi
-if (( $(freegb) < NEEDGB )); then
-  export ATT_SPACE_TARGET=$NEEDGB
-  print "Under $NEEDGB GB free: clearing test leftovers (Tools/att-space.zsh auto)..."
+# Nov 30 (24/256 mini): the clear target was only NEEDGB (45), but copying the 45 GB Final Cut library back
+# needs its size + 8 GB headroom, so a Mac at ~46-52 GB free cleared nothing and then refused the copy
+# (appmem / Real Day creator / stacker stuck). Now the target also counts every folder this run must copy back.
+FETCHKB=0; typeset -A SEEN
+for t in $RUN; do for r in ${(s:|:)NEEDS[$t]}; do
+  [[ -z $r || -n ${SEEN[$r]} ]] && continue; SEEN[$r]=1
+  src=""; for d in /Volumes/*/"Adam Talks Tech Tests"(N/); do [[ -d "$d/$r" ]] && { src="$d/$r"; break; }; done
+  [[ -n $src ]] || continue
+  h=$(du -sk "$ROOT/$r" 2>/dev/null | cut -f1); n=$(du -sk "$src" 2>/dev/null | cut -f1)
+  (( n - ${h:-0} >= 512000 )) && FETCHKB=$(( FETCHKB + n - ${h:-0} ))
+done; done
+CLEARGB=$NEEDGB
+if (( FETCHKB )); then
+  FETCHGB=$(( FETCHKB / 1048576 + 1 ))
+  # ssdint needs its NEEDGB free AFTER the copy-back; everything else just needs room for the copy + headroom
+  if [[ " $RUN " == *" ssdint "* ]]; then CLEARGB=$(( NEEDGB + FETCHGB + 8 ))
+  else (( FETCHGB + 18 > CLEARGB )) && CLEARGB=$(( FETCHGB + 18 )); fi
+  print "Test files to copy back from the drive: ~${FETCHGB} GB, so aiming for ${CLEARGB} GB free before copying."
+fi
+if (( $(freegb) < CLEARGB )); then
+  export ATT_SPACE_TARGET=$CLEARGB
+  print "Under $CLEARGB GB free: clearing test leftovers (Tools/att-space.zsh auto)..."
   KEEP=(); for t in $RUN; do KEEP+=(${(s:|:)NEEDS[$t]}); done
   [[ " $RUN " == *" "(qwen9b|qwen27b|gemma|ladder|realdaycreator)" "* ]] && KEEP+=("AI Tests/LM Studio Models")
   [[ " $RUN " == *" puget"* ]] && KEEP+=("Puget Test/Assets")
