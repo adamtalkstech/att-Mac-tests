@@ -99,7 +99,7 @@ run_photos() {
   local t0=$EPOCHREALTIME
   print -l -- $raws | xargs -P 6 -I{} sh -c 'sips -s format jpeg -s formatOptions 100 "$1" --out "$2/$(basename "$1").jpg" >/dev/null 2>&1' _ {} "$out"
   local s=$(( EPOCHREALTIME - t0 )) n=$(ls "$out" | wc -l | tr -d ' ')
-  if (( n >= ${#raws} - 2 && n > 0 )); then T[$1:photos]=$(printf "%.2f" $s); say_ "  RAW -> JPEG: ${T[$1:photos]}s ($n files)"
+  if (( n >= ${#raws} - 2 && n > 0 )); then T[${1}:photos]=$(printf "%.2f" $s); say_ "  RAW -> JPEG: ${T[${1}:photos]}s ($n files)"
   else say_ "  !! Only $n of ${#raws} photos converted."; fi
   rm -rf "$out"
 }
@@ -109,7 +109,7 @@ run_hb() {
   local out="$TMPDIR/att-loaded-hb.mp4" t0=$EPOCHREALTIME
   "$HB" -i "$SRC" -o "$out" --preset "Fast 1080p30" -e vt_h265 > "$OUT/.hb_$1.log" 2>&1
   local rc=$? s=$(( EPOCHREALTIME - t0 ))
-  if (( rc == 0 )) && [[ -s $out ]]; then T[$1:hb]=$(printf "%.2f" $s); say_ "  HandBrake: ${T[$1:hb]}s"
+  if (( rc == 0 )) && [[ -s $out ]]; then T[${1}:hb]=$(printf "%.2f" $s); say_ "  HandBrake: ${T[${1}:hb]}s"
   else say_ "  !! HandBrake failed (exit $rc)."; fi
   rm -f "$out"
 }
@@ -147,9 +147,9 @@ run_media() {   # $1 = clean|loaded
       say_ "  (avconvert $key as $way failed, exit $rc: $(tail -1 "$OUT/.av_${1}_$key.log" | tr -d '\n'))"
       rm -f "$out"
     done
-    if (( rc == 0 )) && [[ -s $out ]]; then T[$1:$key]=$(printf "%.2f" $s)
+    if (( rc == 0 )) && [[ -s $out ]]; then T[${1}:$key]=$(printf "%.2f" $s)
       local how=""; [[ ${AVWAY[$key]} == mp4 ]] && how=" (as .mp4)"; [[ ${AVWAY[$key]} == whole && $key != sixk ]] && how=" (whole movie, 3-min trim failed)"
-      say_ "  $label: ${T[$1:$key]}s$how"
+      say_ "  $label: ${T[${1}:$key]}s$how"
     else AVWAY[$key]=none; say_ "  !! avconvert $key failed every way (exit $rc): $(tail -2 "$OUT/.av_${1}_$key.log" | tr '\n' ' ')"; fi
     rm -f "$out"
   done
@@ -164,7 +164,7 @@ run_qwen() {
   jq -n --arg m "$Q9" --arg q "$ROMAN10" '{model:$m, prompt:("<|im_start|>user\n"+$q+"<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"), max_tokens:1500, temperature:0, stream:false, stop:["<|im_end|>","<|endoftext|>"]}' > "$p"
   curl -s -m 900 http://localhost:1234/api/v0/completions -H 'Content-Type: application/json' -d @"$p" > "$r"
   tps=$(jq -r '.stats.tokens_per_second // empty' "$r" 2>/dev/null)
-  if [[ -n $tps ]]; then T[$1:qwen]=$(printf "%.2f" $tps); say_ "  Qwen 9B: ${T[$1:qwen]} tok/s"
+  if [[ -n $tps ]]; then T[${1}:qwen]=$(printf "%.2f" $tps); say_ "  Qwen 9B: ${T[${1}:qwen]} tok/s"
   else say_ "  !! Qwen didn't answer (LM Studio). $(head -c 200 "$r" 2>/dev/null)"; fi
 }
 
