@@ -108,12 +108,17 @@ att_fcp_wait() {
     app=$(att_fcp_proc "$1")
     att_osa_capped 8 "tell application \"System Events\" to tell process \"$app\"
       repeat with w in windows
+        -- Nov 30: the library-update prompt's button isn't always exactly \"Update\" (Update All, Update Library...)
         try
-          if exists button \"Update\" of w then click button \"Update\" of w
+          repeat with b in buttons of w
+            if name of b starts with \"Update\" then click b
+          end repeat
         end try
         try
           repeat with s in sheets of w
-            if exists button \"Update\" of s then click button \"Update\" of s
+            repeat with b in buttons of s
+              if name of b starts with \"Update\" then click b
+            end repeat
           end repeat
         end try
       end repeat
