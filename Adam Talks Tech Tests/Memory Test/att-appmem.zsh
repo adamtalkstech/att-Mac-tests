@@ -180,7 +180,14 @@ ga() { [[ -n ${ADD[$1]} ]] && printf "%.1f" $(( ADD[$1] / 1024.0 )) || printf --
 (( ${LOGIC_OK:-1} )) || { print "Note: Logic's project didn't open (first-launch window?), so Logic's number is left out. Open Logic once, rerun."; ADD[logic]=""; }
 print "'Mac adds' = how much more memory the whole Mac used with that app open than idle (the app plus macOS's video/audio helpers)."
 FCPV=$(ga finalcut); [[ -n $FCP_SKIPPED ]] && FCPV="-"
-att_log "New Tests" "App RAM: Final Cut / Logic / Numbers" "$FCPV / $(ga logic) / $(ga numbers)"
+# Nov 30: a "-" (Final Cut or Logic didn't run) was being written over the NOT CLEAN mark, so the rerun dropped off
+# every Mac's list. Now a missing part is written WITH a NOT CLEAN prefix: the rest still lands, and the list keeps the rerun.
+_cbv="$FCPV / $(ga logic) / $(ga numbers)"
+if [[ $FCPV == - || $(ga logic) == - ]]; then
+  _miss=(); [[ $FCPV == - ]] && _miss+=("Final Cut"); [[ $(ga logic) == - ]] && _miss+=("Logic")
+  _cbv="NOT CLEAN (${(j: + :)_miss} didn't run; rerun App RAM 17c): $_cbv"
+fi
+att_log "New Tests" "App RAM: Final Cut / Logic / Numbers" "$_cbv"
 att_log "New Tests" "App RAM: Qwen 9B / 27B" "$(g qwen9b) / $(g qwen27b)"
 att_log "New Tests" "App RAM: most compressed" "$(printf %.1f $(( MAXC / 1024.0 ))) / $(printf %.1f $MAXSW) / $WORST"
 whence att_gpu_cap >/dev/null && { _cap=$(att_gpu_cap); [[ -n $_cap ]] && att_log "New Tests" "GPU memory cap" "$_cap GB of $(( $(sysctl -n hw.memsize) / 1073741824 )) GB"; }   # Nov 22: moved here from the idle test
