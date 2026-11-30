@@ -148,21 +148,24 @@ run_media() {   # $1 = clean|loaded
     local dur=(--start 0 --duration 180); [[ $key == sixk ]] && dur=()   # heavy clip: whole clip
     # Nov 30: HEVC from Tears of Steel failed on the MacBook (exit 205, "completed with error:1") while
     # ProRes and the heavy clip worked. Try fallbacks in order; the loaded phase reuses whatever worked clean.
-    local -a tries; tries=(${(s:;:)${AVWAY[$key]:-mov;mp4;whole}})
+    local -a tries; tries=(${(s:;:)${AVWAY[$key]:-mov;mp4;whole;hq}})
     rc=1
     [[ ${AVWAY[$key]} == none ]] && { say_ "  (skipped: failed in the clean phase too)"; continue; }
     for way in $tries; do
-      local ext=mov d=($dur); [[ $way == mp4 ]] && ext=mp4; [[ $way == whole ]] && d=()
+      local ext=mov d=($dur) pr=$preset; [[ $way == mp4 ]] && ext=mp4; [[ $way == whole ]] && d=()
+      # Nov 30: both M5 Pro Macs failed all 3 ways on Tears of Steel -> 3840x2160 HEVC (the M6 iMac did it in 42 s).
+      # Last try: HEVC at the movie's own size (no scaling), same 3 minutes.
+      [[ $way == hq ]] && pr=PresetHEVCHighestQuality
       out="$TMPDIR/att-loaded-$key.$ext"; rm -f "$out"
       t0=$EPOCHREALTIME
-      avconvert --source "$src" --preset $preset --output "$out" $d --replace > "$OUT/.av_${1}_$key.log" 2>&1
+      avconvert --source "$src" --preset $pr --output "$out" $d --replace > "$OUT/.av_${1}_$key.log" 2>&1
       rc=$?; s=$(( EPOCHREALTIME - t0 ))
       if (( rc == 0 )) && [[ -s $out ]]; then AVWAY[$key]=$way; break; fi
       say_ "  (avconvert $key as $way failed, exit $rc: $(tail -1 "$OUT/.av_${1}_$key.log" | tr -d '\n'))"
       rm -f "$out"
     done
     if (( rc == 0 )) && [[ -s $out ]]; then T[${1}:$key]=$(printf "%.2f" $s)
-      local how=""; [[ ${AVWAY[$key]} == mp4 ]] && how=" (as .mp4)"; [[ ${AVWAY[$key]} == whole && $key != sixk ]] && how=" (whole movie, 3-min trim failed)"
+      local how=""; [[ ${AVWAY[$key]} == mp4 ]] && how=" (as .mp4)"; [[ ${AVWAY[$key]} == whole && $key != sixk ]] && how=" (whole movie, 3-min trim failed)"; [[ ${AVWAY[$key]} == hq ]] && how=" (HEVC at source size: 4K preset failed on this Mac)"
       say_ "  $label: ${T[${1}:$key]}s$how"
     else AVWAY[$key]=none; say_ "  !! avconvert $key failed every way (exit $rc): $(tail -2 "$OUT/.av_${1}_$key.log" | tr '\n' ' ')"; fi
     rm -f "$out"
