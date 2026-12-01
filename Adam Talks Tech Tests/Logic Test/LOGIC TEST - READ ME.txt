@@ -16,7 +16,8 @@ SETTINGS (same on every Mac, check before every run)
   Logic Pro > Settings > Audio > Devices
     - Output: the Mac's built-in speakers/headphones (no interface, so every Mac matches)
     - I/O Buffer Size: 256   (main test)
-    - Processing Threads: the highest number offered (NOT Automatic)
+    - Processing Threads: the highest number offered (NOT Automatic) = every core the chip has.
+      Adam checks this on every Mac before each run (Dec 1): the test always uses all the cores Logic allows.
     - Process Buffer Range: Medium
     - Multithreading: Playback & Live Tracks
   Logic Pro > Settings > General > Editing (or Project Handling on older versions)
