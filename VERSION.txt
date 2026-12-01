@@ -1,3 +1,4 @@
+Dec 1 9:20 AM - Double-click 20 LM Studio 27B Check: sends Claude a report on how LM Studio stores the 27B builds, puts the grouping file back
 Dec 1 9:15 AM - AI ladder: if LM Studio lists no 27B after the split, put the grouping file back (keeps Qwen 27B + App RAM working) and stop, nothing logged
 Dec 1 9:05 AM - AI ladder waits for LM Studio to re-list the 27B builds after splitting them
 Dec 1 7:55 AM - New step 21 / Double-click 20: External SSD deep test (att-ssd-deep.zsh) for the Samsung P7 vs P9: deep fill to 90% with speed every second, back-to-back, cache recovery after 10 + 30 min, fuller drive, quick, LED log. Same tester as the internal SSD test, no fio. Update Scripts menu 11
