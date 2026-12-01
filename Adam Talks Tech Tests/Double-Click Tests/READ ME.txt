@@ -32,3 +32,7 @@ Update Scripts.command (in the main folder) keeps these current.
 17 AI Test Picker (run one, hands off)  (Nov 30)
    Pick 1-7 (Coding, MoE, Qwen 27B, Qwen 9B, Agents, Whisper, Ladder). Runs even when Walk-Away
    says nothing to run. Card logs itself.
+
+18 RAM Test Picker (run one, hands off)  (Nov 30)
+   Pick 1-5 (Real Day everyday / creator, App RAM, Responsiveness, Clean vs Loaded). Runs even when
+   Walk-Away says nothing to run. Card logs itself.
