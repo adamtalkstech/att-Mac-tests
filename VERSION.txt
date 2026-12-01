@@ -1,3 +1,4 @@
+Dec 1 7:35 AM - Walk-Away counts a "not downloaded" result as still needed (the 32GB ladder was being skipped)
 Dec 1 7:00 AM - Walk-Away checks every column of a test (NOT CLEAN in a second column now counts); old broken ladder files stop re-uploading; Idle RAM back on the hand list; double-click 19 Ship Prep
 Nov 30 10:45 PM - AI ladder: splits LM Studio's grouped 27B (sets the hub manifest aside, restarts LM Studio) so 5/6/8-bit can load
 Nov 30 10:35 PM - App RAM + stacker find the 27B when LM Studio groups its builds (Macs that also have the ladder models)
