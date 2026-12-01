@@ -105,7 +105,8 @@ ROWS=MR:25 NT:9
 SKIPT=displays
 SINCE=2026-11-22 10:00
 GO=sheet
-Dec 1: REDO list cleared (reruns are on the sheet). Walk-Away goes by the sheet only; Blackmagic RAW is the one test still missing.
+REDO=lightroom
+Dec 1: old REDO list cleared. Before it ships: Blackmagic RAW (never run) and a Lightroom rerun (Nov 30 plugin run 1m 35s was slower than the 15-core's 1m 10.51s).
 DESKTOP REDO (Nov 22): everything again on 27.2.1. Its Cinebench CPU multi (4,949, under the base mini) is wrong, so do Cinebench early.
 FIRST: Update Scripts, macOS 27.2.1 (same as the laptops), auto-updates off, restart, 15 min idle, version card (att-versions.zsh).
    Lightroom and Puget Bench for Lightroom Classic: only while no other Mac is running Lightroom.

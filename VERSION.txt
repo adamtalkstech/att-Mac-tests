@@ -1,3 +1,4 @@
+Dec 1 10:31 AM - 18-core M5 Pro mini: Walk-Away now asks for a Lightroom rerun before it ships
 Dec 1 10:30 AM - Walk-Away: cleared the old Nov 22 REDO lists on both M5 Pro minis (they kept asking for Geekbench/Puget that are already done)
 Dec 1 10:20 AM - AI ladder: switches builds by setting the other three aside (moved, same disk) instead of editing LM Studio files; everything moved back after
 Dec 1 10:15 AM - AI ladder: locks the edited 27B hub file while a rung runs so LM Studio can't re-sync over it; logs what LM Studio reports if a switch fails
