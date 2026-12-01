@@ -679,7 +679,9 @@ test_ladder() {
       /^base:/ {print; inb=1; next}
       inb && /^[^ -]/ {inb=0}
       inb { if ($0 ~ /^  - key: /) keep = (tolower($3) == want); if (keep) print; next }
-      {print}' "$HUBY.att-orig" > "$HUBY.tmp" && mv "$HUBY.tmp" "$HUBY"
+      {print}' "$HUBY.att-orig" > "$HUBY.tmp" && { chmod 644 "$HUBY" 2>/dev/null; mv -f "$HUBY.tmp" "$HUBY"; }
+    # Dec 1 10:15 AM: lock it so LM Studio can't re-sync the hub copy over our edit when it starts
+    chmod 444 "$HUBY" 2>/dev/null
     grep -qi "$want" "$HUBY" || { say "  !! couldn't set LM Studio to the ${1}-bit build"; return 1; }
     say "  Switching LM Studio to the ${1}-bit build (restart, ~30 s)..."; lms_restart
     for i in {1..24}; do
@@ -687,7 +689,10 @@ test_ladder() {
       [[ $q == *"${1}bit"* ]] && return 0
       sleep 5
     done
-    say "  !! LM Studio still reports: ${q:-nothing} (wanted ${1}bit)"; return 1
+    say "  !! LM Studio still reports: ${q:-nothing} (wanted ${1}bit)"
+    { print "  --- model.yaml base list now ---"; sed -n '/^base:/,/^[a-zA-Z]/p' "$HUBY" | head -12
+      print "  --- API entry ---"; models_json | jq -c '[.models[]? | select(.key=="qwen/qwen3.8-27b")]' | head -c 1500; print; } >> "$REPORT" 2>/dev/null
+    return 1
   }
   local b key parts=() reason
   for b in $LADDER_BITS; do
@@ -708,7 +713,7 @@ test_ladder() {
     fi
     parts+=("${b}-bit: $(cell $k RES_TPS)")
   done
-  if (( HUBMODE )); then mv -f "$HUBY.att-orig" "$HUBY"; say "  Putting LM Studio back to its normal 27B setup..."; lms_restart; fi
+  if (( HUBMODE )); then chmod 644 "$HUBY" 2>/dev/null; mv -f "$HUBY.att-orig" "$HUBY"; say "  Putting LM Studio back to its normal 27B setup..."; lms_restart; fi
   local t=$'\t'
   # Nov 30: the 32GB mini logged "not downloaded" for every rung. Nothing ran = nothing logged.
   # Nov 30 9:25 PM: every rung "Won't load" in 0 min on the 32GB = the key was wrong, not the Mac. Don't log that either.
