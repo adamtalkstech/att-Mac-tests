@@ -12,7 +12,7 @@ handbrake|11|walk|0|NT:x265 CPU encode time;NT:VideoToolbox H.265 encode time|Ha
 qwen9b|14a|walk|0|NT:Qwen 9B generation (tok/s);NT:Qwen 9B power|Qwen 9B|
 qwen27b|14b|walk|24|NT:Generation (tok/s), Roman 10 paragraphs|Qwen 27B|
 gemma|14c|walk|0|MR:Tokens a Second;MR:Total Tokens=2033|Gemma (GGUF, 2,033 tokens)|
-ladder|14d|walk|36|NT:AI ladder|Qwen 27B ladder|
+ladder|14d|walk|32|NT:AI ladder|Qwen 27B ladder|
 bandwidth|14e|walk|0|NT:CPU memory bandwidth|Memory bandwidth|
 whisper|14f|walk|0|NT:Whisper Neural Engine|Whisper (Neural Engine)|
 responsiveness|17b|walk|0|NT:Responsiveness LOADED score|Responsiveness (felt speed)|

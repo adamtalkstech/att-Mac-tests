@@ -112,7 +112,7 @@ done
 # models this Mac can't run (the tests skip them by RAM)
 for m in $HOME/.lmstudio/models/*/*(N/); do
   n=${m:t}; why=""
-  [[ $n =~ '27[Bb]' && $n =~ '(5|6|8)[-_]?bit' ]] && (( RAM < 36 )) && why="27B ladder build, 36GB+ only"
+  [[ $n =~ '27[Bb]' && $n =~ '(5|6|8)[-_]?bit' ]] && (( RAM < 32 )) && why="27B ladder build, 32GB+ only"
   [[ -z $why && $n =~ '27[Bb]' ]] && (( RAM < 24 )) && why="27B, 24GB+ only"
   [[ -z $why && $n =~ '(30[Bb]|A3[Bb]|[Mm]o[Ee])' ]] && (( RAM < 24 )) && why="30B-class, 24GB+ only"
   [[ -n $why ]] && safe "model $n (can't run here: $why)" "$m"
