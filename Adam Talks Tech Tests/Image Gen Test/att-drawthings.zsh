@@ -152,7 +152,11 @@ if ! api_ok; then
   [[ ${(L)$(cur_model)} == *z_image* ]] || { att_say "Pick Z Image Turbo again."; until [[ ${(L)$(cur_model)} == *z_image* ]]; do sleep 3; done; }
 fi
 LOG="$ATT_RESULTS_DIR/.drawthings_$(date +%Y%m%d-%H%M%S).out"; mkdir -p "$ATT_RESULTS_DIR"
+# Nov 30 (Adam: "I like when the terminal shows progress"): live counter on screen only (not in the log)
+( t0=$EPOCHSECONDS; while sleep 5; do e=$(( EPOCHSECONDS - t0 )); printf "\r    working... %d:%02d (each 1024 image ~30-45 s, 2048 ~2-4 min)   " $(( e / 60 )) $(( e % 60 )) > /dev/tty 2>/dev/null; done ) &!
+_TICK=$!
 cd "$KIT" && PYTHONUNBUFFERED=1 "${PY[@]}" att_drawthings_bench.py --tests "${TESTS:-standard,stress}" 2>&1 | tee "$LOG"
+kill $_TICK 2>/dev/null; printf "\r%80s\r" "" > /dev/tty 2>/dev/null
 
 {
 att_card_start "Draw Things image gen (Z-Image Turbo, seed 42, 8 steps)"
