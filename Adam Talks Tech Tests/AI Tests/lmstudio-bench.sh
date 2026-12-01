@@ -236,6 +236,7 @@ resolve_variant() { # $1=override  $2=base pattern (qwen3\.8-27b)  $3=bits  -> a
   local pat="(${2}).*(^|[^0-9])${b}[-_ ]?bit"
   cands+=("${(@f)$( { models_json; "$LMS" ls --json 2>/dev/null; } | jq -r --arg p "$pat" '.. | strings | select(test($p; "i"))' 2>/dev/null)}")
   cands+=("${(@f)$(resolve_model "" "${2}-mlx-${b}bit")}")
+  [[ $b == 4 ]] && cands+=("${(@f)$( { models_json | jq -r '.models[]?.key // empty'; "$LMS" ls --json 2>/dev/null | jq -r '.. | .modelKey? // empty'; } 2>/dev/null | grep -iE "${2}\$")}")
   cands+=("lmstudio-community/Qwen3.8-27B-MLX-${b}bit" "lmstudio-community/qwen3.8-27b-mlx-${b}bit" "qwen3.8-27b-mlx-${b}bit" \
           "qwen3.8-27b@${b}bit" "qwen/qwen3.8-27b@${b}-bit" "qwen3.8-27b@${b}-bit" "qwen/qwen3.8-27b:${b}bit")
   for c in $cands; do
@@ -249,6 +250,14 @@ resolve_variant() { # $1=override  $2=base pattern (qwen3\.8-27b)  $3=bits  -> a
     if ! grep -qi "not found" <<<"$r"; then print -r -- "$c"; return 0; fi
   done
   print -r -- "  (tried: ${(j:, :)tried})" >> "$REPORT" 2>/dev/null
+  if [[ -z $LADDER_DUMPED ]]; then LADDER_DUMPED=1
+    { print "  --- LM Studio API /api/v1/models (27B entries) ---"
+      models_json | jq -c '[.models[]? | select(tostring | test("27b"; "i"))]' 2>&1 | head -c 4000; print
+      print "  --- lms ls --json (27B entries) ---"
+      "$LMS" ls --json 2>&1 | jq -c '[(if type=="array" then . else (.models // .llms // []) end)[] | select(tostring | test("27b"; "i"))]' 2>&1 | head -c 4000; print
+      print "  --- last probe reply ---"; print -r -- "$r" | head -c 600; print
+    } >> "$REPORT" 2>/dev/null
+  fi
   return 1
 }
 
@@ -635,9 +644,10 @@ test_ladder() {
   local t=$'\t'
   # Nov 30: the 32GB mini logged "not downloaded" for every rung. Nothing ran = nothing logged.
   # Nov 30 9:25 PM: every rung "Won't load" in 0 min on the 32GB = the key was wrong, not the Mac. Don't log that either.
-  if (( ${#${(M)parts:#*Won?t load*}} == ${#parts} )); then
+  local nwl=0 nnd=0 pp; for pp in "${parts[@]}"; do [[ $pp == *"t load"* ]] && (( nwl++ )); [[ $pp == *"not downloaded"* ]] && (( nnd++ )); done
+  if (( ${#parts} > 0 && nwl == ${#parts} )); then
     warn "AI ladder: every rung refused to load, even 4-bit (the 32GB loads the 27B fine elsewhere). Script problem, not logged. Photo the load errors above for Claude."
-  elif (( ${#${(M)parts:#*not downloaded*}} == ${#parts} )); then
+  elif (( ${#parts} > 0 && nnd == ${#parts} )); then
     warn "AI ladder: none of the 27B models are on this Mac or a plugged-in drive (AI Tests/LM Studio Models). Nothing logged."
   else
     SHEET_LINES+=("New Tests  AU (AI ladder tok/s):${t}${(j: | :)parts}")
