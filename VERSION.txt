@@ -1,3 +1,4 @@
+Dec 1 10:57 AM - 18-core M5 Pro mini: Lightroom rerun done, removed from its Walk-Away list
 Dec 1 10:50 AM - AI ladder: stops trusting LM Studio's build label (it showed a stale 4bit). With the other three builds moved out, it loads the 27B and checks what actually loaded; one extra LM Studio restart if the first load misses
 Dec 1 10:45 AM - AI ladder: removed the 10:40 name-based fallback (it could have loaded 4-bit under a 5-bit label). A rung only runs when it's the only 27B build in place and LM Studio reports it
 Dec 1 10:40 AM - AI ladder: finds each 27B build by name anywhere in LM Studio's models folder (5-bit was skipped), lists what it found at the start, tries the build's own name if the switch doesn't take
