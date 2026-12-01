@@ -685,41 +685,29 @@ test_ladder() {
     local i; for i in {1..30}; do pgrep -xq "LM Studio" || break; sleep 1; done
     open -ga "LM Studio"; sleep 12; ensure_server
   }
-  pick_build() { # $1 bits -> 0 when LM Studio now serves that build as qwen/qwen3.8-27b
-    # LM Studio serves the first build in the hub list that is ON THE MAC, so set the other three aside
-    # (moved, not deleted, same disk: ~/.lmstudio/parked-models), restart, check. All moved back after.
-    local i q x d rel want
-    unpark_builds
-    want=$(find_build $1 $HOME/.lmstudio/models) || { say "  !! the ${1}-bit build isn't on this Mac (no folder with 27b + mlx + ${1}bit under ~/.lmstudio/models)"; ls -1 $HOME/.lmstudio/models/*/ 2>/dev/null >> "$REPORT"; return 1; }
-    for x in 4 5 6 8; do [[ $x == $1 ]] && continue; d=$(find_build $x $HOME/.lmstudio/models) || continue
-      rel=${d#$HOME/.lmstudio/models/}; mkdir -p "$HOME/.lmstudio/parked-models/${rel:h}"; mv "$d" "$HOME/.lmstudio/parked-models/$rel"; done
-    say "  Switching LM Studio to the ${1}-bit build (${want:t}; others set aside, restart, ~30 s)..."; lms_restart
-    # Dec 1 10:50 AM: the other three builds are physically moved out, so the only 27B files LM Studio can open
-    # are this build's. Don't trust LM Studio's label (it can show a stale "4bit"): load it and check what loaded.
-    local tries r ps
-    for tries in 1 2; do
-      for i in {1..24}; do
-        [[ -n $(models_json | jq -r '[.models[]? | select(.key=="qwen/qwen3.8-27b")][0].key // empty' 2>/dev/null) ]] && break; sleep 5; done
-      jq -n '{model:"qwen/qwen3.8-27b", context_length:2048}' > "$TMP/probe.json"
-      r=$(curl -s -m 300 "${AUTH[@]}" -H 'Content-Type: application/json' -d @"$TMP/probe.json" "$API/api/v1/models/load")
-      ps=$("$LMS" ps --json 2>/dev/null; models_json | jq -c '[.models[]? | select(.key=="qwen/qwen3.8-27b")]' 2>/dev/null)
-      "$LMS" unload --all >/dev/null 2>&1
-      if [[ $(jq -r '.status // empty' <<<"$r" 2>/dev/null) == loaded ]]; then
-        # a different build showing up loaded would mean a copy we didn't move: refuse rather than mislabel
-        local other=0 x; for x in 4 5 6 8; do [[ $x == $1 ]] && continue; grep -qiE "mlx-${x}bit" <<<"$ps" && other=1; done
-        (( other )) && { say "  !! LM Studio loaded a different build than ${1}-bit"; print -r -- "$ps" | head -c 1500 >> "$REPORT"; return 1; }
-        say "  ${1}-bit is the only 27B build in place and it loads: running it."; return 0
-      fi
-      # found but too big / blocked by guardrails is a real result (Won't load / Swaps): let the test record it
-      if [[ -n $r ]] && ! grep -qi "not found\|no model\|unknown model" <<<"$r"; then
-        say "  ${1}-bit is the only 27B build in place (LM Studio says: $(jq -r '.error.message // .error // .message // ""' <<<"$r" 2>/dev/null | head -c 100)). Running it so the test records what happens."; return 0
-      fi
-      say "  LM Studio didn't load it yet ($(jq -r '.error.message // .error // .message // "no reply"' <<<"$r" 2>/dev/null | head -c 120)). Restarting LM Studio once more..."
-      print -r -- "  load reply: $(print -r -- "$r" | head -c 600)" >> "$REPORT"
-      (( tries == 1 )) && lms_restart
+  pick_build() { # $1 bits -> prints a key that loads THAT build, or returns 1
+    # Dec 1 11:05 AM: LM Studio's hub entry "qwen/qwen3.8-27b" is pinned to the 4-bit build: moving the other
+    # builds out only made it fail ("Failed to load model"), it never switched. So each rung gets its own
+    # copy under a name the hub doesn't own (APFS clone: instant, no extra disk space), and we load THAT.
+    local src dst k i q CL=$HOME/.lmstudio/models/att-ladder
+    src=$(find_build $1 $HOME/.lmstudio/models) || { say "  !! the ${1}-bit build isn't on this Mac" >&2; return 1; }
+    dst=$CL/qwen27b-ladder-${1}bit
+    mkdir -p "$CL"
+    if [[ ! -d $dst ]]; then
+      cp -cR "$src" "$dst" 2>/dev/null || { rm -rf "$dst"; say "  !! couldn't make a clone of the ${1}-bit build (not APFS?)" >&2; return 1; }
+    fi
+    say "  ${1}-bit: made a separate copy LM Studio can load by itself (${dst#$HOME/.lmstudio/models/}), restarting LM Studio..." >&2
+    lms_restart >&2
+    for i in {1..24}; do
+      k=$( { models_json; "$LMS" ls --json 2>/dev/null; } | jq -r --arg b "${1}bit" '
+            .. | objects | select((tostring | test("qwen27b-ladder-" + $b; "i")) and ((.key // .modelKey // "") != ""))
+            | (.key // .modelKey)' 2>/dev/null | head -1)
+      [[ -n $k ]] && break; sleep 5
     done
-    say "  !! LM Studio wouldn't load the ${1}-bit build"
-    return 1
+    [[ -z $k ]] && { say "  !! LM Studio didn't list the ${1}-bit copy" >&2; { models_json | head -c 2000; print; } >> "$REPORT"; return 1; }
+    q=$(model_meta "$k")
+    [[ $q == *"${1}bit"* || $q == *"${1}-bit"* || $q == *"Q${1}"* || $q == *"| ? |"* ]] || { say "  !! the copy reports \"$q\", not ${1}-bit: not running it" >&2; return 1; }
+    print -r -- "$k"
   }
 
   local b key parts=() reason
@@ -729,7 +717,7 @@ test_ladder() {
       say ""; say "  > 4-bit: already measured in Test 3 ($(fmt ${RES_TPS[qwen27b:Roman 10]}) tok/s), reusing it."
       RES_STATUS[$k]=OK; RES_TPS[$k]=${RES_TPS[qwen27b:Roman 10]}
     else
-      if (( HUBMODE )); then key=""; pick_build $b && key="qwen/qwen3.8-27b"
+      if (( HUBMODE )); then key=$(pick_build $b) || key=""
         # Dec 1 10:45 AM: NO fallback here. A name-based load can quietly serve the 4-bit under a 5-bit label.
         # pick_build only says yes when the other three builds are moved out and LM Studio can open this one.
       else key=$(resolve_variant "${(P)${:-LADDER_${b}_MODEL}}" "qwen3\\.8-27b" $b); fi
@@ -737,13 +725,15 @@ test_ladder() {
         say ""; say "  > ${b}-bit: LM Studio wouldn't switch to it, skipping. Photo this window for Claude."
         parts+=("${b}-bit: RERUN (LM Studio didn't switch)"); continue
       fi
-      say "  ${b}-bit: using $key | $(model_meta "$key")"
+      local mm=$(model_meta "$key") ob=0 xb; for xb in 4 5 6 8; do [[ $xb == $b ]] && continue; [[ $mm == *"| ${xb}bit |"* ]] && ob=1; done
+      if (( ob )); then say ""; say "  > ${b}-bit: LM Studio would load a ${mm} build instead. Not running it (no fake number)."; parts+=("${b}-bit: RERUN (LM Studio didn't switch)"); continue; fi
+      say "  ${b}-bit: using $key | $mm"
       reason="off"; reasoning_off_ok "$key" || reason=""
       run_prompt ladder "${b}-bit" "$key" $QWEN_CTX_AB /dev/null "$ROMAN10" "$reason" $QWEN_MAX
     fi
     parts+=("${b}-bit: $(cell $k RES_TPS)")
   done
-  if (( HUBMODE )); then unpark_builds; say "  Putting all four 27B builds back..."; lms_restart; fi
+  if (( HUBMODE )); then unpark_builds; rm -rf "$HOME/.lmstudio/models/att-ladder"; say "  Removed the ladder copies (they were clones: no disk space used). Restarting LM Studio..."; lms_restart; fi
   local t=$'\t'
   # Nov 30: the 32GB mini logged "not downloaded" for every rung. Nothing ran = nothing logged.
   # Nov 30 9:25 PM: every rung "Won't load" in 0 min on the 32GB = the key was wrong, not the Mac. Don't log that either.
