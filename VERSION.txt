@@ -1,3 +1,4 @@
+Nov 30 9:32 PM - Double-click 17 AI Test Picker: run one LM Studio test by number
 Nov 30 9:28 PM - AI ladder: load grouped 27B builds as key@variant; an all-"Won't load" ladder is not logged
 Nov 30 9:20 PM - Double-clicks 15 + 16: Idle RAM with Apple Intelligence on / off (att-idle.zsh)
 Nov 30 9:10 PM - AI ladder + Qwen 27B: find the 27B builds when LM Studio groups them as one model with Variants (4)
