@@ -663,8 +663,17 @@ test_ladder() {
   [[ ! -f $HUBY && -f $HOME/.lmstudio/parked-hub/hub/models/qwen/qwen3.8-27b/model.yaml ]] && \
     { zsh "$SCRIPT_DIR/att-models.zsh" unpark-hub 2>&1 | tee -a "$REPORT"; ensure_server; }
   local HUBMODE=0; [[ -f $HUBY ]] && HUBMODE=1
-  local _P=$HOME/.lmstudio/parked-models/lmstudio-community _x   # builds left aside by an interrupted run go back first
-  for _x in 4 5 6 8; do [[ -d $_P/Qwen3.8-27B-MLX-${_x}bit && ! -d $HOME/.lmstudio/models/lmstudio-community/Qwen3.8-27B-MLX-${_x}bit ]] && mv "$_P/Qwen3.8-27B-MLX-${_x}bit" "$HOME/.lmstudio/models/lmstudio-community/"; done
+  # Dec 1 10:40 AM: builds are found by name anywhere under ~/.lmstudio/models (any publisher folder, any
+  # capitalization), not one fixed path: the 5-bit was skipped because its folder wasn't where the script looked.
+  find_build() { # $1 bits, $2 root -> that build's folder
+    local d n; for d in $2/*/*(N/); do n=${d:t:l}
+      [[ $n == *27b* && $n == *mlx* && $n == *-${1}bit* ]] && { print -r -- $d; return 0; }; done; return 1; }
+  unpark_builds() { local x d rel
+    for x in 4 5 6 8; do d=$(find_build $x $HOME/.lmstudio/parked-models) || continue
+      rel=${d#$HOME/.lmstudio/parked-models/}; [[ -e $HOME/.lmstudio/models/$rel ]] && continue
+      mkdir -p "$HOME/.lmstudio/models/${rel:h}"; mv "$d" "$HOME/.lmstudio/models/$rel"; done; }
+  unpark_builds   # builds left aside by an interrupted run go back first
+  { local _x _d; say "  27B builds on this Mac:"; for _x in 4 5 6 8; do _d=$(find_build $_x $HOME/.lmstudio/models) && say "    ${_x}-bit: ${_d#$HOME/.lmstudio/models/}" || say "    ${_x}-bit: NOT FOUND under ~/.lmstudio/models"; done; }
   [[ -f $HUBY.att-orig ]] && { chmod 644 "$HUBY" 2>/dev/null; mv -f "$HUBY.att-orig" "$HUBY"; }   # undo the 10:15 AM yaml edit if a run left it
   if (( ! HUBMODE )) && [[ -z $(models_json | jq -r '[.models[]? | select((.key // "") | test("27b"; "i"))] | .[0].key // empty' 2>/dev/null) ]]; then
     say "  !! LM Studio doesn't list the 27B at all on this Mac (no hub entry). Fix: LM Studio > Discover > search"
@@ -677,26 +686,23 @@ test_ladder() {
     open -ga "LM Studio"; sleep 12; ensure_server
   }
   pick_build() { # $1 bits -> 0 when LM Studio now serves that build as qwen/qwen3.8-27b
-    # Dec 1 10:20 AM: editing model.yaml didn't change it (LM Studio still served 4bit). LM Studio serves the
-    # first build in the list that is ON THE MAC, so park the other three builds (moved, not deleted, same disk),
-    # restart, check. Everything is moved back after the ladder.
-    local M=$HOME/.lmstudio/models/lmstudio-community P=$HOME/.lmstudio/parked-models/lmstudio-community i q x
-    mkdir -p "$P"
-    for x in 4 5 6 8; do [[ -d $P/Qwen3.8-27B-MLX-${x}bit && ! -d $M/Qwen3.8-27B-MLX-${x}bit ]] && mv "$P/Qwen3.8-27B-MLX-${x}bit" "$M/"; done
-    for x in 4 5 6 8; do [[ $x == $1 ]] && continue; [[ -d $M/Qwen3.8-27B-MLX-${x}bit ]] && mv "$M/Qwen3.8-27B-MLX-${x}bit" "$P/"; done
-    [[ -d $M/Qwen3.8-27B-MLX-${1}bit ]] || { say "  !! the ${1}-bit build isn't on this Mac"; return 1; }
-    say "  Switching LM Studio to the ${1}-bit build (others set aside, restart, ~30 s)..."; lms_restart
+    # LM Studio serves the first build in the hub list that is ON THE MAC, so set the other three aside
+    # (moved, not deleted, same disk: ~/.lmstudio/parked-models), restart, check. All moved back after.
+    local i q x d rel want
+    unpark_builds
+    want=$(find_build $1 $HOME/.lmstudio/models) || { say "  !! the ${1}-bit build isn't on this Mac (no folder with 27b + mlx + ${1}bit under ~/.lmstudio/models)"; ls -1 $HOME/.lmstudio/models/*/ 2>/dev/null >> "$REPORT"; return 1; }
+    for x in 4 5 6 8; do [[ $x == $1 ]] && continue; d=$(find_build $x $HOME/.lmstudio/models) || continue
+      rel=${d#$HOME/.lmstudio/models/}; mkdir -p "$HOME/.lmstudio/parked-models/${rel:h}"; mv "$d" "$HOME/.lmstudio/parked-models/$rel"; done
+    say "  Switching LM Studio to the ${1}-bit build (${want:t}; others set aside, restart, ~30 s)..."; lms_restart
     for i in {1..24}; do
       q=$(models_json | jq -r '[.models[]? | select(.key=="qwen/qwen3.8-27b")][0] | ((.quantization.name // "") + " " + (.selected_variant // ""))' 2>/dev/null)
-      [[ $q == *"${1}bit"* ]] && return 0
+      [[ $q == *"${1}bit"* || $q == *"${1}-bit"* || $q == *"Q${1}"* ]] && return 0
       sleep 5
     done
     say "  !! LM Studio still reports: ${q:-nothing} (wanted ${1}bit)"
     { print "  --- API entry ---"; models_json | jq -c '[.models[]? | select(.key=="qwen/qwen3.8-27b")]' | head -c 1500; print; } >> "$REPORT" 2>/dev/null
     return 1
   }
-  unpark_builds() { local M=$HOME/.lmstudio/models/lmstudio-community P=$HOME/.lmstudio/parked-models/lmstudio-community x
-    for x in 4 5 6 8; do [[ -d $P/Qwen3.8-27B-MLX-${x}bit && ! -d $M/Qwen3.8-27B-MLX-${x}bit ]] && mv "$P/Qwen3.8-27B-MLX-${x}bit" "$M/"; done; }
 
   local b key parts=() reason
   for b in $LADDER_BITS; do
@@ -706,10 +712,12 @@ test_ladder() {
       RES_STATUS[$k]=OK; RES_TPS[$k]=${RES_TPS[qwen27b:Roman 10]}
     else
       if (( HUBMODE )); then key=""; pick_build $b && key="qwen/qwen3.8-27b"
+        # Dec 1 10:40 AM: if the switch didn't take, try the build's own name before giving up
+        [[ -z $key ]] && key=$(resolve_variant "${(P)${:-LADDER_${b}_MODEL}}" "qwen3\\.8-27b" $b)
       else key=$(resolve_variant "${(P)${:-LADDER_${b}_MODEL}}" "qwen3\\.8-27b" $b); fi
       if [[ -z $key ]]; then
-        say ""; say "  > ${b}-bit: not downloaded on this Mac, skipping."
-        parts+=("${b}-bit: not downloaded"); continue
+        say ""; say "  > ${b}-bit: LM Studio wouldn't switch to it, skipping. Photo this window for Claude."
+        parts+=("${b}-bit: RERUN (LM Studio didn't switch)"); continue
       fi
       say "  ${b}-bit: using $key | $(model_meta "$key")"
       reason="off"; reasoning_off_ok "$key" || reason=""
@@ -721,7 +729,7 @@ test_ladder() {
   local t=$'\t'
   # Nov 30: the 32GB mini logged "not downloaded" for every rung. Nothing ran = nothing logged.
   # Nov 30 9:25 PM: every rung "Won't load" in 0 min on the 32GB = the key was wrong, not the Mac. Don't log that either.
-  local nwl=0 nnd=0 pp; for pp in "${parts[@]}"; do [[ $pp == *"t load"* ]] && (( nwl++ )); [[ $pp == *"not downloaded"* ]] && (( nnd++ )); done
+  local nwl=0 nnd=0 pp; for pp in "${parts[@]}"; do [[ $pp == *"t load"* ]] && (( nwl++ )); [[ $pp == *"not downloaded"* || $pp == *"didn't switch"* ]] && (( nnd++ )); done
   if (( ${#parts} > 0 && nwl == ${#parts} )); then
     warn "AI ladder: every rung refused to load, even 4-bit (the 32GB loads the 27B fine elsewhere). Script problem, not logged. Photo the load errors above for Claude."
   elif (( ${#parts} > 0 && nnd == ${#parts} )); then
