@@ -225,6 +225,20 @@ ensure_server() {
 
 models_json() { curl -s -m 15 "${AUTH[@]}" "$API/api/v1/models"; }
 
+# Nov 30: once all four 27B builds are on a Mac, LM Studio groups them as ONE model with "Variants (4)", so the
+# per-build path/key no longer matches and every rung read "not downloaded" (M6 32GB). Look inside the variants.
+resolve_variant() { # $1=override  $2=base pattern (qwen3\.8-27b)  $3=bits  -> key or key@variant
+  [[ -n $1 ]] && { print -r -- "$1"; return 0; }
+  local key
+  key=$(models_json | jq -r --arg p "$2" --arg b "$3" '
+      [ .models[]? | select(.type=="llm")
+        | select(([.key, .display_name] | map(select(. != null)) | join(" ")) | test($p; "i"))
+        | (.variants // [])[] | (if type=="string" then . else (.key // .id // .name // empty) end)
+        | select(test("(^|[^0-9])" + $b + "[-_ ]?bit"; "i")) ][0] // empty' 2>/dev/null)
+  [[ -z $key ]] && key=$(resolve_model "" "${2}-mlx-${3}bit")
+  [[ -n $key ]] && print -r -- "$key"
+}
+
 resolve_model() { # $1=override  $2=pattern  -> LM Studio model key
   [[ -n $1 ]] && { print -r -- "$1"; return 0; }
   local key
@@ -567,7 +581,7 @@ test_qwen27b() {
   say ""; say "=== TEST 3: Qwen3.8 27B (MLX 4-bit) - RAM wall ==="
   say "  (If LM Studio's model loading guardrails are on, a model that's too big is refused = Won't load."
   say "   Turn guardrails off in LM Studio settings if you want to see it try and swap instead.)"
-  local key=$(resolve_model "$QWEN27_MODEL" "$QWEN27_PATTERN")
+  local key=$(resolve_variant "$QWEN27_MODEL" "qwen3\\.8-27b" 4)
   if [[ -z $key ]]; then
     key=$(resolve_model "" "$QWEN27_LOOSE")
     [[ -n $key ]] && warn "Exact MLX-4bit build not found by name. Using $key - check the quant/size."
@@ -594,7 +608,7 @@ test_ladder() {
       say ""; say "  > 4-bit: already measured in Test 3 ($(fmt ${RES_TPS[qwen27b:Roman 10]}) tok/s), reusing it."
       RES_STATUS[$k]=OK; RES_TPS[$k]=${RES_TPS[qwen27b:Roman 10]}
     else
-      key=$(resolve_model "${(P)${:-LADDER_${b}_MODEL}}" "qwen3\\.8-27b-mlx-${b}bit")
+      key=$(resolve_variant "${(P)${:-LADDER_${b}_MODEL}}" "qwen3\\.8-27b" $b)
       if [[ -z $key ]]; then
         say ""; say "  > ${b}-bit: not downloaded on this Mac, skipping."
         parts+=("${b}-bit: not downloaded"); continue
