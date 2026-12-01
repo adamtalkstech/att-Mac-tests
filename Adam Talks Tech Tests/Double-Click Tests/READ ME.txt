@@ -24,3 +24,7 @@ Update Scripts.command (in the main folder) keeps these current.
 14 AI Ladder (32GB+, hands off)  (Nov 30)
    Qwen3.8 27B at 4/5/6/8-bit. Runs even when Walk-Away says nothing to run. Plug in a drive
    with AI Tests/LM Studio Models first (copies up to ~84 GB). Card logs itself.
+
+15 / 16 Idle RAM - Apple Intelligence ON / OFF  (Nov 30)
+   Restart, double-click 15 (AI on), ~8 min hands off. Turn Apple Intelligence off, restart, double-click 16.
+   Turn it back on after. Cards log themselves (New Tests CJ / CK / CL).
