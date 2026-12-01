@@ -154,7 +154,9 @@ send_batch() {
   else note="zip too big (${size} bytes), logs not sent: copy Results/$resname from a drive"; fi
   [[ $resname != $ATT_MAC && $resname != . ]] && note="${note:+$note; }from Results/$resname on this Mac (older name, or copied from a drive)"
   # newest .txt is the card; if a test only wrote CSVs (Draw Things) use the newest .csv instead
-  local newest=$(cd "$dir" && ls -t ${(M)files:#*.txt} 2>/dev/null | head -1) summary=""
+  # Dec 1: Lightroom writes lr-exports_..._raw.txt (the plugin's raw log) next to the card; the raw one was
+  # sometimes newer, got sent as the "card", had no LOG lines, and nothing logged. Never pick *_raw.txt.
+  local newest=$(cd "$dir" && ls -t ${(M)files:#*.txt} 2>/dev/null | grep -v '_raw\.txt$' | head -1) summary=""
   [[ -z $newest ]] && newest=$(cd "$dir" && ls -t ${(M)files:#*.csv} 2>/dev/null | grep -v 'runs_log\|cooldowns' | head -1)
   # Nov 22: a card older than the test that's uploading is an old result being re-sent (it was
   # wiping NOT CLEAN marks): send the files, but no card, so nothing gets logged from it

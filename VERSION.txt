@@ -1,3 +1,4 @@
+Dec 1 10:10 AM - Uploads never send Lightroom's _raw.txt as the card (Lightroom exports now log themselves again)
 Dec 1 9:55 AM - AI ladder: switches LM Studio's 27B hub entry to one build per rung (restart, verify, run), puts it back after. 23 no longer deletes the hub entry
 Dec 1 9:25 AM - Double-click 23 Reset 27B Models (was 21): delete + recopy the 27B builds from the drive, then the AI ladder
 Dec 1 9:20 AM - Double-click 22 LM Studio 27B Check (was 20): sends Claude a report on how LM Studio stores the 27B builds, puts the grouping file back
