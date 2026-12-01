@@ -1,3 +1,4 @@
+Dec 1 9:05 AM - AI ladder waits for LM Studio to re-list the 27B builds after splitting them
 Dec 1 7:55 AM - New step 21 / Double-click 20: External SSD deep test (att-ssd-deep.zsh) for the Samsung P7 vs P9: deep fill to 90% with speed every second, back-to-back, cache recovery after 10 + 30 min, fuller drive, quick, LED log. Same tester as the internal SSD test, no fio. Update Scripts menu 11
 Dec 1 7:35 AM - Walk-Away counts a "not downloaded" result as still needed (the 32GB ladder was being skipped)
 Dec 1 7:00 AM - Walk-Away checks every column of a test (NOT CLEAN in a second column now counts); old broken ladder files stop re-uploading; Idle RAM back on the hand list; double-click 19 Ship Prep

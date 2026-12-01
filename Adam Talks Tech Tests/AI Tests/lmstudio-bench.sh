@@ -655,6 +655,12 @@ test_ladder() {
     mv "$jf" "$jf.skipped" 2>/dev/null; mv "${jf%.txt}.csv" "${jf%.txt}.csv.skipped" 2>/dev/null
   done
   ungroup_27b
+  # Dec 1: right after the split LM Studio listed NO 27B at all for a while (still re-indexing). Wait up to 3 min.
+  local w; for w in {1..36}; do
+    [[ -n $(models_json | jq -r '[.models[]? | select((.key // "") | test("27b"; "i"))] | .[0].key // empty' 2>/dev/null) ]] && break
+    (( w == 1 )) && say "  Waiting for LM Studio to list the 27B builds (up to 3 min)..."
+    sleep 5
+  done
   local b key parts=() reason
   for b in $LADDER_BITS; do
     local k="ladder:${b}-bit"
