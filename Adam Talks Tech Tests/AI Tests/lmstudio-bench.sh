@@ -233,8 +233,9 @@ resolve_variant() { # $1=override  $2=base pattern (qwen3\.8-27b)  $3=bits  -> k
   key=$(models_json | jq -r --arg p "$2" --arg b "$3" '
       [ .models[]? | select(.type=="llm")
         | select(([.key, .display_name] | map(select(. != null)) | join(" ")) | test($p; "i"))
-        | (.variants // [])[] | (if type=="string" then . else (.key // .id // .name // empty) end)
-        | select(test("(^|[^0-9])" + $b + "[-_ ]?bit"; "i")) ][0] // empty' 2>/dev/null)
+        | .key as $k | (.variants // [])[] | (if type=="string" then . else (.key // .id // .name // empty) end)
+        | select(test("(^|[^0-9])" + $b + "[-_ ]?bit"; "i"))
+        | (if test("[@/]") then . else ($k + "@" + .) end) ][0] // empty' 2>/dev/null)
   [[ -z $key ]] && key=$(resolve_model "" "${2}-mlx-${3}bit")
   [[ -n $key ]] && print -r -- "$key"
 }
@@ -613,7 +614,7 @@ test_ladder() {
         say ""; say "  > ${b}-bit: not downloaded on this Mac, skipping."
         parts+=("${b}-bit: not downloaded"); continue
       fi
-      say "  ${b}-bit: $key | $(model_meta "$key")"
+      say "  ${b}-bit: using $key | $(model_meta "$key")"
       reason="off"; reasoning_off_ok "$key" || reason=""
       run_prompt ladder "${b}-bit" "$key" $QWEN_CTX_AB /dev/null "$ROMAN10" "$reason" $QWEN_MAX
     fi
@@ -621,7 +622,10 @@ test_ladder() {
   done
   local t=$'\t'
   # Nov 30: the 32GB mini logged "not downloaded" for every rung. Nothing ran = nothing logged.
-  if (( ${#${(M)parts:#*not downloaded*}} == ${#parts} )); then
+  # Nov 30 9:25 PM: every rung "Won't load" in 0 min on the 32GB = the key was wrong, not the Mac. Don't log that either.
+  if (( ${#${(M)parts:#*Won?t load*}} == ${#parts} )); then
+    warn "AI ladder: every rung refused to load, even 4-bit (the 32GB loads the 27B fine elsewhere). Script problem, not logged. Photo the load errors above for Claude."
+  elif (( ${#${(M)parts:#*not downloaded*}} == ${#parts} )); then
     warn "AI ladder: none of the 27B models are on this Mac or a plugged-in drive (AI Tests/LM Studio Models). Nothing logged."
   else
     SHEET_LINES+=("New Tests  AU (AI ladder tok/s):${t}${(j: | :)parts}")

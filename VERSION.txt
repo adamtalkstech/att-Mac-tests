@@ -1,3 +1,4 @@
+Nov 30 9:28 PM - AI ladder: load grouped 27B builds as key@variant; an all-"Won't load" ladder is not logged
 Nov 30 9:20 PM - Double-clicks 15 + 16: Idle RAM with Apple Intelligence on / off (att-idle.zsh)
 Nov 30 9:10 PM - AI ladder + Qwen 27B: find the 27B builds when LM Studio groups them as one model with Variants (4)
 Nov 30 9:00 PM - 14 AI Ladder: copies the models first and stops if any are missing; checks scripts are current
