@@ -83,7 +83,7 @@ ROWS=MR:22 NT:8
 SKIPT=displays
 SINCE=2026-11-22 10:00
 GO=sheet
-REDO=xcode blender redautumn gemma geekbench cinebench logic fcpexports lightroom ssd puget-resolve puget-premiere puget-ae puget-ps
+Dec 1: REDO list cleared. Geekbench 7 (Nov 16), all 5 Puget apps (Nov 30) and Lightroom (Dec 1 plugin, 1m 10.51s) are on the sheet. Walk-Away now goes by the sheet only.
 DESKTOP REDO (Nov 22): everything again on 27.2.1 so it matches the M5 Pro laptops. Old numbers stay on the sheet until each rerun lands.
 Nov 30: Puget Bench for Premiere Pro, After Effects and Photoshop are reruns too (Nov 10 runs were PS 27.11 and beta bench builds).
    Puget Bench for Lightroom Classic is current (Nov 16), no rerun. After Effects: run twice, log run 2.
@@ -105,7 +105,7 @@ ROWS=MR:25 NT:9
 SKIPT=displays
 SINCE=2026-11-22 10:00
 GO=sheet
-REDO=xcode blender redautumn gemma geekbench cinebench logic fcpexports lightroom ssd puget-resolve
+Dec 1: REDO list cleared (reruns are on the sheet). Walk-Away goes by the sheet only; Blackmagic RAW is the one test still missing.
 DESKTOP REDO (Nov 22): everything again on 27.2.1. Its Cinebench CPU multi (4,949, under the base mini) is wrong, so do Cinebench early.
 FIRST: Update Scripts, macOS 27.2.1 (same as the laptops), auto-updates off, restart, 15 min idle, version card (att-versions.zsh).
    Lightroom and Puget Bench for Lightroom Classic: only while no other Mac is running Lightroom.
