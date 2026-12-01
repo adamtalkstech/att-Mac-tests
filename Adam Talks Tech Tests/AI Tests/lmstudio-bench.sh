@@ -662,7 +662,10 @@ test_ladder() {
   local HUBY=$HOME/.lmstudio/hub/models/qwen/qwen3.8-27b/model.yaml
   [[ ! -f $HUBY && -f $HOME/.lmstudio/parked-hub/hub/models/qwen/qwen3.8-27b/model.yaml ]] && \
     { zsh "$SCRIPT_DIR/att-models.zsh" unpark-hub 2>&1 | tee -a "$REPORT"; ensure_server; }
-  local HUBMODE=0; [[ -f $HUBY ]] && HUBMODE=1 && cp "$HUBY" "$HUBY.att-orig"
+  local HUBMODE=0; [[ -f $HUBY ]] && HUBMODE=1
+  local _P=$HOME/.lmstudio/parked-models/lmstudio-community _x   # builds left aside by an interrupted run go back first
+  for _x in 4 5 6 8; do [[ -d $_P/Qwen3.8-27B-MLX-${_x}bit && ! -d $HOME/.lmstudio/models/lmstudio-community/Qwen3.8-27B-MLX-${_x}bit ]] && mv "$_P/Qwen3.8-27B-MLX-${_x}bit" "$HOME/.lmstudio/models/lmstudio-community/"; done
+  [[ -f $HUBY.att-orig ]] && { chmod 644 "$HUBY" 2>/dev/null; mv -f "$HUBY.att-orig" "$HUBY"; }   # undo the 10:15 AM yaml edit if a run left it
   if (( ! HUBMODE )) && [[ -z $(models_json | jq -r '[.models[]? | select((.key // "") | test("27b"; "i"))] | .[0].key // empty' 2>/dev/null) ]]; then
     say "  !! LM Studio doesn't list the 27B at all on this Mac (no hub entry). Fix: LM Studio > Discover > search"
     say "     Qwen3.8 27B > the MLX 4-bit > Download (it finds the files already here), then run this again. Nothing logged."
@@ -674,26 +677,27 @@ test_ladder() {
     open -ga "LM Studio"; sleep 12; ensure_server
   }
   pick_build() { # $1 bits -> 0 when LM Studio now serves that build as qwen/qwen3.8-27b
-    local want="lmstudio-community/qwen3.8-27b-mlx-${1}bit" i q
-    awk -v want="$want" '
-      /^base:/ {print; inb=1; next}
-      inb && /^[^ -]/ {inb=0}
-      inb { if ($0 ~ /^  - key: /) keep = (tolower($3) == want); if (keep) print; next }
-      {print}' "$HUBY.att-orig" > "$HUBY.tmp" && { chmod 644 "$HUBY" 2>/dev/null; mv -f "$HUBY.tmp" "$HUBY"; }
-    # Dec 1 10:15 AM: lock it so LM Studio can't re-sync the hub copy over our edit when it starts
-    chmod 444 "$HUBY" 2>/dev/null
-    grep -qi "$want" "$HUBY" || { say "  !! couldn't set LM Studio to the ${1}-bit build"; return 1; }
-    say "  Switching LM Studio to the ${1}-bit build (restart, ~30 s)..."; lms_restart
+    # Dec 1 10:20 AM: editing model.yaml didn't change it (LM Studio still served 4bit). LM Studio serves the
+    # first build in the list that is ON THE MAC, so park the other three builds (moved, not deleted, same disk),
+    # restart, check. Everything is moved back after the ladder.
+    local M=$HOME/.lmstudio/models/lmstudio-community P=$HOME/.lmstudio/parked-models/lmstudio-community i q x
+    mkdir -p "$P"
+    for x in 4 5 6 8; do [[ -d $P/Qwen3.8-27B-MLX-${x}bit && ! -d $M/Qwen3.8-27B-MLX-${x}bit ]] && mv "$P/Qwen3.8-27B-MLX-${x}bit" "$M/"; done
+    for x in 4 5 6 8; do [[ $x == $1 ]] && continue; [[ -d $M/Qwen3.8-27B-MLX-${x}bit ]] && mv "$M/Qwen3.8-27B-MLX-${x}bit" "$P/"; done
+    [[ -d $M/Qwen3.8-27B-MLX-${1}bit ]] || { say "  !! the ${1}-bit build isn't on this Mac"; return 1; }
+    say "  Switching LM Studio to the ${1}-bit build (others set aside, restart, ~30 s)..."; lms_restart
     for i in {1..24}; do
       q=$(models_json | jq -r '[.models[]? | select(.key=="qwen/qwen3.8-27b")][0] | ((.quantization.name // "") + " " + (.selected_variant // ""))' 2>/dev/null)
       [[ $q == *"${1}bit"* ]] && return 0
       sleep 5
     done
     say "  !! LM Studio still reports: ${q:-nothing} (wanted ${1}bit)"
-    { print "  --- model.yaml base list now ---"; sed -n '/^base:/,/^[a-zA-Z]/p' "$HUBY" | head -12
-      print "  --- API entry ---"; models_json | jq -c '[.models[]? | select(.key=="qwen/qwen3.8-27b")]' | head -c 1500; print; } >> "$REPORT" 2>/dev/null
+    { print "  --- API entry ---"; models_json | jq -c '[.models[]? | select(.key=="qwen/qwen3.8-27b")]' | head -c 1500; print; } >> "$REPORT" 2>/dev/null
     return 1
   }
+  unpark_builds() { local M=$HOME/.lmstudio/models/lmstudio-community P=$HOME/.lmstudio/parked-models/lmstudio-community x
+    for x in 4 5 6 8; do [[ -d $P/Qwen3.8-27B-MLX-${x}bit && ! -d $M/Qwen3.8-27B-MLX-${x}bit ]] && mv "$P/Qwen3.8-27B-MLX-${x}bit" "$M/"; done; }
+
   local b key parts=() reason
   for b in $LADDER_BITS; do
     local k="ladder:${b}-bit"
@@ -713,7 +717,7 @@ test_ladder() {
     fi
     parts+=("${b}-bit: $(cell $k RES_TPS)")
   done
-  if (( HUBMODE )); then chmod 644 "$HUBY" 2>/dev/null; mv -f "$HUBY.att-orig" "$HUBY"; say "  Putting LM Studio back to its normal 27B setup..."; lms_restart; fi
+  if (( HUBMODE )); then unpark_builds; say "  Putting all four 27B builds back..."; lms_restart; fi
   local t=$'\t'
   # Nov 30: the 32GB mini logged "not downloaded" for every rung. Nothing ran = nothing logged.
   # Nov 30 9:25 PM: every rung "Won't load" in 0 min on the 32GB = the key was wrong, not the Mac. Don't log that either.

@@ -1,3 +1,4 @@
+Dec 1 10:20 AM - AI ladder: switches builds by setting the other three aside (moved, same disk) instead of editing LM Studio files; everything moved back after
 Dec 1 10:15 AM - AI ladder: locks the edited 27B hub file while a rung runs so LM Studio can't re-sync over it; logs what LM Studio reports if a switch fails
 Dec 1 10:10 AM - Uploads never send Lightroom's _raw.txt as the card (Lightroom exports now log themselves again)
 Dec 1 9:55 AM - AI ladder: switches LM Studio's 27B hub entry to one build per rung (restart, verify, run), puts it back after. 23 no longer deletes the hub entry
