@@ -690,31 +690,28 @@ test_ladder() {
     open -ga "LM Studio"; sleep 12; ensure_server
   }
   pick_build() { # $1 bits -> prints a key that loads THAT build, or returns 1
-    # Dec 1 11:05 AM: LM Studio's hub entry "qwen/qwen3.8-27b" is pinned to the 4-bit build: moving the other
-    # builds out only made it fail ("Failed to load model"), it never switched. So each rung gets its own
-    # copy under a name the hub doesn't own (APFS clone: instant, no extra disk space), and we load THAT.
-    local src dst k i q CL=$HOME/.lmstudio/models/att-ladder
+    # Dec 1 3:10 PM: LM Studio reads the bit count off the END of a folder name ("...-5bit") and files every
+    # folder that differs only by that suffix under ONE entry. That's what grouped the four 27B builds, and what
+    # swallowed the "qwen27b-ladder-5bit" copy at 11:34. So each rung's copy gets a name with NO bit suffix
+    # ("qwen27b-ladder-five"): its own entry, its own key. APFS clone: instant, no extra disk space.
+    local src dst k i q w CL=$HOME/.lmstudio/models/att-ladder
+    case $1 in 4) w=four;; 5) w=five;; 6) w=six;; 8) w=eight;; *) w=b$1;; esac
     src=$(find_build $1 $HOME/.lmstudio/models) || { say "  !! the ${1}-bit build isn't on this Mac" >&2; return 1; }
-    dst=$CL/qwen27b-ladder-${1}bit
-    # Dec 1 11:25 AM: only ONE copy at a time. With the 4-bit copy still there, LM Studio folded the 5-bit copy
-    # into the same entry and never listed it. So clear the old copies first (they're clones: nothing lost).
-    local old; for old in $CL/*(N/); do [[ $old == $dst ]] || rm -rf "$old"; done
+    dst=$CL/qwen27b-ladder-$w
+    rm -rf $CL/*(N/) $HOME/.lmstudio/models/qwen27b-ladder-*(N/)   # one copy at a time; clear older runs' copies
     mkdir -p "$CL"
-    if [[ ! -d $dst ]]; then
-      cp -cR "$src" "$dst" 2>/dev/null || { rm -rf "$dst"; say "  !! couldn't make a clone of the ${1}-bit build (not APFS?)" >&2; return 1; }
-    fi
-    say "  ${1}-bit: made a separate copy LM Studio can load by itself (${dst#$HOME/.lmstudio/models/}), restarting LM Studio..." >&2
+    cp -cR "$src" "$dst" 2>/dev/null || { rm -rf "$dst"; say "  !! couldn't make a clone of the ${1}-bit build (not APFS?)" >&2; return 1; }
+    say "  ${1}-bit: made a separate copy named ${dst#$HOME/.lmstudio/models/} (no bit suffix, so LM Studio can't group it), restarting LM Studio..." >&2
     lms_restart >&2
-    for i in {1..24}; do
-      k=$( { models_json; "$LMS" ls --json 2>/dev/null; } | jq -r --arg b "${1}bit" '
-            .. | objects | select((.key // .modelKey // "") != "")
-            | select(((.key // .modelKey) | test("qwen27b-ladder-" + $b; "i")) or ((.path // "") | test("qwen27b-ladder-" + $b; "i")))
-            | (.key // .modelKey)' 2>/dev/null | head -1)
-      [[ -n $k ]] && break; sleep 5
+    for i in {1..30}; do
+      "$LMS" ls >/dev/null 2>&1   # nudges LM Studio to rescan
+      k=$(models_json | jq -r --arg w "qwen27b-ladder-$w" '[.models[]? | select((.key // "") | ascii_downcase | endswith($w))][0].key // empty' 2>/dev/null)
+      [[ -n $k ]] && break; sleep 4
     done
-    [[ -z $k ]] && { say "  !! LM Studio didn't list the ${1}-bit copy" >&2; { models_json | head -c 2000; print; } >> "$REPORT"; return 1; }
-    q=$(model_meta "$k")
-    [[ $q == *"${1}bit"* || $q == *"${1}-bit"* || $q == *"Q${1}"* || $q == *"| ? |"* ]] || { say "  !! the copy reports \"$q\", not ${1}-bit: not running it" >&2; return 1; }
+    [[ -z $k ]] && { say "  !! LM Studio didn't list the ${1}-bit copy" >&2; { models_json | jq -c '[.models[]? | {key, q: .quantization.name}]' | head -c 2000; print; } >> "$REPORT"; return 1; }
+    q=$(models_json | jq -r --arg k "$k" '[.models[]? | select(.key==$k)][0].quantization.name // ""' 2>/dev/null)
+    if [[ -n $q && $q != *"${1}"* ]]; then say "  !! the copy reports \"$q\", not ${1}-bit: not running it" >&2; return 1; fi
+    say "  ${1}-bit: LM Studio lists it as $k (${q:-?}). Running it." >&2
     print -r -- "$k"
   }
 
@@ -741,7 +738,7 @@ test_ladder() {
     fi
     parts+=("${b}-bit: $(cell $k RES_TPS)")
   done
-  if (( HUBMODE )); then unpark_builds; rm -rf "$HOME/.lmstudio/models/att-ladder"; say "  Removed the ladder copies (they were clones: no disk space used). Restarting LM Studio..."; lms_restart; fi
+  if (( HUBMODE )); then unpark_builds; rm -rf "$HOME/.lmstudio/models/att-ladder" $HOME/.lmstudio/models/qwen27b-ladder-*(N/); say "  Removed the ladder copies (they were clones: no disk space used). Restarting LM Studio..."; lms_restart; fi
   local t=$'\t'
   # Nov 30: the 32GB mini logged "not downloaded" for every rung. Nothing ran = nothing logged.
   # Nov 30 9:25 PM: every rung "Won't load" in 0 min on the 32GB = the key was wrong, not the Mac. Don't log that either.
