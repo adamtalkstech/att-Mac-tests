@@ -75,8 +75,8 @@ att_card_start() {
 # (Mac Map tab), keeps the old value in the cell's note and lists it in the Auto Log tab.
 # A card with WARM-UP / don't log / NOT CLEAN / a line starting !! is held, not written.
 # Nov 22: experiments (ATT_EXPERIMENT=1) print EXP lines instead, which the sheet never auto-logs
-# Nov 30: Adam's own MacBook (shakedowns) is always an experiment: its cards print EXP lines, never logged
-[[ "$(scutil --get ComputerName 2>/dev/null)" == *PROLED* ]] && export ATT_EXPERIMENT=1
+# Nov 30 6:40 PM: removed the "*PROLED* = always experiment" rule. It also matched the M5 Max PROLED MacBooks
+# (real sheet rows), and Adam's M5 Pro PROLED is a sheet row too. Use ATT_EXPERIMENT=1 for one-off shakedowns.
 att_log() { if [[ -n $ATT_EXPERIMENT ]]; then print -r -- "EXP | $1 | $2 | $3"; else print -r -- "LOG | $1 | $2 | $3"; fi; }
 att_card_end() {
   print "###############################################################"
