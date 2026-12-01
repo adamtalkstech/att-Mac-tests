@@ -36,3 +36,7 @@ Update Scripts.command (in the main folder) keeps these current.
 18 RAM Test Picker (run one, hands off)  (Nov 30)
    Pick 1-5 (Real Day everyday / creator, App RAM, Responsiveness, Clean vs Loaded). Runs even when
    Walk-Away says nothing to run. Card logs itself.
+
+19 Ship Prep (loaner going back)  (Dec 1)
+   Run right before a loaner ships: uploads anything unsent, opens Resolve / Creative Cloud / Steam one at a
+   time for the sign-outs, then removes the upload key.

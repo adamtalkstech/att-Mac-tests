@@ -648,6 +648,12 @@ test_qwen27b() {
 
 test_ladder() {
   say ""; say "=== BONUS: AI ladder - Qwen3.8 27B at 4 / 5 / 6 / 8-bit (Roman 10) ==="
+  # Dec 1: old ladder files where nothing ran kept re-uploading and overwriting the sheet. Rename them so uploads skip them.
+  local jf; for jf in "$RESULTS_DIR"/*ladder*.txt(N); do
+    grep -q "AU (AI ladder tok/s):" "$jf" || continue
+    grep "AU (AI ladder tok/s):" "$jf" | grep -q "not downloaded" || { grep "AU (AI ladder tok/s):" "$jf" | grep -qE "[0-9]+\.[0-9]+" && continue; }
+    mv "$jf" "$jf.skipped" 2>/dev/null; mv "${jf%.txt}.csv" "${jf%.txt}.csv.skipped" 2>/dev/null
+  done
   ungroup_27b
   local b key parts=() reason
   for b in $LADDER_BITS; do

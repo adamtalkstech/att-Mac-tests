@@ -10,19 +10,19 @@ redautumn|9b|walk|0|MR:Blender Red Autumn 25 frames|Blender Red Autumn|
 sustained|10|walk|0|NT:Sustained drop|Sustained (throttling)|
 handbrake|11|walk|0|NT:x265 CPU encode time;NT:VideoToolbox H.265 encode time|HandBrake|
 qwen9b|14a|walk|0|NT:Qwen 9B generation (tok/s);NT:Qwen 9B power|Qwen 9B|
-qwen27b|14b|walk|24|NT:Generation (tok/s), Roman 10 paragraphs|Qwen 27B|
+qwen27b|14b|walk|24|NT:Generation (tok/s), Roman 10 paragraphs;NT:Loads?|Qwen 27B|
 gemma|14c|walk|0|MR:Tokens a Second;MR:Total Tokens=2033|Gemma (GGUF, 2,033 tokens)|
 ladder|14d|walk|32|NT:AI ladder|Qwen 27B ladder|
-bandwidth|14e|walk|0|NT:CPU memory bandwidth|Memory bandwidth|
-whisper|14f|walk|0|NT:Whisper Neural Engine|Whisper (Neural Engine)|
-responsiveness|17b|walk|0|NT:Responsiveness LOADED score|Responsiveness (felt speed)|
-appmem|17c|walk|0|NT:App RAM: Safari 20 / 80;NT:App RAM: Final Cut / Logic / Numbers|App RAM appetite|
-realday|17d|walk|0|NT:Real Day everyday|Real Day everyday (60 min, no clicking)|
-realdaycreator|17d|walk|0|NT:Real Day creator|Real Day creator (70 min, no clicking)|
-loaded|17L|walk|0|NT:Clean vs Loaded|Clean vs Loaded RAM test (20 min, no clicking, no Adobe)|
-moe|14g|walk|24|NT:MoE generation (tok/s)|MoE model, Qwen3 30B-A3B (local AI video)|
-coding|14h|walk|0|NT:Coding task, Qwen 9B|Coding task, Qwen 9B + MoE (local AI video)|
-agents|14i|walk|0|NT:Agents: 4 at once|AI agents, 1 vs 4 at once (local AI video)|
+bandwidth|14e|walk|0|NT:CPU memory bandwidth;NT:GPU memory bandwidth|Memory bandwidth|
+whisper|14f|walk|0|NT:Whisper Neural Engine;NT:Whisper GPU|Whisper (Neural Engine)|
+responsiveness|17b|walk|0|NT:Responsiveness LOADED score;NT:Responsiveness light;NT:RAM at 80 tabs|Responsiveness (felt speed)|
+appmem|17c|walk|0|NT:App RAM: Safari 20 / 80;NT:App RAM: Final Cut / Logic / Numbers;NT:App RAM: Qwen 9B / 27B;NT:App RAM: most compressed|App RAM appetite|
+realday|17d|walk|0|NT:Real Day everyday;NT:SSD writes during Real Day everyday|Real Day everyday (60 min, no clicking)|
+realdaycreator|17d|walk|0|NT:Real Day creator;NT:SSD writes during Real Day creator|Real Day creator (70 min, no clicking)|
+loaded|17L|walk|0|NT:Clean vs Loaded;NT:Loaded run|Clean vs Loaded RAM test (20 min, no clicking, no Adobe)|
+moe|14g|walk|24|NT:MoE generation (tok/s);NT:MoE loads?|MoE model, Qwen3 30B-A3B (local AI video)|
+coding|14h|walk|0|NT:Coding task, Qwen 9B;NT:Coding task, MoE|Coding task, Qwen 9B + MoE (local AI video)|
+agents|14i|walk|0|NT:Agents: 4 at once;NT:Agents: 1 request|AI agents, 1 vs 4 at once (local AI video)|
 ssdint|20|walk|0|NT:Internal SSD: sequential;NT:Internal SSD: random 4K;NT:Internal SSD: sustained;NT:25GB file copy time|Internal SSD (no clicking)|
 geekbench|6|hand|0|MR:Geekbench 7 multi core;MR:Geekbench 7 Metal;MR:Quantized Score;MR:Geekbench AI GPU|Geekbench 7 (CPU + Metal + OpenCL) and Geekbench AI (Neural Engine, CPU, GPU)|zsh ~/Downloads/"Adam Talks Tech Tests"/Tools/att-ready.zsh "Geekbench 7"
 cinebench|7|walk|0|MR:CPU Multithreaded;MR:CPU Single Thread;MR:GPU|Cinebench 2026 (no clicking)|
@@ -42,7 +42,7 @@ lightroom|E6|hand|0|MR:Export Test 500 photos;MR:AI Denoise 50 RAW photos|Lightr
 ssd|E6|hand|0|MR:Blackmagic Disk Speed Test (Read);MR:AJA System Test Lite 16GB 4K Read|Blackmagic Disk Speed + AJA (internal SSD)|
 braw|E6|hand|0|MR:Blackmagic RAW Speed Test (Metal);MR:Blackmagic RAW Speed Test 4k version metal|Blackmagic RAW Speed Test (8K + 4K, CPU + Metal)|
 # Nov 22 (Adam: side-quest numbers): idle RAM tests off every list. Idle RAM is in App RAM's first step; GPU cap logs from App RAM.
-#idle-on|17e|hand|0|NT:Idle RAM after boot, Apple Intelligence ON|macOS by itself, Apple Intelligence ON (restart first, ~8 min)|cd ~/Downloads/"Adam Talks Tech Tests"/"Memory Test" && zsh att-idle.zsh on
-#idle-off|17e|hand|0|NT:Idle RAM after boot, Apple Intelligence OFF|macOS by itself, Apple Intelligence OFF (turn it off, restart, ~8 min, turn it back on after)|cd ~/Downloads/"Adam Talks Tech Tests"/"Memory Test" && zsh att-idle.zsh off
+idle-on|17e|hand|0|NT:Idle RAM after boot, Apple Intelligence ON|Idle RAM, Apple Intelligence ON (restart first, ~8 min)|Double-click 15 Idle RAM - Apple Intelligence ON
+idle-off|17e|hand|0|NT:Idle RAM after boot, Apple Intelligence OFF|Idle RAM, Apple Intelligence OFF (turn it off, restart, ~8 min, turn it back on after)|Double-click 16 Idle RAM - Apple Intelligence OFF
 # displays: only on the Neo, 16GB mini, 24/512 mini and 16" Max (SKIPT=displays everywhere else)
 displays|17f|hand|0|NT:External displays: memory used|What each extra display costs (plug displays in when it asks, ~10 min)|cd ~/Downloads/"Adam Talks Tech Tests"/"Memory Test" && zsh att-displays.zsh
