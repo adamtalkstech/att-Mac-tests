@@ -712,8 +712,8 @@ test_ladder() {
       RES_STATUS[$k]=OK; RES_TPS[$k]=${RES_TPS[qwen27b:Roman 10]}
     else
       if (( HUBMODE )); then key=""; pick_build $b && key="qwen/qwen3.8-27b"
-        # Dec 1 10:40 AM: if the switch didn't take, try the build's own name before giving up
-        [[ -z $key ]] && key=$(resolve_variant "${(P)${:-LADDER_${b}_MODEL}}" "qwen3\\.8-27b" $b)
+        # Dec 1 10:45 AM: NO fallback here. A name-based load can quietly serve the 4-bit under a 5-bit label.
+        # pick_build only says yes when the other builds are moved out AND LM Studio reports this build.
       else key=$(resolve_variant "${(P)${:-LADDER_${b}_MODEL}}" "qwen3\\.8-27b" $b); fi
       if [[ -z $key ]]; then
         say ""; say "  > ${b}-bit: LM Studio wouldn't switch to it, skipping. Photo this window for Claude."
