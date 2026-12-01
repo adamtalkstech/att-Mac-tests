@@ -692,6 +692,9 @@ test_ladder() {
     local src dst k i q CL=$HOME/.lmstudio/models/att-ladder
     src=$(find_build $1 $HOME/.lmstudio/models) || { say "  !! the ${1}-bit build isn't on this Mac" >&2; return 1; }
     dst=$CL/qwen27b-ladder-${1}bit
+    # Dec 1 11:25 AM: only ONE copy at a time. With the 4-bit copy still there, LM Studio folded the 5-bit copy
+    # into the same entry and never listed it. So clear the old copies first (they're clones: nothing lost).
+    local old; for old in $CL/*(N/); do [[ $old == $dst ]] || rm -rf "$old"; done
     mkdir -p "$CL"
     if [[ ! -d $dst ]]; then
       cp -cR "$src" "$dst" 2>/dev/null || { rm -rf "$dst"; say "  !! couldn't make a clone of the ${1}-bit build (not APFS?)" >&2; return 1; }
@@ -700,7 +703,8 @@ test_ladder() {
     lms_restart >&2
     for i in {1..24}; do
       k=$( { models_json; "$LMS" ls --json 2>/dev/null; } | jq -r --arg b "${1}bit" '
-            .. | objects | select((tostring | test("qwen27b-ladder-" + $b; "i")) and ((.key // .modelKey // "") != ""))
+            .. | objects | select((.key // .modelKey // "") != "")
+            | select(((.key // .modelKey) | test("qwen27b-ladder-" + $b; "i")) or ((.path // "") | test("qwen27b-ladder-" + $b; "i")))
             | (.key // .modelKey)' 2>/dev/null | head -1)
       [[ -n $k ]] && break; sleep 5
     done
