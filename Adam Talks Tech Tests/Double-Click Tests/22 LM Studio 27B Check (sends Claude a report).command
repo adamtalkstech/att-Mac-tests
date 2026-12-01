@@ -1,4 +1,5 @@
 #!/bin/zsh
+setopt extendedglob
 # Double-click: 1-minute report on how LM Studio stores the Qwen3.8 27B builds on this Mac, sent to Claude
 # (uploaded with the results). Changes nothing except: puts back LM Studio's 27B grouping file if a ladder run
 # set it aside, and restarts LM Studio, so the Qwen 27B + App RAM tests keep working.

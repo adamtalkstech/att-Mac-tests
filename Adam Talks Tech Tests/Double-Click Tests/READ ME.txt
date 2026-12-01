@@ -46,3 +46,5 @@ Update Scripts.command (in the main folder) keeps these current.
    cache recovery after 10 and 30 min), deep fill only, fuller drive (75%), quick check, or LED log.
    Pick the drive and its name by number. Speed every second, temps if the drive reports them.
    Results in Results/<Mac>/SSD External. Drive empty + APFS first.
+22 LM Studio 27B Check  (Dec 1)  1-min report on how LM Studio has the 27B, sent to Claude.
+23 Reset 27B Models  (Dec 1)  Deletes the 27B builds + LM Studio group entry (asks first), recopies from the drive, runs the ladder.
