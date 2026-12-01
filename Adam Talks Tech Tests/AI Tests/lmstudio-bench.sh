@@ -606,7 +606,12 @@ test_ladder() {
     parts+=("${b}-bit: $(cell $k RES_TPS)")
   done
   local t=$'\t'
-  SHEET_LINES+=("New Tests  AU (AI ladder tok/s):${t}${(j: | :)parts}")
+  # Nov 30: the 32GB mini logged "not downloaded" for every rung. Nothing ran = nothing logged.
+  if (( ${#${(M)parts:#*not downloaded*}} == ${#parts} )); then
+    warn "AI ladder: none of the 27B models are on this Mac or a plugged-in drive (AI Tests/LM Studio Models). Nothing logged."
+  else
+    SHEET_LINES+=("New Tests  AU (AI ladder tok/s):${t}${(j: | :)parts}")
+  fi
 }
 
 test_moe() {
