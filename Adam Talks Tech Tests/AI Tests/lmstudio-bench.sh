@@ -661,6 +661,16 @@ test_ladder() {
     (( w == 1 )) && say "  Waiting for LM Studio to list the 27B builds (up to 3 min)..."
     sleep 5
   done
+  # Dec 1 9:15 AM: on the M6 32GB, once the grouping file was set aside LM Studio listed NO 27B at all, even
+  # minutes later. Put it back (so Qwen 27B, App RAM and the 4-bit keep working) and stop the ladder here.
+  if [[ -z $(models_json | jq -r '[.models[]? | select((.key // "") | test("27b"; "i"))] | .[0].key // empty' 2>/dev/null) ]] \
+     && [[ -n $(print -l $HOME/.lmstudio/parked-hub/**/(model.yaml|manifest.json)(N.)) ]]; then
+    say "  !! LM Studio lists no 27B without its grouping file. Putting it back so the other AI tests keep working."
+    zsh "$SCRIPT_DIR/att-models.zsh" unpark-hub 2>&1 | tee -a "$REPORT"; ensure_server
+    say "  The 5/6/8-bit ladder can't run on this Mac's LM Studio by script. Nothing logged."
+    LADDER_SKIP=1
+  fi
+  [[ -n $LADDER_SKIP ]] && return 0
   local b key parts=() reason
   for b in $LADDER_BITS; do
     local k="ladder:${b}-bit"
