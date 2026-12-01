@@ -11,7 +11,7 @@ print "STEP 1 of 4 · Saving a report of how LM Studio has the 27B now (for Clau
 zsh "$ROOT/Double-Click Tests/22 LM Studio 27B Check (sends Claude a report).command" </dev/null >/dev/null 2>&1
 print "\nSTEP 2 of 4 · These will be DELETED (the copies on the test drive are not touched):"
 del=( $L/models/*/*(N/) ); del=( ${(M)del:#(#i)*qwen3.8-27b*} )
-del+=( $L/hub/models/*/(#i)*qwen3.8-27b*(N/) $L/parked-hub(N/) )
+# Dec 1: keep LM Studio's hub entry (the 27B only shows up through it on LM Studio 0.4.28)
 for d in $del; do print "   $(du -sh "$d" 2>/dev/null | cut -f1)  ${d#$HOME/}"; done
 (( ${#del} )) || print "   (nothing found)"
 read -r "ok?Type y and press Return to delete them: "

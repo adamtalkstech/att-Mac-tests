@@ -654,31 +654,50 @@ test_ladder() {
     grep "AU (AI ladder tok/s):" "$jf" | grep -q "not downloaded" || { grep "AU (AI ladder tok/s):" "$jf" | grep -qE "[0-9]+\.[0-9]+" && continue; }
     mv "$jf" "$jf.skipped" 2>/dev/null; mv "${jf%.txt}.csv" "${jf%.txt}.csv.skipped" 2>/dev/null
   done
-  ungroup_27b
-  # Dec 1: right after the split LM Studio listed NO 27B at all for a while (still re-indexing). Wait up to 3 min.
-  local w; for w in {1..36}; do
-    [[ -n $(models_json | jq -r '[.models[]? | select((.key // "") | test("27b"; "i"))] | .[0].key // empty' 2>/dev/null) ]] && break
-    (( w == 1 )) && say "  Waiting for LM Studio to list the 27B builds (up to 3 min)..."
-    sleep 5
-  done
-  # Dec 1 9:15 AM: on the M6 32GB, once the grouping file was set aside LM Studio listed NO 27B at all, even
-  # minutes later. Put it back (so Qwen 27B, App RAM and the 4-bit keep working) and stop the ladder here.
-  if [[ -z $(models_json | jq -r '[.models[]? | select((.key // "") | test("27b"; "i"))] | .[0].key // empty' 2>/dev/null) ]] \
-     && [[ -n $(print -l $HOME/.lmstudio/parked-hub/**/(model.yaml|manifest.json)(N.)) ]]; then
-    say "  !! LM Studio lists no 27B without its grouping file. Putting it back so the other AI tests keep working."
-    zsh "$SCRIPT_DIR/att-models.zsh" unpark-hub 2>&1 | tee -a "$REPORT"; ensure_server
-    say "  The 5/6/8-bit ladder can't run on this Mac's LM Studio by script. Nothing logged."
-    LADDER_SKIP=1
+  # Dec 1 9:50 AM (LM Studio 0.4.28, M6 32GB): the four builds only show up through LM Studio's hub entry
+  # ~/.lmstudio/hub/models/qwen/qwen3.8-27b/model.yaml, as ONE model "qwen/qwen3.8-27b". It loads the first build
+  # listed under "base:" that is on the Mac, and refuses every per-build name. So for each rung: leave only that
+  # build under "base:", restart LM Studio, check it now says that build, load "qwen/qwen3.8-27b". The original
+  # file is put back at the end. Macs without the hub entry use the per-build names as before.
+  local HUBY=$HOME/.lmstudio/hub/models/qwen/qwen3.8-27b/model.yaml
+  [[ ! -f $HUBY && -f $HOME/.lmstudio/parked-hub/hub/models/qwen/qwen3.8-27b/model.yaml ]] && \
+    { zsh "$SCRIPT_DIR/att-models.zsh" unpark-hub 2>&1 | tee -a "$REPORT"; ensure_server; }
+  local HUBMODE=0; [[ -f $HUBY ]] && HUBMODE=1 && cp "$HUBY" "$HUBY.att-orig"
+  if (( ! HUBMODE )) && [[ -z $(models_json | jq -r '[.models[]? | select((.key // "") | test("27b"; "i"))] | .[0].key // empty' 2>/dev/null) ]]; then
+    say "  !! LM Studio doesn't list the 27B at all on this Mac (no hub entry). Fix: LM Studio > Discover > search"
+    say "     Qwen3.8 27B > the MLX 4-bit > Download (it finds the files already here), then run this again. Nothing logged."
+    return 0
   fi
-  [[ -n $LADDER_SKIP ]] && return 0
+  lms_restart() {
+    "$LMS" server stop >/dev/null 2>&1; osascript -e 'quit app "LM Studio"' >/dev/null 2>&1
+    local i; for i in {1..30}; do pgrep -xq "LM Studio" || break; sleep 1; done
+    open -ga "LM Studio"; sleep 12; ensure_server
+  }
+  pick_build() { # $1 bits -> 0 when LM Studio now serves that build as qwen/qwen3.8-27b
+    local want="lmstudio-community/qwen3.8-27b-mlx-${1}bit" i q
+    awk -v want="$want" '
+      /^base:/ {print; inb=1; next}
+      inb && /^[^ -]/ {inb=0}
+      inb { if ($0 ~ /^  - key: /) keep = (tolower($3) == want); if (keep) print; next }
+      {print}' "$HUBY.att-orig" > "$HUBY.tmp" && mv "$HUBY.tmp" "$HUBY"
+    grep -qi "$want" "$HUBY" || { say "  !! couldn't set LM Studio to the ${1}-bit build"; return 1; }
+    say "  Switching LM Studio to the ${1}-bit build (restart, ~30 s)..."; lms_restart
+    for i in {1..24}; do
+      q=$(models_json | jq -r '[.models[]? | select(.key=="qwen/qwen3.8-27b")][0] | ((.quantization.name // "") + " " + (.selected_variant // ""))' 2>/dev/null)
+      [[ $q == *"${1}bit"* ]] && return 0
+      sleep 5
+    done
+    say "  !! LM Studio still reports: ${q:-nothing} (wanted ${1}bit)"; return 1
+  }
   local b key parts=() reason
   for b in $LADDER_BITS; do
     local k="ladder:${b}-bit"
-    if [[ $b == 4 && ${RES_STATUS[qwen27b:Roman 10]} == OK ]]; then
+    if [[ $b == 4 && ${RES_STATUS[qwen27b:Roman 10]} == OK ]] && (( ! HUBMODE )); then
       say ""; say "  > 4-bit: already measured in Test 3 ($(fmt ${RES_TPS[qwen27b:Roman 10]}) tok/s), reusing it."
       RES_STATUS[$k]=OK; RES_TPS[$k]=${RES_TPS[qwen27b:Roman 10]}
     else
-      key=$(resolve_variant "${(P)${:-LADDER_${b}_MODEL}}" "qwen3\\.8-27b" $b)
+      if (( HUBMODE )); then key=""; pick_build $b && key="qwen/qwen3.8-27b"
+      else key=$(resolve_variant "${(P)${:-LADDER_${b}_MODEL}}" "qwen3\\.8-27b" $b); fi
       if [[ -z $key ]]; then
         say ""; say "  > ${b}-bit: not downloaded on this Mac, skipping."
         parts+=("${b}-bit: not downloaded"); continue
@@ -689,6 +708,7 @@ test_ladder() {
     fi
     parts+=("${b}-bit: $(cell $k RES_TPS)")
   done
+  if (( HUBMODE )); then mv -f "$HUBY.att-orig" "$HUBY"; say "  Putting LM Studio back to its normal 27B setup..."; lms_restart; fi
   local t=$'\t'
   # Nov 30: the 32GB mini logged "not downloaded" for every rung. Nothing ran = nothing logged.
   # Nov 30 9:25 PM: every rung "Won't load" in 0 min on the 32GB = the key was wrong, not the Mac. Don't log that either.
