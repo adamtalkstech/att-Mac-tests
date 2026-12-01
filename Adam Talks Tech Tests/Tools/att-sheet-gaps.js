@@ -8,7 +8,7 @@ function csv(t){var r=[],row=[],f='',q=false;for(var i=0;i<t.length;i++){var c=t
   else if(c=='"')q=true;else if(c==','){row.push(f);f=''}else if(c=='\n'){row.push(f);r.push(row);row=[];f=''}else if(c!='\r')f+=c}
   row.push(f);r.push(row);return r}
 function norm(s){return String(s||'').toLowerCase().replace(/\s+/g,' ').trim()}
-var BAD=/RERUN|NOT CLEAN|NOT VALID|PROVISIONAL|REDO|WARM-UP|WARM UP|not downloaded/i;
+var BAD=/RERUN|NOT CLEAN|NOT VALID|PROVISIONAL|REDO|WARM-UP|WARM UP|[Nn]ot downloaded/;
 function gaps(mrText,ntText,catText,rowMR,rowNT,ram,redo,skip){
   var out=[],tabs={MR:{rows:csv(mrText||''),row:+rowMR},NT:{rows:csv(ntText||''),row:+rowNT}};
   ['MR','NT'].forEach(function(k){var T=tabs[k];T.head=-1;
