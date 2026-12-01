@@ -136,6 +136,12 @@ case ${1:-} in
     (( moved )) && { restart_lmstudio; exit 10; }
     exit 0
     ;;
+  unpark-hub)
+    # Nov 30: put back the LM Studio hub manifest(s) that lmstudio-bench.sh set aside to split the 27B builds
+    PH="$HOME/.lmstudio/parked-hub"
+    for d in "$PH"/**/(model.yaml|manifest.json)(N.:h); do t="$HOME/.lmstudio${d#$PH}"; mkdir -p "${t:h}"; mv "$d" "$t" && print "  Put back: ${t#$HOME/}"; done
+    restart_lmstudio; exit 0
+    ;;
   unpark)
     PARK="$HOME/.lmstudio/parked-models"
     for m in "$PARK"/*/*(N/); do mkdir -p "$LOCAL/${m:h:t}"; mv "$m" "$LOCAL/${m:h:t}/" && print "  Put back: ${m:h:t}/${m:t}"; done

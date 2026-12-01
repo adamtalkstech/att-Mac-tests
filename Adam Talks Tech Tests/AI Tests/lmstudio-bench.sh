@@ -227,6 +227,31 @@ models_json() { curl -s -m 15 "${AUTH[@]}" "$API/api/v1/models"; }
 
 # Nov 30: once all four 27B builds are on a Mac, LM Studio groups them as ONE model with "Variants (4)", so the
 # per-build path/key no longer matches and every rung read "not downloaded" (M6 32GB). Look inside the variants.
+# Nov 30 10:40 PM: on the M6 32GB, LM Studio 0.4.28 shows the four 27B builds as ONE model, "qwen/qwen3.8-27b",
+# with variants @4bit/@5bit/@6bit/@8bit, but its loader refuses every variant name and the plain name only loads
+# the default (4-bit). The grouping comes from a hub manifest (publisher "qwen", path qwen/qwen3.8-27b), not the
+# model files. Move that manifest folder aside (nothing deleted: ~/.lmstudio/parked-hub), restart LM Studio, and
+# the four builds come back as separate models, like on the M5 Maxes. Put it back with: zsh att-models.zsh unpark-hub
+ungroup_27b() {
+  local grouped
+  grouped=$(models_json | jq -r '[.models[]? | select((.key // "") | test("qwen3\\.8-27b"; "i")) | select((.variants // []) | length > 1)] | length' 2>/dev/null)
+  [[ ${grouped:-0} -gt 0 ]] || return 0
+  say "  LM Studio groups the 27B builds into one model (variants). Splitting them so each build can be loaded..."
+  local f d moved=0 PH="$HOME/.lmstudio/parked-hub"
+  for f in $HOME/.lmstudio/hub/**/(model.yaml|manifest.json)(N.) $HOME/.lmstudio/models/qwen/**/(model.yaml|manifest.json)(N.); do
+    grep -qi "qwen3.8-27b" "$f" 2>/dev/null || continue
+    d=${f:h}; local tgt="$PH${d#$HOME/.lmstudio}"; [[ -e $tgt ]] && tgt="${tgt}.$(date +%s)"
+    mkdir -p "${tgt:h}"; mv "$d" "$tgt" 2>/dev/null && { say "    set aside: ${d#$HOME/} -> ${tgt#$HOME/}"; moved=1; }
+  done
+  if (( ! moved )); then say "    !! couldn't find the file that groups them (looked in ~/.lmstudio/hub). Photo this for Claude."; return 1; fi
+  "$LMS" server stop >/dev/null 2>&1; osascript -e 'quit app "LM Studio"' >/dev/null 2>&1
+  local i; for i in {1..30}; do pgrep -xq "LM Studio" || break; sleep 1; done
+  open -ga "LM Studio"; sleep 15; ensure_server
+  grouped=$(models_json | jq -r '[.models[]? | select((.key // "") | test("qwen3\\.8-27b"; "i")) | select((.variants // []) | length > 1)] | length' 2>/dev/null)
+  if [[ ${grouped:-0} -gt 0 ]]; then say "    !! still grouped after the restart. Photo this for Claude."; return 1; fi
+  say "    done: the 4/5/6/8-bit builds are separate models again."
+}
+
 resolve_variant() { # $1=override  $2=base pattern (qwen3\.8-27b)  $3=bits  -> a key LM Studio actually loads
   [[ -n $1 ]] && { print -r -- "$1"; return 0; }
   # Nov 30 9:45 PM: "qwen/qwen3.8-27b@4bit" -> "not found in downloaded models" (LM Studio 0.4.28). So don't guess:
@@ -623,6 +648,7 @@ test_qwen27b() {
 
 test_ladder() {
   say ""; say "=== BONUS: AI ladder - Qwen3.8 27B at 4 / 5 / 6 / 8-bit (Roman 10) ==="
+  ungroup_27b
   local b key parts=() reason
   for b in $LADDER_BITS; do
     local k="ladder:${b}-bit"
