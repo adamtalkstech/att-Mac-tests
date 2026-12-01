@@ -1,3 +1,4 @@
+Nov 30 9:00 PM - 14 AI Ladder: copies the models first and stops if any are missing; checks scripts are current
 Nov 30 8:50 PM - New double-click 14 AI Ladder: runs the 27B ladder directly (32GB+)
 Nov 30 6:40 PM - PROLED MacBooks log normally again (the experiment rule matched real test Macs)
 2026-11-30 12:25 Nov 30 2026 - att-lr-exports.zsh clicked Library > Plug-in Extras > ATT Export Test once, before Lightroom had finished opening the catalog after a plugin-update restart, then waited for a hand click. It now retries every 5 s for up to 3 min before asking.
