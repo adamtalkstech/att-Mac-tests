@@ -753,16 +753,25 @@ test_ladder() {
 }
 
 # ---------- AI ladder on MLX directly (Dec 1 2:45 PM) ----------
-mlx_python() { # prints a python that has mlx-lm; sets it up once (needs internet the first time)
-  local V=$HOME/.att/mlx-venv py
-  if [[ -x $V/bin/python ]] && "$V/bin/python" -c 'import mlx_lm' 2>/dev/null; then print -r -- "$V/bin/python"; return 0; fi
-  print -r -- "  Setting up the MLX test tool, one time only (about a minute)..." >&2
-  for py in /opt/homebrew/bin/python3 /usr/local/bin/python3 /usr/bin/python3; do [[ -x $py ]] && break; done
+mlx_python() { # prints a python whose mlx-lm can run Qwen3.8 (model type qwen3_5); sets it up once
+  # Dec 1 3:30 PM: the 3:20 run got mlx-lm 0.29.1 ("Model type qwen3_5 not supported"): macOS's own Python is
+  # too old for the newer mlx-lm, so pip quietly fell back. Order of preference:
+  #   1) LM Studio's own MLX engine Python (it already runs the 4-bit 27B, so it supports it: same engine as LM Studio)
+  #   2) our venv, if its mlx-lm supports qwen3_5
+  #   3) rebuild our venv on Python 3.12 via uv (downloads Python + mlx-lm once, needs internet)
+  local OK='import mlx_lm, mlx_lm.models.qwen3_5' V=$HOME/.att/mlx-venv py UV
+  for py in $HOME/.lmstudio/extensions/backends/*mlx*/**/bin/python3(N-.On) $HOME/.lmstudio/extensions/backends/*mlx*/**/python3(N-.On); do
+    "$py" -c "$OK" 2>/dev/null && { print -r -- "$py"; return 0; }
+  done
+  [[ -x $V/bin/python ]] && "$V/bin/python" -c "$OK" 2>/dev/null && { print -r -- "$V/bin/python"; return 0; }
+  print -r -- "  Setting up the MLX test tool with a newer Python, one time only (2-3 min)..." >&2
+  UV=$(command -v uv 2>/dev/null); [[ -z $UV && -x $HOME/.local/bin/uv ]] && UV=$HOME/.local/bin/uv
+  if [[ -z $UV ]]; then curl -LsSf https://astral.sh/uv/install.sh | sh >&2 2>&1; UV=$HOME/.local/bin/uv; fi
+  [[ -x $UV ]] || return 1
   mkdir -p "$HOME/.att"; rm -rf "$V"
-  "$py" -m venv "$V" >&2 || return 1
-  "$V/bin/python" -m pip install -q --upgrade pip >&2
-  "$V/bin/python" -m pip install -q mlx-lm >&2 || return 1
-  "$V/bin/python" -c 'import mlx_lm' 2>/dev/null || return 1
+  "$UV" venv --python 3.12 "$V" >&2 || return 1
+  "$UV" pip install --python "$V/bin/python" -q "mlx-lm>=0.31.1" >&2 || return 1
+  "$V/bin/python" -c "$OK" 2>/dev/null || return 1
   print -r -- "  MLX test tool ready." >&2
   print -r -- "$V/bin/python"
 }
