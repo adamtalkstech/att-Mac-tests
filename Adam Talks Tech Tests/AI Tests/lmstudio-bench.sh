@@ -694,13 +694,31 @@ test_ladder() {
     for x in 4 5 6 8; do [[ $x == $1 ]] && continue; d=$(find_build $x $HOME/.lmstudio/models) || continue
       rel=${d#$HOME/.lmstudio/models/}; mkdir -p "$HOME/.lmstudio/parked-models/${rel:h}"; mv "$d" "$HOME/.lmstudio/parked-models/$rel"; done
     say "  Switching LM Studio to the ${1}-bit build (${want:t}; others set aside, restart, ~30 s)..."; lms_restart
-    for i in {1..24}; do
-      q=$(models_json | jq -r '[.models[]? | select(.key=="qwen/qwen3.8-27b")][0] | ((.quantization.name // "") + " " + (.selected_variant // ""))' 2>/dev/null)
-      [[ $q == *"${1}bit"* || $q == *"${1}-bit"* || $q == *"Q${1}"* ]] && return 0
-      sleep 5
+    # Dec 1 10:50 AM: the other three builds are physically moved out, so the only 27B files LM Studio can open
+    # are this build's. Don't trust LM Studio's label (it can show a stale "4bit"): load it and check what loaded.
+    local tries r ps
+    for tries in 1 2; do
+      for i in {1..24}; do
+        [[ -n $(models_json | jq -r '[.models[]? | select(.key=="qwen/qwen3.8-27b")][0].key // empty' 2>/dev/null) ]] && break; sleep 5; done
+      jq -n '{model:"qwen/qwen3.8-27b", context_length:2048}' > "$TMP/probe.json"
+      r=$(curl -s -m 300 "${AUTH[@]}" -H 'Content-Type: application/json' -d @"$TMP/probe.json" "$API/api/v1/models/load")
+      ps=$("$LMS" ps --json 2>/dev/null; models_json | jq -c '[.models[]? | select(.key=="qwen/qwen3.8-27b")]' 2>/dev/null)
+      "$LMS" unload --all >/dev/null 2>&1
+      if [[ $(jq -r '.status // empty' <<<"$r" 2>/dev/null) == loaded ]]; then
+        # a different build showing up loaded would mean a copy we didn't move: refuse rather than mislabel
+        local other=0 x; for x in 4 5 6 8; do [[ $x == $1 ]] && continue; grep -qiE "mlx-${x}bit" <<<"$ps" && other=1; done
+        (( other )) && { say "  !! LM Studio loaded a different build than ${1}-bit"; print -r -- "$ps" | head -c 1500 >> "$REPORT"; return 1; }
+        say "  ${1}-bit is the only 27B build in place and it loads: running it."; return 0
+      fi
+      # found but too big / blocked by guardrails is a real result (Won't load / Swaps): let the test record it
+      if [[ -n $r ]] && ! grep -qi "not found\|no model\|unknown model" <<<"$r"; then
+        say "  ${1}-bit is the only 27B build in place (LM Studio says: $(jq -r '.error.message // .error // .message // ""' <<<"$r" 2>/dev/null | head -c 100)). Running it so the test records what happens."; return 0
+      fi
+      say "  LM Studio didn't load it yet ($(jq -r '.error.message // .error // .message // "no reply"' <<<"$r" 2>/dev/null | head -c 120)). Restarting LM Studio once more..."
+      print -r -- "  load reply: $(print -r -- "$r" | head -c 600)" >> "$REPORT"
+      (( tries == 1 )) && lms_restart
     done
-    say "  !! LM Studio still reports: ${q:-nothing} (wanted ${1}bit)"
-    { print "  --- API entry ---"; models_json | jq -c '[.models[]? | select(.key=="qwen/qwen3.8-27b")]' | head -c 1500; print; } >> "$REPORT" 2>/dev/null
+    say "  !! LM Studio wouldn't load the ${1}-bit build"
     return 1
   }
 
@@ -713,7 +731,7 @@ test_ladder() {
     else
       if (( HUBMODE )); then key=""; pick_build $b && key="qwen/qwen3.8-27b"
         # Dec 1 10:45 AM: NO fallback here. A name-based load can quietly serve the 4-bit under a 5-bit label.
-        # pick_build only says yes when the other builds are moved out AND LM Studio reports this build.
+        # pick_build only says yes when the other three builds are moved out and LM Studio can open this one.
       else key=$(resolve_variant "${(P)${:-LADDER_${b}_MODEL}}" "qwen3\\.8-27b" $b); fi
       if [[ -z $key ]]; then
         say ""; say "  > ${b}-bit: LM Studio wouldn't switch to it, skipping. Photo this window for Claude."
