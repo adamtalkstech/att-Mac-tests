@@ -1,3 +1,4 @@
+Nov 30 10:35 PM - App RAM + stacker find the 27B when LM Studio groups its builds (Macs that also have the ladder models)
 Nov 30 9:55 PM - AI ladder: guard that keeps "not downloaded"/"Won't load" ladders off the sheet now works on macOS; dumps what LM Studio lists for the 27B
 Nov 30 9:50 PM - Qwen 27B + ladder: try every name LM Studio reports for each build and keep the one that loads
 Nov 30 9:38 PM - Double-click 18 RAM Test Picker: run one memory test by number

@@ -133,7 +133,7 @@ if want qwen && [[ -x $LMS ]]; then
     phase qwen9b '^LM Studio' "LM Studio with Qwen 9B loaded"; "$LMS" load "$Q9" --yes --context-length 8192 >/dev/null 2>&1; hold 30; phase_end
     "$LMS" unload --all >/dev/null 2>&1; between
   fi
-  Q27=$(key_for 'qwen3\.8-27b-mlx-4bit')
+  Q27=$(key_for 'qwen3\.8-27b-mlx-4bit'); [[ -z $Q27 ]] && Q27=$(key_for 'qwen3\.8-27b')   # Nov 30: LM Studio 0.4.28 groups the 4/5/6/8-bit builds as one model (default 4-bit)
   if (( RAM_GB >= 32 )) && [[ -n $Q27 ]]; then
     phase qwen27b '^LM Studio' "LM Studio with Qwen 27B loaded"; "$LMS" load "$Q27" --yes --context-length 8192 >/dev/null 2>&1; hold 30; phase_end
     "$LMS" unload --all >/dev/null 2>&1; between

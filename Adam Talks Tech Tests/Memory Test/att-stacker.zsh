@@ -77,7 +77,7 @@ if [[ -f $_GET ]] && (( ! ${NOFETCH:-0} )); then
   zsh "$_GET" get $_w
 fi
 Q9=$(key_for 'qwen3\.5-9b-mlx-4bit'); [[ -z $Q9 ]] && Q9=$(key_for 'qwen3\.5-9b')
-Q27=$(key_for 'qwen3\.8-27b-mlx-4bit')
+Q27=$(key_for 'qwen3\.8-27b-mlx-4bit'); [[ -z $Q27 ]] && Q27=$(key_for 'qwen3\.8-27b')   # Nov 30: LM Studio 0.4.28 groups the 4/5/6/8-bit builds as one model (default 4-bit)
 [[ -n $Q9 ]] || { print "Qwen 3.5 9B isn't in LM Studio on this Mac. Plug in the test drive and rerun (it copies the model over by itself)."; exit 1; }
 (( BIG )) && [[ -z $Q27 ]] && { print "Note: Qwen3.8 27B isn't on this Mac, so the stacker stops at the 9B."; BIG=0; }
 
