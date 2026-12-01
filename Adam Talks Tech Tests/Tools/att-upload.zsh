@@ -222,7 +222,7 @@ case $1 in
   newkey) cmd_newkey ;;
   setup) cmd_setup ;;
   test) cmd_test ;;
-  now) load_conf || { say "This Mac isn't set up yet. Run:  zsh \"$TOOLS/att-upload.zsh\" setup   (test drive plugged in)"; exit 1; }; cmd_auto "manual upload" ;;
+  now) load_conf || { say "This Mac isn't set up to upload yet. Setting it up from the plugged-in test drive..."; cmd_setup; load_conf || exit 1; }; cmd_auto "manual upload" ;;
   all)   # first gather the Puget CSVs that app runs left in Puget's own folder
     [[ -f "$ROOT/Puget Test/att-puget.zsh" ]] && ( cd "$ROOT/Puget Test" && NOUPLOAD=1 zsh att-puget.zsh collect >/dev/null 2>&1 ) && say "Gathered the Puget CSVs into Results first."
     load_conf || { say "Setting this Mac up first..."; cmd_setup; load_conf || exit 1; }

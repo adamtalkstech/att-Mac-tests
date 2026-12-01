@@ -1,3 +1,4 @@
+Dec 1 3:25 PM - 3 Upload Results sets a new Mac up by itself (reads the key from the plugged-in test drive) instead of stopping with 'not set up'
 Dec 1 3:10 PM - AI ladder: copies are named qwen27b-ladder-four/five/six/eight (no '-5bit' suffix). LM Studio grouped any folders that only differ by that suffix, which is why the 5/6/8-bit copies never showed up
 Dec 1 2:55 PM - AI ladder: runs each 27B build (4/5/6/8-bit) straight on MLX (mlx-lm) from its own folder instead of through LM Studio, which kept serving the 4-bit for every rung. Sets up mlx-lm once automatically (needs internet the first time), live progress while it runs, same Roman 10 prompt, thinking off, temp 0, median of the runs. LADDER_ENGINE=lmstudio = the old way
 Dec 1 11:25 AM - AI ladder: one build copy at a time (LM Studio folded the 5-bit copy into the 4-bit one); matches the copy by its own key/path only
