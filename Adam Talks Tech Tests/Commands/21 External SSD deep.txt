@@ -1,0 +1,7 @@
+STEP 21 · External SSD deep test · walk-away after a few taps (drive name, port)
+Fills the drive far past its fast cache and logs the speed every second (made for the Samsung P7 vs P9).
+Easiest: Double-Click Tests > 20 SSD Deep Test (external drive).command
+Or paste:  cd ~/Downloads/"Adam Talks Tech Tests"/"SSD Test" && zsh att-ssd-deep.zsh
+Skip the menu:  MODE=1 zsh att-ssd-deep.zsh   (1 full deep, 2 deep fill, 3 fuller drive, 4 quick, 5 LED log)
+Drive empty + APFS to start, its own cable, same Mac and port for every drive. Everything it writes is deleted at the end.
+Results: Results/<Mac>/SSD External/ (card, per-second CSVs, temps) + ssd-deep-results.csv (one row per run).

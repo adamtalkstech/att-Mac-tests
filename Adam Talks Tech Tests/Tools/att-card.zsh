@@ -46,6 +46,7 @@ att_step_for() {
     att-queue.zsh) print "B (queue)" ;;
     att-cinebench.zsh) print 7 ;;
     att-ssd-internal.zsh) print 20 ;;
+    att-ssd-deep.zsh) print 21 ;;
     att-idle.zsh) print 17e ;;
     att-displays.zsh) print 17f ;;
     att-ready.zsh) case $a in *geekbench*) print 6;; *cinebench*) print 7;; *logic*) print 13;; *cyberpunk*) print 15;; *thunder*) print 16;; *) print "C (hands-on)";; esac ;;

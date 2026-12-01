@@ -75,6 +75,7 @@ if [[ -t 0 && -z $ATT_NOMENU ]]; then
     print "  8  Free up space (shows first, asks)"
     print "  9  Stacker part 1: closer (restart the Mac first)"
     print " 10  Stacker part 2: stacker (restart the Mac first)"
+    print " 11  External SSD deep test (P7 / P9 and other drives)"
     read -r "?Number: " c
     case $c in
       1)  zsh "$T/att-next.zsh" go ;;
@@ -87,8 +88,9 @@ if [[ -t 0 && -z $ATT_NOMENU ]]; then
       8)  zsh "$T/att-space.zsh" report; read -r "?Clear it now? (y/n) " a; [[ $a == [yY]* ]] && zsh "$T/att-space.zsh" ;;
       9)  ( cd "$DEST/Memory Test" && zsh att-stacker.zsh closer ) ;;
       10) ( cd "$DEST/Memory Test" && zsh att-stacker.zsh stacker ) ;;
+      11) ( cd "$DEST/SSD Test" && zsh att-ssd-deep.zsh ) ;;
       "") break ;;
-      *)  print "  Pick 1-10, or just Return to finish." ;;
+      *)  print "  Pick 1-11, or just Return to finish." ;;
     esac
   done
 fi

@@ -1,5 +1,7 @@
 # ATT SSD Test Suite v1.0
 
+**External drive deep test (Dec 1 2026):** `att-ssd-deep.zsh` (double-click `Double-Click Tests/20 SSD Deep Test (external drive).command`, Run Order step 21). Made for the Samsung P7 vs P9: same tester as the internal SSD test (no fio), writes far past the drive's fast cache with the speed every second, then back-to-back and cache recovery runs. Modes: 1 full deep, 2 deep fill, 3 fuller drive, 4 quick, 5 LED log. Results in `Results/<Mac>/SSD External/`.
+
 **The Mac's own (internal) SSD:** use `att-ssd-internal.zsh` instead (Run Order step 20, Nov 22 2026). No Homebrew or fio; it builds a small tester with the Xcode tools, runs hands-off in about 15-20 minutes and logs into the Mac Tests sheet. This README is for external drives.
 
 You run one script from Terminal. It runs the same tests with the same settings on every drive and saves the results to a CSV.
