@@ -227,17 +227,29 @@ models_json() { curl -s -m 15 "${AUTH[@]}" "$API/api/v1/models"; }
 
 # Nov 30: once all four 27B builds are on a Mac, LM Studio groups them as ONE model with "Variants (4)", so the
 # per-build path/key no longer matches and every rung read "not downloaded" (M6 32GB). Look inside the variants.
-resolve_variant() { # $1=override  $2=base pattern (qwen3\.8-27b)  $3=bits  -> key or key@variant
+resolve_variant() { # $1=override  $2=base pattern (qwen3\.8-27b)  $3=bits  -> a key LM Studio actually loads
   [[ -n $1 ]] && { print -r -- "$1"; return 0; }
-  local key
-  key=$(models_json | jq -r --arg p "$2" --arg b "$3" '
-      [ .models[]? | select(.type=="llm")
-        | select(([.key, .display_name] | map(select(. != null)) | join(" ")) | test($p; "i"))
-        | .key as $k | (.variants // [])[] | (if type=="string" then . else (.key // .id // .name // empty) end)
-        | select(test("(^|[^0-9])" + $b + "[-_ ]?bit"; "i"))
-        | (if test("[@/]") then . else ($k + "@" + .) end) ][0] // empty' 2>/dev/null)
-  [[ -z $key ]] && key=$(resolve_model "" "${2}-mlx-${3}bit")
-  [[ -n $key ]] && print -r -- "$key"
+  # Nov 30 9:45 PM: "qwen/qwen3.8-27b@4bit" -> "not found in downloaded models" (LM Studio 0.4.28). So don't guess:
+  # collect every name LM Studio reports for this build (keys, variant names, paths, from the API and lms ls),
+  # plus the old per-build names, and keep the first one LM Studio really loads.
+  local b=$3 c r tried=() cands=()
+  local pat="(${2}).*(^|[^0-9])${b}[-_ ]?bit"
+  cands+=("${(@f)$( { models_json; "$LMS" ls --json 2>/dev/null; } | jq -r --arg p "$pat" '.. | strings | select(test($p; "i"))' 2>/dev/null)}")
+  cands+=("${(@f)$(resolve_model "" "${2}-mlx-${b}bit")}")
+  cands+=("lmstudio-community/Qwen3.8-27B-MLX-${b}bit" "lmstudio-community/qwen3.8-27b-mlx-${b}bit" "qwen3.8-27b-mlx-${b}bit" \
+          "qwen3.8-27b@${b}bit" "qwen/qwen3.8-27b@${b}-bit" "qwen3.8-27b@${b}-bit" "qwen/qwen3.8-27b:${b}bit")
+  for c in $cands; do
+    [[ -z $c || ${tried[(Ie)$c]} -gt 0 ]] && continue; tried+=("$c")
+    [[ $c == /* ]] && continue   # full file paths can't be loaded by name
+    jq -n --arg m "$c" '{model:$m, context_length:2048}' > "$TMP/probe.json"
+    r=$(curl -s -m 300 "${AUTH[@]}" -H 'Content-Type: application/json' -d @"$TMP/probe.json" "$API/api/v1/models/load")
+    "$LMS" unload --all >/dev/null 2>&1
+    if [[ $(jq -r '.status // empty' <<<"$r" 2>/dev/null) == loaded ]]; then print -r -- "$c"; return 0; fi
+    # a model that IS found but too big for this Mac still counts: let the real test record Won't load / Swaps
+    if ! grep -qi "not found" <<<"$r"; then print -r -- "$c"; return 0; fi
+  done
+  print -r -- "  (tried: ${(j:, :)tried})" >> "$REPORT" 2>/dev/null
+  return 1
 }
 
 resolve_model() { # $1=override  $2=pattern  -> LM Studio model key

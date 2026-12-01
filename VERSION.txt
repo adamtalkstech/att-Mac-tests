@@ -1,3 +1,4 @@
+Nov 30 9:50 PM - Qwen 27B + ladder: try every name LM Studio reports for each build and keep the one that loads
 Nov 30 9:38 PM - Double-click 18 RAM Test Picker: run one memory test by number
 Nov 30 9:32 PM - Double-click 17 AI Test Picker: run one LM Studio test by number
 Nov 30 9:28 PM - AI ladder: load grouped 27B builds as key@variant; an all-"Won't load" ladder is not logged
