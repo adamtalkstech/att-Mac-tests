@@ -675,6 +675,10 @@ test_ladder() {
   unpark_builds   # builds left aside by an interrupted run go back first
   { local _x _d; say "  27B builds on this Mac:"; for _x in 4 5 6 8; do _d=$(find_build $_x $HOME/.lmstudio/models) && say "    ${_x}-bit: ${_d#$HOME/.lmstudio/models/}" || say "    ${_x}-bit: NOT FOUND under ~/.lmstudio/models"; done; }
   [[ -f $HUBY.att-orig ]] && { chmod 644 "$HUBY" 2>/dev/null; mv -f "$HUBY.att-orig" "$HUBY"; }   # undo the 10:15 AM yaml edit if a run left it
+  # Dec 1 2:45 PM: every LM Studio trick (hub edits, parking, clones) still served the 4-bit for 5/6/8-bit on the 32GB.
+  # So the ladder now skips LM Studio and runs each build's own folder with mlx-lm (the same MLX engine LM Studio
+  # uses for these builds). No grouping, no guessing which build loaded. LADDER_ENGINE=lmstudio = the old way.
+  if [[ ${LADDER_ENGINE:-mlx} == mlx ]]; then ladder_mlx; return 0; fi
   if (( ! HUBMODE )) && [[ -z $(models_json | jq -r '[.models[]? | select((.key // "") | test("27b"; "i"))] | .[0].key // empty' 2>/dev/null) ]]; then
     say "  !! LM Studio doesn't list the 27B at all on this Mac (no hub entry). Fix: LM Studio > Discover > search"
     say "     Qwen3.8 27B > the MLX 4-bit > Download (it finds the files already here), then run this again. Nothing logged."
@@ -748,6 +752,145 @@ test_ladder() {
     warn "AI ladder: none of the 27B models are on this Mac or a plugged-in drive (AI Tests/LM Studio Models). Nothing logged."
   else
     SHEET_LINES+=("New Tests  AU (AI ladder tok/s):${t}${(j: | :)parts}")
+  fi
+}
+
+# ---------- AI ladder on MLX directly (Dec 1 2:45 PM) ----------
+mlx_python() { # prints a python that has mlx-lm; sets it up once (needs internet the first time)
+  local V=$HOME/.att/mlx-venv py
+  if [[ -x $V/bin/python ]] && "$V/bin/python" -c 'import mlx_lm' 2>/dev/null; then print -r -- "$V/bin/python"; return 0; fi
+  print -r -- "  Setting up the MLX test tool, one time only (about a minute)..." >&2
+  for py in /opt/homebrew/bin/python3 /usr/local/bin/python3 /usr/bin/python3; do [[ -x $py ]] && break; done
+  mkdir -p "$HOME/.att"; rm -rf "$V"
+  "$py" -m venv "$V" >&2 || return 1
+  "$V/bin/python" -m pip install -q --upgrade pip >&2
+  "$V/bin/python" -m pip install -q mlx-lm >&2 || return 1
+  "$V/bin/python" -c 'import mlx_lm' 2>/dev/null || return 1
+  print -r -- "  MLX test tool ready." >&2
+  print -r -- "$V/bin/python"
+}
+
+write_ladder_runner() {
+  cat > "$TMP/ladder_run.py" <<'EOF'
+import sys, json, time
+from mlx_lm import load, stream_generate
+path, prompt, maxtok = sys.argv[1], sys.argv[2], int(sys.argv[3])
+def chat(tok, text):
+    m = [{"role": "user", "content": text}]
+    try:
+        return tok.apply_chat_template(m, add_generation_prompt=True, tokenize=False, enable_thinking=False)
+    except TypeError:
+        return tok.apply_chat_template(m, add_generation_prompt=True, tokenize=False)
+t0 = time.time()
+model, tok = load(path)
+load_s = time.time() - t0
+print("LOADED %.1fs" % load_s, file=sys.stderr, flush=True)
+for _ in stream_generate(model, tok, chat(tok, "Reply with the word OK."), max_tokens=8):
+    pass
+print("WARM", file=sys.stderr, flush=True)
+t1 = time.time(); ttft = None; last = None; n = 0
+for r in stream_generate(model, tok, chat(tok, prompt), max_tokens=maxtok):
+    if ttft is None: ttft = time.time() - t1
+    last = r; n += 1
+    if n % 50 == 0: print("%d tokens" % n, file=sys.stderr, flush=True)
+g = lambda a: getattr(last, a, None)
+print(json.dumps({"gen_tps": g("generation_tps"), "prompt_tps": g("prompt_tps"), "out": g("generation_tokens"),
+                  "in": g("prompt_tokens"), "ttft": ttft, "load_s": load_s, "peak_gb": g("peak_memory"),
+                  "finish": g("finish_reason")}))
+EOF
+}
+
+# ladder_mlx_prompt <python> <result key> <label> <model folder>: RUNS fresh loads, median kept, same rules as LM Studio runs
+ladder_mlx_prompt() {
+  local PY=$1 k=$2 label=$3 dir=$4 i st="" first_load="" lim=$(( LOAD_TIMEOUT + GEN_TIMEOUT ))
+  local tpss=() ttfts=() outs=() ins=() mems=() swaps=() watts=()
+  local out=$TMP/mlx_out.json errf=$TMP/mlx_err.txt base_swap pid t0 el=0 ph rc PK
+  say ""; say "  > $label   ($RUNS runs, fresh load each run)   ${dir#$HOME/.lmstudio/models/}"
+  for (( i = 1; i <= RUNS; i++ )); do
+    PK=""; el=0
+    rm -f "$out" "$errf"; : > "$errf"; base_swap=$(swap_used); BASE_MEM=$(mem_used)
+    start_sampler; start_power
+    "$PY" -u "$TMP/ladder_run.py" "$dir" "$ROMAN10" $QWEN_MAX > "$out" 2> "$errf" &
+    pid=$!; t0=$EPOCHSECONDS
+    while kill -0 $pid 2>/dev/null; do
+      el=$(( EPOCHSECONDS - t0 ))
+      if grep -q '^WARM' "$errf"; then ph="writing $(grep -E '^[0-9]+ tokens' "$errf" | tail -1)"
+      elif grep -q '^LOADED' "$errf"; then ph="warming up"; else ph="loading the model"; fi
+      printf "\r      run %d: %-28s %d:%02d   swap %s GB   " $i "$ph" $(( el / 60 )) $(( el % 60 )) "$(swap_used)"
+      if (( el > lim )); then kill $pid 2>/dev/null; sleep 2; kill -9 $pid 2>/dev/null; break; fi
+      sleep 2
+    done
+    wait $pid 2>/dev/null; rc=$?
+    printf "\r%90s\r" ""
+    stop_power; stop_sampler
+    R_TPS=""; R_TTFT=""; R_OUT=""; R_IN=""; LOAD_S=""; RUN_NOTE=""
+    if [[ -s $out ]] && jq -e '.gen_tps' "$out" >/dev/null 2>&1; then
+      read R_TPS R_TTFT R_OUT R_IN LOAD_S PK < <(jq -r '[.gen_tps,.ttft,.out,.in,.load_s,.peak_gb] | map(tostring) | join(" ")' "$out")
+      RUN_ST=OK
+      [[ $(jq -r '.finish // ""' "$out") == length ]] && RUN_NOTE="hit ${QWEN_MAX}-token cap"
+    elif grep -q '^LOADED' "$errf"; then
+      RUN_ST=SWAPS; (( el > lim )) && RUN_NOTE="still going after ${lim}s, stopped" || RUN_NOTE="stopped mid-run (exit $rc): $(tail -1 "$errf" | cut -c1-140)"
+    else
+      RUN_ST="WON'T LOAD"; RUN_NOTE="didn't load (exit $rc): $(grep -v '^ *$' "$errf" | tail -2 | tr '\n' ' ' | cut -c1-160)"
+    fi
+    SWAP_ADD=$(awk -v a=$PEAK_SWAP -v b=$base_swap 'BEGIN{d=a-b; if(d<0)d=0; printf "%.2f", d}')
+    if [[ $RUN_ST == OK ]] && { awk -v d=$SWAP_ADD -v f=$SWAP_FLAG_GB 'BEGIN{exit !(d>f)}' || (( PEAK_PRESS >= 4 )); }; then
+      RUN_ST=SWAPS; RUN_NOTE="${RUN_NOTE:+$RUN_NOTE; }finished but swapped ${SWAP_ADD} GB"
+    fi
+    (( i == 1 )) && first_load=$LOAD_S
+    say "      run $i: $RUN_ST  TTFT $(fmt $R_TTFT)s  $(fmt $R_TPS) tok/s  ${R_OUT:--} tokens  load $(fmt $LOAD_S)s  peak ${PEAK_MEM} GB (MLX says $(fmt $PK))  swap +${SWAP_ADD} GB${AVG_W:+  ${AVG_W} W}"
+    [[ -n $RUN_NOTE ]] && say "             $RUN_NOTE"
+    print -r -- "$LABEL,$CHIP,$RAM_GB,ladder,\"mlx:${dir:t}\",$label,$QWEN_CTX_AB,$i,$RUN_ST,$R_TTFT,$R_TPS,$R_IN,$R_OUT,,$LOAD_S,$BASE_MEM,$PEAK_MEM,$SWAP_ADD,$(pressure_name $PEAK_PRESS),$AVG_W,$THERM,\"engine mlx-lm ${MLXV}; ${RUN_NOTE//\"/}\"" | tee -a "$CSV" >> "$ALL_CSV"
+    mems+=($PEAK_MEM); swaps+=($SWAP_ADD)
+    case $RUN_ST in
+      "WON'T LOAD") st="WON'T LOAD"; break ;;
+      SWAPS)        st=SWAPS ;;
+      OK)           [[ -z $st ]] && st=OK ;;
+    esac
+    [[ -n $R_TPS ]] && tpss+=($R_TPS); [[ -n $R_TTFT ]] && ttfts+=($R_TTFT)
+    [[ -n $R_OUT ]] && outs+=($R_OUT); [[ -n $R_IN ]] && ins+=($R_IN); [[ -n $AVG_W ]] && watts+=($AVG_W)
+    [[ $RUN_ST == SWAPS && -z $R_TPS ]] && { say "      (stopping repeats: this one is swapping too hard)"; break; }
+    (( i < RUNS )) && { say "      cooling down ${COOLDOWN}s..."; sleep $COOLDOWN; }
+  done
+  RES_STATUS[$k]=$st; RES_TPS[$k]=$(median $tpss); RES_TTFT[$k]=$(median $ttfts)
+  local mo=$(median $outs) mi=$(median $ins); RES_OUT[$k]=${mo%.*}; RES_IN[$k]=${mi%.*}
+  RES_PMEM[$k]=$(maxof $mems); RES_SWAP[$k]=$(maxof $swaps); RES_LOAD[$k]=$first_load
+  local mw=$(median $watts); [[ -n $mw ]] && RES_W[$k]=$(printf "%.1f" $mw)
+  say "      MEDIAN: $st  $(fmt ${RES_TPS[$k]}) tok/s  peak ${RES_PMEM[$k]:--} GB  swap +${RES_SWAP[$k]:--} GB"
+  [[ $st != "WON'T LOAD" ]] && { say "      cooling down ${COOLDOWN}s..."; sleep $COOLDOWN; }
+  return 0
+}
+
+ladder_mlx() {
+  say "  Engine: MLX directly (mlx-lm), loading each build's own folder."
+  say "  (LM Studio groups the four 27B builds as one model and kept serving the 4-bit, so it's skipped here.)"
+  rm -rf "$HOME/.lmstudio/models/att-ladder" 2>/dev/null
+  "$LMS" unload --all >/dev/null 2>&1
+  local PY; PY=$(mlx_python) || { warn "AI ladder: couldn't set up mlx-lm (it needs internet the first time). Nothing logged. Photo this window for Claude."; return 0; }
+  MLXV=$("$PY" -c 'import importlib.metadata as m; print(m.version("mlx-lm"))' 2>/dev/null)
+  say "  mlx-lm ${MLXV:-?}, ${RUNS} runs per build, Roman 10 prompt, thinking off, greedy (temp 0), max ${QWEN_MAX} tokens"
+  write_ladder_runner
+  local b dir parts=() wall="" k sub
+  for b in $LADDER_BITS; do
+    k="ladder:${b}-bit"
+    if [[ -n $wall ]]; then
+      say ""; say "  > ${b}-bit: skipped, the ${wall}-bit already didn't load (this one is bigger)"
+      RES_STATUS[$k]="WON'T LOAD"; parts+=("${b}-bit: Won't load"); continue
+    fi
+    dir=$(find_build $b $HOME/.lmstudio/models) || { say ""; say "  > ${b}-bit: not on this Mac, skipping"; parts+=("${b}-bit: not downloaded"); continue; }
+    [[ -f $dir/config.json ]] || { sub=$(print -l $dir/**/config.json(N) | head -1); [[ -n $sub ]] && dir=${sub:h}; }
+    ladder_mlx_prompt "$PY" "$k" "${b}-bit" "$dir"
+    [[ ${RES_STATUS[$k]} == "WON'T LOAD" ]] && wall=$b
+    parts+=("${b}-bit: $(cell $k RES_TPS)")
+  done
+  local t=$'\t' nwl=0 nnd=0 pp
+  for pp in "${parts[@]}"; do [[ $pp == *"t load"* ]] && (( nwl++ )); [[ $pp == *"not downloaded"* ]] && (( nnd++ )); done
+  if (( ${#parts} > 0 && nwl == ${#parts} )); then
+    warn "AI ladder: every rung refused to load, even 4-bit. Not logged. Photo the errors above for Claude."
+  elif (( ${#parts} > 0 && nnd == ${#parts} )); then
+    warn "AI ladder: none of the 27B builds are on this Mac. Nothing logged."
+  else
+    SHEET_LINES+=("New Tests  AU (AI ladder tok/s):${t}${(j: | :)parts} (MLX direct, mlx-lm ${MLXV:-?})")
   fi
 }
 
