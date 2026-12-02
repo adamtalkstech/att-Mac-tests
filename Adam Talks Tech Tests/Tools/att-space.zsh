@@ -25,6 +25,11 @@ MODE=${1:-ask}; [[ $MODE == (ask|auto|report) ]] || { print "Use:  zsh att-space
 ROOT=${0:A:h:h}
 [[ -d "$ROOT/Tools" && $ROOT == $HOME/* ]] || { print "Can't find the test folder (got: $ROOT). Run this from inside Adam Talks Tech Tests/Tools."; exit 1; }
 RAM=$(( $(sysctl -n hw.memsize) / 1073741824 ))
+# Dec 2 (Adam: "it keeps deleting models"): the two small models every Mac's AI and RAM tests load
+# (~10 GB together) are never cleared, in any mode. On the MacBook Air the auto clear kept offloading
+# them, and the next AI run skipped everything. Double-click 24 Restore AI Models puts them back.
+CORE_MODELS=(Qwen3.5-9B-MLX-4bit gemma-3-4b-it-GGUF)
+core_model() { [[ ${CORE_MODELS[(I)$1]} -gt 0 ]]; }
 gb()  { df -k / | awk 'NR==2{printf "%.0f", $4/1048576}'; }
 kb()  { du -skx "$@" 2>/dev/null | awk '{s+=$1} END{print s+0}'; }
 fmt() { awk -v k=$1 'BEGIN{printf "%.1f", k/1048576}'; }
@@ -176,6 +181,7 @@ if [[ $MODE == auto ]] && (( $(gb) < ${ATT_SPACE_TARGET:-45} )); then
     if (( $(gb) < ${ATT_SPACE_TARGET:-45} )) && [[ "|${ATT_KEEP}|" != *"|AI Tests/LM Studio Models|"* ]]; then
       for m in $HOME/.lmstudio/models/*/*(N/); do
         (( $(gb) >= ${ATT_SPACE_TARGET:-45} )) && break
+        core_model ${m:t} && continue
         [[ "|${ATT_KEEP}|" == *"|model:${m:t}|"* ]] && { print "  keeping model ${m:t} (a test in this run loads it)"; continue; }
         (( $(kb "$m") < 1048576 )) && continue
         mdrv=""; for d in /Volumes/*/"Adam Talks Tech Tests"/"AI Tests"/"LM Studio Models"/${m:h:t}/${m:t}(N/); do
@@ -183,6 +189,7 @@ if [[ $MODE == auto ]] && (( $(gb) < ${ATT_SPACE_TARGET:-45} )); then
         [[ -n $mdrv ]] || { print "  keeping model ${m:t} (no full copy on the drive)"; continue; }
         print "  model ${m:t} ($(fmt $(kb "$m")) GB, copy on $mdrv)"; zap "offloaded model ${m:t}" "$m"
       done
+      rmdir $HOME/.lmstudio/models/*(N/^F) 2>/dev/null   # no empty publisher folders left behind
     fi
     G="$HOME/Downloads/Adam Talks Tech Games"
     if (( $(gb) < ${ATT_SPACE_TARGET:-45} )) && [[ -d $G && "|${ATT_KEEP}|" != *"|Games|"* ]]; then
@@ -217,6 +224,7 @@ if [[ $MODE != auto ]]; then
   done
   for m in $HOME/.lmstudio/models/*/*(N/); do
     [[ ${SAFE[(I)$m]} -gt 0 ]] && continue; (( $(kb "$m") < 1048576 )) && continue
+    core_model ${m:t} && { print "  keeping model ${m:t} (every Mac's AI tests use it)"; continue; }
     [[ "|${ATT_KEEP}|" == *"|AI Tests/LM Studio Models|"* || "|${ATT_KEEP}|" == *"|model:${m:t}|"* ]] && { print "  keeping model ${m:t} (the AI tests about to run need it)"; continue; }
     ask "model ${m:t}" "$m"
   done

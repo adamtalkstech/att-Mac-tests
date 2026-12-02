@@ -35,6 +35,12 @@
 #     lmstudio-bench.sh and att-stacker.zsh run this first, so you never
 #     have to remember a separate load step.
 #
+#  5) RESTORE (Dec 2 - Double-click 24 Restore AI Models)
+#     zsh att-models.zsh restore
+#     Puts back every model the AI tests use on a Mac this size (Qwen 9B + Gemma on
+#     every Mac; + Qwen 27B 4-bit and the MoE on 24GB+), from any plugged-in drive,
+#     with live progress. Replaces half-deleted copies, then checks LM Studio lists them.
+#
 #  Quit LM Studio before load/clean so it rescans when it opens again.
 # =============================================================================
 
@@ -93,7 +99,7 @@ pick() {   # $1 = root; prints chosen relative paths, one per line
 }
 
 copy_models() {   # $1 from root, $2 to root, rest = relative model paths
-  local from=$1 to=$2 rel need have
+  local from=$1 to=$2 rel need have pid done_kb t0 pct
   shift 2
   for rel in "$@"; do
     [[ -d "$to/$rel" ]] && { print "  Already there: $rel (skipped)"; continue; }
@@ -104,10 +110,29 @@ copy_models() {   # $1 from root, $2 to root, rest = relative model paths
     fi
     print "  Copying $rel ($(size_gb "$from/$rel") GB)..."
     mkdir -p "$to/${rel:h}"
-    local t0=$EPOCHSECONDS
-    ditto "$from/$rel" "$to/$rel" || { print "  !! Copy failed: $rel"; continue; }
-    print "  Done in $(( EPOCHSECONDS - t0 ))s"
+    t0=$EPOCHSECONDS
+    # Dec 2 (Adam: live progress): copy in the background, show GB copied every 2 s
+    ditto "$from/$rel" "$to/$rel" & pid=$!
+    while kill -0 $pid 2>/dev/null; do
+      done_kb=$(du -sk "$to/$rel" 2>/dev/null | awk '{print $1+0}')
+      (( need > 0 )) && pct=$(( done_kb * 100 / need )) || pct=0
+      (( pct > 100 )) && pct=100
+      printf "\r    copying... %5.1f of %.1f GB  (%3d%%)  %ds " $(( done_kb / 1048576.0 )) $(( need / 1048576.0 )) $pct $(( EPOCHSECONDS - t0 ))
+      sleep 2
+    done
+    wait $pid || { print "\n  !! Copy failed: $rel"; rm -rf -- "$to/$rel"; continue; }
+    print "\r    copied $(size_gb "$to/$rel") GB in $(( EPOCHSECONDS - t0 ))s                       "
   done
+}
+
+# Dec 2: a model folder only counts if its weight files are really there. The MacBook Air had model
+# folders left after a space clear with the weights gone, so LM Studio listed nothing and the tests
+# skipped. With a drive copy to compare, it also has to be at least 98% of the drive copy's size.
+model_complete() {   # $1 = local model folder, $2 = drive copy (optional)
+  local w=( "$1"/**/*.(gguf|safetensors)(N.L+1048576) )
+  (( ${#w} )) || return 1
+  [[ -n $2 && -d $2 ]] && (( $(du -sk "$1" | awk '{print $1}') < $(du -sk "$2" | awk '{print $1}') * 98 / 100 )) && return 1
+  return 0
 }
 
 # Every place a kit/drive copy of the models could be (kit folder next to this script first)
@@ -169,6 +194,45 @@ restart_lmstudio() {
   open -ga "LM Studio"; sleep 12
 }
 
+get_models() {   # model folder names -> exit codes: 0 ok, 10 copied, 1 missing, 3 LM Studio can't see
+  local want rel src s slabel copied=0 missing=0 hidden=0 drv
+  mkdir -p "$LOCAL"
+  for want in "$@"; do
+    # find a drive copy first (used to check the local copy is complete)
+    src=""; drv=""
+    for s in "${(@f)$(all_sources)}"; do [[ -n $s ]] && drv=$(find_rel "$s" "$want") && { src=$s; break; }; done
+    if rel=$(find_rel "$LOCAL" "$want"); then
+      if model_complete "$LOCAL/$rel" "${src:+$src/$drv}"; then print "  On this Mac: $rel"; continue; fi
+      if [[ -n $src ]]; then
+        print "  $rel is on this Mac but incomplete (weights missing or partly deleted). Replacing it..."
+        rm -rf -- "$LOCAL/$rel"
+      else
+        print "  !! $rel is on this Mac but incomplete, and no plugged-in drive has a copy. Plug in the test drive and rerun."
+        missing=1; continue
+      fi
+    fi
+    # LM Studio's folder was moved in its Settings, but an older copy sits in ~/.lmstudio/models: move it over
+    if [[ $LOCAL != $DEFAULT_LOCAL ]] && rel=$(find_rel "$DEFAULT_LOCAL" "$want") && model_complete "$DEFAULT_LOCAL/$rel"; then
+      mkdir -p "$LOCAL/${rel:h}" && mv "$DEFAULT_LOCAL/$rel" "$LOCAL/$rel" 2>/dev/null \
+        && { print "  Moved $rel into LM Studio's models folder ($LOCAL)"; copied=1; continue; }
+    fi
+    if [[ -z $src ]]; then
+      print "  !! $want isn't on this Mac or any plugged-in drive. Plug in the test drive and rerun."; missing=1; continue
+    fi
+    [[ $src == /Volumes/* ]] && slabel=${${src#/Volumes/}%%/*} || slabel="the test folder"
+    print "  Copying $want from $slabel..."
+    HEADROOM_GB=${GET_HEADROOM_GB:-5} copy_models "$src" "$LOCAL" "$drv"
+    [[ -d "$LOCAL/$drv" ]] && copied=1 || { missing=1
+      print "     Free space with: zsh att-models.zsh clean (or att-get.zsh free), then rerun."; }
+  done
+  (( copied )) && restart_lmstudio
+  ensure_listed "$@" || hidden=1
+  (( missing )) && return 1
+  (( hidden )) && return 3
+  (( copied )) && return 10
+  return 0
+}
+
 case ${1:-} in
   park)
     # park <keep-folder> <name-glob>: move every other model folder matching the glob out of
@@ -197,31 +261,28 @@ case ${1:-} in
     ;;
   get)
     shift
-    mkdir -p "$LOCAL"
-    copied=0; missing=0
-    for want in "$@"; do
-      if rel=$(find_rel "$LOCAL" "$want"); then print "  Model file on this Mac: $rel"; continue; fi
-      # Dec 2: LM Studio's folder was moved in its Settings, but an older copy sits in ~/.lmstudio/models: move it over
-      if [[ $LOCAL != $DEFAULT_LOCAL ]] && rel=$(find_rel "$DEFAULT_LOCAL" "$want"); then
-        mkdir -p "$LOCAL/${rel:h}" && mv "$DEFAULT_LOCAL/$rel" "$LOCAL/$rel" 2>/dev/null \
-          && { print "  Moved $rel into LM Studio's models folder ($LOCAL)"; copied=1; continue; }
-      fi
-      src=""
-      for s in "${(@f)$(all_sources)}"; do [[ -n $s ]] && rel=$(find_rel "$s" "$want") && { src=$s; break; }; done
-      if [[ -z $src ]]; then
-        print "  !! $want isn't on this Mac or any plugged-in drive. Plug in the test drive and rerun."; missing=1; continue
-      fi
-      print "  $want isn't on this Mac yet. Copying it from ${src%%/$NAME/*} (one time)..."
-      HEADROOM_GB=${GET_HEADROOM_GB:-5} copy_models "$src" "$LOCAL" "$rel"
-      [[ -d "$LOCAL/$rel" ]] && copied=1 || { missing=1
-        print "     Free space with: zsh att-models.zsh clean (or att-get.zsh free), then rerun."; }
-    done
-    (( copied )) && restart_lmstudio
-    ensure_listed "$@" || hidden=1
-    (( missing )) && exit 1
-    (( ${hidden:-0} )) && exit 3
-    (( copied )) && exit 10
-    exit 0
+    get_models "$@"; exit $?
+    ;;
+  restore)
+    # Dec 2 (Adam: "make a script that copies those, it keeps deleting models"): every model the AI
+    # tests load on a Mac this size, from any plugged-in drive, with progress.
+    RAM=$(( $(sysctl -n hw.memsize) / 1073741824 ))
+    want=(Qwen3.5-9B-MLX-4bit gemma-3-4b-it-GGUF)
+    (( RAM >= 24 )) && want+=(Qwen3-30B-A3B-MLX-4bit Qwen3.8-27B-MLX-4bit)
+    print "ATT AI models for this Mac (${RAM}GB): ${(j:, :)want}"
+    [[ -n "$(all_sources)" ]] || { print "\n!! No test drive with AI Tests/LM Studio Models is plugged in."
+      print "   Plug in the LaCie, Extreme Pro or PROBLADE (not the OWC: it has no models) and run this again."; exit 1; }
+    print "Free on this Mac: $(( $(free_kb "$HOME") / 1048576 )) GB\n"
+    get_models $want; rc=$?
+    rmdir "$LOCAL"/*(N/^F) 2>/dev/null   # empty publisher folders left by an old space clear
+    print "\nLM Studio lists:"
+    "$LMS_BIN" ls 2>/dev/null | sed 's/^/  /' || list_models "$LOCAL" | sed 's/^/  /'
+    case $rc in
+      0|10) print "\nAll set. Qwen 9B and Gemma are protected from Free Up Space now, so they stay put." ;;
+      3)    print "\n!! The files are on this Mac but LM Studio still doesn't list them. Photo this window for Claude." ;;
+      *)    print "\n!! Some models couldn't be copied (see the !! lines above). Photo this window for Claude." ;;
+    esac
+    exit $rc
     ;;
   save)
     [[ -n $LACIE ]] || { print "Plug in the LaCie (can't find $NAME/AI Tests/LM Studio Models)."; exit 1; }
@@ -256,5 +317,5 @@ case ${1:-} in
     print "Free now: $(( $(free_kb "$HOME") / 1048576 )) GB"
     ;;
   *)
-    print "Usage: zsh att-models.zsh save | load | clean | get <model folder>...   (see the top of this file)"; exit 1 ;;
+    print "Usage: zsh att-models.zsh save | load | clean | restore | get <model folder>...   (see the top of this file)"; exit 1 ;;
 esac
