@@ -41,7 +41,23 @@
 zmodload zsh/datetime
 NAME="Adam Talks Tech Tests"
 LOCAL="${LMS_MODELS:-$HOME/.lmstudio/models}"
+DEFAULT_LOCAL="$HOME/.lmstudio/models"
 HEADROOM_GB=${HEADROOM_GB:-30}
+LMS_BIN=$(command -v lms 2>/dev/null); [[ -x $LMS_BIN ]] || LMS_BIN="$HOME/.lmstudio/bin/lms"
+
+# Dec 2 (MacBook Air): the model files were on the Mac but LM Studio didn't list them, so every AI test
+# skipped with "isn't downloaded". LM Studio's Settings can move its models folder, so use the folder
+# LM Studio is actually set to (from its settings file) instead of assuming ~/.lmstudio/models.
+lms_models_dir() {
+  local s="$HOME/.lmstudio/settings.json" d
+  [[ -r $s ]] || return 1
+  d=$(jq -r '[paths(scalars) as $p | {k: ($p|map(tostring)|join(".")), v: getpath($p)}
+        | select((.k|test("downloadsFolder|modelsDir|modelsFolder|modelsDirectory|models_dir";"i")) and (.v|type)=="string")
+        | .v][0] // empty' "$s" 2>/dev/null)
+  d=${d/#\~/$HOME}
+  [[ -n $d && -d $d ]] && print -r -- "$d"
+}
+if [[ -z $LMS_MODELS ]]; then _D=$(lms_models_dir); [[ -n $_D ]] && LOCAL=$_D; fi
 
 # Find the LaCie copy of LM Studio Models
 # Model source: the "LM Studio Models" folder next to this script if it has models
@@ -113,6 +129,38 @@ find_rel() {   # $1 root  $2 name
   return 1
 }
 
+lms_up() { local i; for i in {1..30}; do "$LMS_BIN" ls --json >/dev/null 2>&1 && return 0; sleep 2; done; return 1; }
+lms_lists() {   # $1 model folder name -> 0 if LM Studio's own model list has it
+  "$LMS_BIN" ls --json 2>/dev/null | jq -e --arg n "$1" '(if type=="array" then . else (.models // .llms // []) end)
+    | any(.[]; ((.path // "") + " " + (.modelKey // .key // "")) | ascii_downcase | contains($n|ascii_downcase))' >/dev/null 2>&1
+}
+# Dec 2: after the files are in place, make sure LM Studio actually lists each one. If not: restart it so it
+# rescans, check again, and if it still can't see them say exactly that (instead of the tests saying
+# "isn't downloaded" and skipping).
+ensure_listed() {
+  [[ -x $LMS_BIN ]] || return 0
+  local n; local -a hidden still
+  pgrep -xq "LM Studio" || { open -ga "LM Studio"; sleep 8; }
+  lms_up
+  for n in "$@"; do find_rel "$LOCAL" "$n" >/dev/null && ! lms_lists "$n" && hidden+=($n); done
+  (( ${#hidden} )) || return 0
+  print "  LM Studio doesn't list ${(j:, :)hidden} yet. Restarting it so it rescans its models folder..."
+  "$LMS_BIN" server stop >/dev/null 2>&1; osascript -e 'quit app "LM Studio"' >/dev/null 2>&1
+  local i; for i in {1..30}; do pgrep -xq "LM Studio" || break; sleep 1; done
+  open -ga "LM Studio"; sleep 15; lms_up
+  for n in $hidden; do lms_lists "$n" || still+=($n); done
+  (( ${#still} )) || { print "  LM Studio sees them now."; return 0; }
+  local ver=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "/Applications/LM Studio.app/Contents/Info.plist" 2>/dev/null)
+  print ""
+  print "  !! LM Studio ${ver:+$ver }still doesn't list: ${(j:, :)still}"
+  print "     The files ARE on this Mac, in: $LOCAL"
+  print "     Fix: 1) update LM Studio (the other Macs are on 0.4.28)  2) open LM Studio > My Models"
+  print "          3) if they're still missing, check LM Studio's Settings for the models folder: it should be $LOCAL"
+  print "     Then rerun. Tests that need these models will skip and log nothing."
+  print ""
+  return 1
+}
+
 restart_lmstudio() {
   pgrep -xq "LM Studio" || return 0
   print "  Restarting LM Studio so it sees the new model(s)..."
@@ -152,7 +200,12 @@ case ${1:-} in
     mkdir -p "$LOCAL"
     copied=0; missing=0
     for want in "$@"; do
-      if rel=$(find_rel "$LOCAL" "$want"); then print "  Model ready on this Mac: $rel"; continue; fi
+      if rel=$(find_rel "$LOCAL" "$want"); then print "  Model file on this Mac: $rel"; continue; fi
+      # Dec 2: LM Studio's folder was moved in its Settings, but an older copy sits in ~/.lmstudio/models: move it over
+      if [[ $LOCAL != $DEFAULT_LOCAL ]] && rel=$(find_rel "$DEFAULT_LOCAL" "$want"); then
+        mkdir -p "$LOCAL/${rel:h}" && mv "$DEFAULT_LOCAL/$rel" "$LOCAL/$rel" 2>/dev/null \
+          && { print "  Moved $rel into LM Studio's models folder ($LOCAL)"; copied=1; continue; }
+      fi
       src=""
       for s in "${(@f)$(all_sources)}"; do [[ -n $s ]] && rel=$(find_rel "$s" "$want") && { src=$s; break; }; done
       if [[ -z $src ]]; then
@@ -164,7 +217,9 @@ case ${1:-} in
         print "     Free space with: zsh att-models.zsh clean (or att-get.zsh free), then rerun."; }
     done
     (( copied )) && restart_lmstudio
+    ensure_listed "$@" || hidden=1
     (( missing )) && exit 1
+    (( ${hidden:-0} )) && exit 3
     (( copied )) && exit 10
     exit 0
     ;;

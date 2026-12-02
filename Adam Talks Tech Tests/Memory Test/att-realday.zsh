@@ -84,9 +84,9 @@ att_ui_setup || { print "Needs Terminal in Accessibility (the app-switch timing)
 if [[ $PILE == creator ]]; then
   [[ -n $FCP_APP && -e $LIB ]] || { print "Creator pile needs Final Cut + the Final Cut Test library (run the stacker once to copy it)."; exit 1; }
   [[ -x $LMS ]] || { print "Creator pile needs LM Studio (open it once)."; exit 1; }
-  zsh "$ROOT/AI Tests/att-models.zsh" get Qwen3.5-9B-MLX-4bit >/dev/null 2>&1
+  zsh "$ROOT/AI Tests/att-models.zsh" get Qwen3.5-9B-MLX-4bit 2>&1 | grep -E '!!|Fix:|files ARE|models folder|Then rerun|Restarting|sees them'
   Q9=$("$LMS" ls --json 2>/dev/null | jq -r '(if type=="array" then . else (.models // .llms // []) end) | [ .[] | select(((.path // "") + " " + (.modelKey // .key // "")) | test("qwen3\\.5-9b"; "i")) ][0] | (.modelKey // .key) // empty' 2>/dev/null)
-  [[ -n $Q9 ]] || { print "Qwen 3.5 9B isn't on this Mac. Plug in a test drive and rerun."; exit 1; }
+  [[ -n $Q9 ]] || { print "Qwen 3.5 9B isn't in LM Studio's model list (see the lines above). If the file isn't on this Mac, plug in the test drive. Then rerun."; exit 1; }
 fi
 ATT_KEEP="Claude,Screen Sharing" att_cooldown
 "$LMS" unload --all >/dev/null 2>&1

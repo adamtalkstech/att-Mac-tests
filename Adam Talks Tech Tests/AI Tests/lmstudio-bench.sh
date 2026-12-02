@@ -555,7 +555,7 @@ test_gemma() {
   local key=$(resolve_model "$GEMMA_MODEL" "$GEMMA_PATTERN")
   if [[ -z $key ]]; then
     key=$(resolve_model "" 'gemma-3-4b')
-    [[ -z $key ]] && { warn "Gemma 3 4B isn't downloaded on this Mac. Skipping."; return; }
+    [[ -z $key ]] && { warn "Gemma 3 4B isn't in LM Studio's model list. Skipping (see the model check at the top)."; return; }
   fi
   # Check the build LM Studio will actually load (it can list MLX and GGUF under one name)
   local meta=$(model_meta "$key")
@@ -614,7 +614,7 @@ test_qwen9b() {
     key=$(resolve_model "" "$QWEN9_LOOSE")
     [[ -n $key ]] && warn "Exact MLX-4bit build not found by name. Using $key - check the size is about 5.95 GB."
   fi
-  [[ -z $key ]] && { warn "Qwen 3.5 9B isn't downloaded on this Mac. Skipping."; return; }
+  [[ -z $key ]] && { warn "Qwen 3.5 9B isn't in LM Studio's model list. Skipping (see the model check at the top)."; return; }
   test_card "Qwen 3.5 9B" "$key" "$QWEN_CARD"
   qwen_suite qwen9b "$key"
   local t=$'\t'
@@ -633,7 +633,7 @@ test_qwen27b() {
     key=$(resolve_model "" "$QWEN27_LOOSE")
     [[ -n $key ]] && warn "Exact MLX-4bit build not found by name. Using $key - check the quant/size."
   fi
-  [[ -z $key ]] && { warn "Qwen3.8 27B 4-bit isn't downloaded on this Mac. Skipping."; return; }
+  [[ -z $key ]] && { warn "Qwen3.8 27B 4-bit isn't in LM Studio's model list. Skipping (see the model check at the top)."; return; }
   test_card "Qwen3.8 27B 4-bit" "$key" "$QWEN_CARD"
   LOAD_FIRST=""
   qwen_suite qwen27b "$key"
@@ -936,7 +936,7 @@ test_coding() {
 test_agents() {
   say ""; say "=== TEST 6: Several agents at once (1 request vs $AGENTS at the same time) ==="
   local key=$(resolve_model "$QWEN9_MODEL" "$QWEN9_PATTERN"); [[ -z $key ]] && key=$(resolve_model "" "$QWEN9_LOOSE")
-  [[ -z $key ]] && { warn "Qwen 3.5 9B isn't downloaded. Skipping."; return; }
+  [[ -z $key ]] && { warn "Qwen 3.5 9B isn't in LM Studio's model list. Skipping (see the model check at the top)."; return; }
   test_card "Agents" "$key" "Thinking OFF, context 8K. Same Roman 10 prompt sent once, then $AGENTS copies at the same time. Total tok/s = all tokens / wall time."
   local reason="off"; reasoning_off_ok "$key" || reason=""
   run_prompt agents "1 at a time" "$key" $QWEN_CTX_AB /dev/null "$ROMAN10" "$reason" $QWEN_MAX
