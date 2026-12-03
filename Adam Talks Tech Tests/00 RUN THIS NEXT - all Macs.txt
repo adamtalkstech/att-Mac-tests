@@ -1,5 +1,5 @@
 RUN THIS NEXT - every Mac's next tests (Claude keeps this current through GitHub)
-Updated: Nov 30 2026, 10:15 AM (Puget Bench: 15-core mini reruns on current versions; Resolve back on for the 24/256)
+Updated: Dec 3 2026, 7:25 AM (MacBook Air: steady tests redone on 27.2.1) · Nov 30 2026, 10:15 AM (Puget Bench: 15-core mini reruns on current versions; Resolve back on for the 24/256)
 SINCE=2026-11-21 17:00
 SINCE_whisper=2026-11-22 08:45
 SINCE_appmem=2026-11-22 08:45
@@ -222,8 +222,13 @@ NAME=MacBook Air (yours, use the Air Kit)
 ROWS=MR:15 NT:20
 SKIPT=displays
 GO=sheet
-REDO=cinebench
-Cinebench is a rerun (single-core read 557, well below the other Airs).
+REDO=cinebench xcode blender redautumn sustained handbrake bandwidth whisper responsiveness realday ssdint
+# Dec 3 7:25 AM: the Dec 1 suite ran on macOS 27.0.1 and Xcode/Blender are older runs, so they're redone on 27.2.1
+# (batch version) for M6 MacBook Pro vs Air. Qwen 9B (heat) and App RAM (Logic) come back from their NOT CLEAN cells.
+Dec 3: macOS is 27.2.1 now, so the steady tests get redone to match the batch (Xcode, Blender, Red Autumn,
+Sustained, HandBrake, bandwidth, Whisper, Cinebench, Internal SSD, Responsiveness, Real Day everyday).
+Qwen 9B is a rerun (heat Heavy on Dec 2) and App RAM needs its Logic part: open the Logic test project once by hand first.
+Charger straight into the Air, on the desk, lid open, LaCie plugged in. About 5 hours.
 HOW: the walk-away line runs every walk-away test listed above. Then do the hand-run list above one at a time.
 FIRST TIME ON THIS MAC (only if not done yet):
    Stacker: open Final Cut (let it update the library), DOUBLE-CLICK "universal control on mac 3 min", do ONE
