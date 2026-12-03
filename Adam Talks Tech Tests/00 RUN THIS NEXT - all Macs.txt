@@ -223,11 +223,14 @@ ROWS=MR:15 NT:20
 SKIPT=displays
 GO=sheet
 REDO=cinebench xcode blender redautumn sustained handbrake bandwidth whisper responsiveness realday ssdint
+SINCE=2026-12-03 07:00
+# ^ Dec 3 9:40 AM: without this, the Dec 1 local results (27.0.1) counted as done and the 7:25 AM run skipped most redos
 # Dec 3 7:25 AM: the Dec 1 suite ran on macOS 27.0.1 and Xcode/Blender are older runs, so they're redone on 27.2.1
 # (batch version) for M6 MacBook Pro vs Air. Qwen 9B (heat) and App RAM (Logic) come back from their NOT CLEAN cells.
 Dec 3: macOS is 27.2.1 now, so the steady tests get redone to match the batch (Xcode, Blender, Red Autumn,
 Sustained, HandBrake, bandwidth, Whisper, Cinebench, Internal SSD, Responsiveness, Real Day everyday).
-Qwen 9B is a rerun (heat Heavy on Dec 2) and App RAM needs its Logic part: open the Logic test project once by hand first.
+Xcode needs its first launch: open Xcode once by hand, let it install its components, quit (the 7:25 AM run failed on that).
+Blender is a rerun (Dec 3 run never cooled down). App RAM needs its Logic part: open the Logic test project once by hand first.
 Charger straight into the Air, on the desk, lid open, LaCie plugged in. About 5 hours.
 HOW: the walk-away line runs every walk-away test listed above. Then do the hand-run list above one at a time.
 FIRST TIME ON THIS MAC (only if not done yet):
