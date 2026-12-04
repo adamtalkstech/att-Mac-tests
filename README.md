@@ -30,5 +30,17 @@ It only replaces scripts and instructions. Results, models, games and apps aren'
 
 Start with `Adam Talks Tech Tests/00 START HERE - Run Order.txt`.
 
+## Where results, retests and blockers live
+
+- **Results:** test cards upload to Adam Talks Tech's own results sheet (Raw Results tab, then into
+  each Mac's row) and Drive. They aren't stored in this repo.
+- **Retests:** the results sheet is the list. A blank cell or one marked NOT CLEAN / RERUN /
+  NOT VALID / PROVISIONAL puts that test back on the Mac's `00 RUN THIS NEXT (this Mac).txt`.
+- **Blockers:** tracked in Adam's Notion (Tests Left by Mac, Video Blockers by video).
+- **New test ideas:** `Adam Talks Tech Tests/Experiments/` until they're proven.
+
+Full map: `Adam Talks Tech Tests/_Read Me First/WHERE THINGS LIVE.txt`. Both are copies of Adam's
+Mac Testing SOP in Notion, which is the reference when they differ.
+
 ---
 © 2026 Adam Talks Tech. All rights reserved. Shared for Adam Talks Tech test Macs only.
