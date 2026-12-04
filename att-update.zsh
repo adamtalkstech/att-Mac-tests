@@ -12,7 +12,12 @@ REPO=${ATT_REPO:-adamtalkstech/att-Mac-tests}
 DEST=${ATT_DEST:-"$HOME/Downloads/Adam Talks Tech Tests"}
 TMP=$(mktemp -d)
 print "Getting the latest ATT test scripts from github.com/$REPO ..."
-curl -fsSL "https://github.com/$REPO/archive/refs/heads/main.zip" -o "$TMP/latest.zip" \
+# Dec 4: download the exact newest commit, not "main". GitHub caches the main download for up to 5 minutes,
+# so an update right after a fix was merged could still get the old lists (Mac Studio, Dec 4).
+SHA=$(curl -fsSL -m 15 -H "Accept: application/vnd.github.sha" "https://api.github.com/repos/$REPO/commits/main" 2>/dev/null)
+if [[ ${#SHA} == 40 && $SHA != *[^0-9a-f]* ]]; then URL="https://codeload.github.com/$REPO/zip/$SHA"
+else SHA=""; URL="https://github.com/$REPO/archive/refs/heads/main.zip"; fi
+curl -fsSL "$URL" -o "$TMP/latest.zip" \
   || { print "Download failed. Check the internet connection."; exit 1; }
 ditto -x -k "$TMP/latest.zip" "$TMP/x" || { print "Couldn't unpack the download."; exit 1; }
 SRC=$(print -l "$TMP"/x/*/"Adam Talks Tech Tests"(N/) | head -1)
@@ -37,6 +42,8 @@ fi
 rm -rf "$TMP"
 print "Updated $n script and instruction files in $DEST"
 print "Version: $(head -1 "$DEST/_Read Me First/SCRIPTS VERSION.txt" 2>/dev/null)"
+[[ -n $SHA ]] && print "GitHub copy: ${SHA[1,7]} (newest)"
+print "Run This Next: $(sed -n 2p "$DEST/00 RUN THIS NEXT - all Macs.txt" 2>/dev/null | cut -c1-110)"
 # Nov 22: get the Whisper kit locked to the Neural Engine if this Mac doesn't have it (copies from a drive, or
 # downloads 2.8 GB from Hugging Face in the background; the queue also does this before Whisper).
 if [[ -f "$DEST/Tools/att-whisper-kit.zsh" ]] && ! grep -q CPUAndNeuralEngine "$DEST/AI Tests/whisper-test/BUILD-INFO.txt" 2>/dev/null; then
