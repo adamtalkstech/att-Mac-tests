@@ -101,7 +101,8 @@ att_prime() {   # att_prime <test names...>   e.g. att_prime appmem responsivene
         local w=0; until [[ $(att_fcp_share_items "$fapp") == *"Apple Devices 4K"* ]] || (( w > 200 )); do sleep 3; (( w++ )); done
       fi
       att_fcp_has_project "$fapp" && print "  Final Cut: project opens, export destination is there." \
-        || print "  !! Final Cut still has no project in the timeline: Final Cut parts will be left out (and rerun)."
+        || { print "  !! Final Cut still has no project in the timeline: Final Cut parts will be left out (and rerun)."
+             print "     If you DID open it, photo this window for Claude (it shows what the script saw):"; att_fcp_diag; }
     fi
     whence att_quit_hard >/dev/null && att_quit_hard "$(att_fcp_proc "Final Cut Pro")" || osascript -e "tell application \"$(att_fcp_proc "Final Cut Pro")\" to quit" >/dev/null 2>&1
     sleep 3
