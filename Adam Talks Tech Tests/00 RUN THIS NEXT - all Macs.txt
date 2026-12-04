@@ -1,5 +1,5 @@
 RUN THIS NEXT - every Mac's next tests (Claude keeps this current through GitHub)
-Updated: Dec 3 2026, 7:25 AM (MacBook Air: steady tests redone on 27.2.1) · Nov 30 2026, 10:15 AM (Puget Bench: 15-core mini reruns on current versions; Resolve back on for the 24/256)
+Updated: Dec 4 2026, 9:30 AM (16GB mini: Blender + Xcode reruns; 21 Puget Bench double-click) · Dec 3 2026, 7:25 AM (MacBook Air: steady tests redone on 27.2.1) · Nov 30 2026, 10:15 AM (Puget Bench: 15-core mini reruns on current versions; Resolve back on for the 24/256)
 SINCE=2026-11-21 17:00
 SINCE_whisper=2026-11-22 08:45
 SINCE_appmem=2026-11-22 08:45
@@ -16,8 +16,11 @@ NOV 22 EVENING:
 NAME=M6 MINI 16GB (16/512, yours)
 ROWS=MR:21 NT:4
 GO=sheet realday realdaycreator
-REDO=lightroom fcpexports
+REDO=lightroom fcpexports blender xcode
+SINCE_blender=2026-12-04 09:30
+SINCE_xcode=2026-12-04 09:30
 Lightroom exports + Final Cut exports/6K clips are reruns (old runs looked off).
+Dec 4: Blender (v1.3) and Xcode are reruns too (Tests Left). Walk-away picks them up; the 6K stack is still by hand in Final Cut.
 HOW: the walk-away line runs every walk-away test listed above. Then do the hand-run list above one at a time.
 FIRST TIME ON THIS MAC (only if not done yet):
    Stacker: open Final Cut (let it update the library), DOUBLE-CLICK "universal control on mac 3 min", do ONE
