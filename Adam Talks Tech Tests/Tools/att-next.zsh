@@ -57,8 +57,10 @@ typeset -A PAT; PAT=(ssdint "SSD/ssd-internal_*.txt" cinebench "Cinebench/cinebe
 # Nov 22: read the live Mac Tests sheet (the same published copy the website reads). Each Mac's section
 # has ROWS=MR:<Main Results row> NT:<New Tests row>. A test with a blank cell, or one marked RERUN / NOT CLEAN /
 # NOT VALID / PROVISIONAL, shows as still needed. GO=sheet runs every walk-away test the sheet is missing.
-# REDO=<keys> (or REDO=all) forces tests even when the cell has a number (Claude removes a key once it's
-# logged again); SKIPT=<keys> leaves tests out for this Mac. Keys: Tools/att-tests-catalog.txt.
+# REDO=<key>@<fingerprint> forces a test even when the cell has a number, but only while the cells still match
+# the fingerprint, so it clears itself once a new number is logged (Dec 4; make them with
+# node Tools/att-sheet-gaps.js --snap ...). A bare key or REDO=all forces every time.
+# SKIPT=<keys> leaves tests out for this Mac. Keys: Tools/att-tests-catalog.txt.
 SH_ROWS=$( [[ -n $key ]] && sec | awk '/^ROWS=/ {sub(/^ROWS=/,""); print; exit}')
 SH_REDO=$( [[ -n $key ]] && sec | awk '/^REDO=/ {sub(/^REDO=/,""); print; exit}')
 # REDO= at the top of the all-Macs file (before the first [[Mac]]) applies to every Mac.

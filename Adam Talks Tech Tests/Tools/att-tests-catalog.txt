@@ -2,6 +2,7 @@
 # A test shows as "still needed" on a Mac when any of its sheet cells is blank or marked
 # RERUN / NOT CLEAN / NOT VALID / PROVISIONAL / REDO / WARM-UP (capitals), or when the Mac's
 # section in "00 RUN THIS NEXT - all Macs.txt" lists it under REDO=.
+# REDO= entries are key@fingerprint (Dec 4): forced only until the test's cells change, so they clear themselves.
 # Columns are matched by their row-2 header (exact, or the start of it). =VALUE means the cell must equal it.
 # key | step | walk or hand | min RAM GB (0 = any) | columns (TAB:header; ...) | label | command (hand only)
 xcode|8|walk|0|MR:Xcode 27 Average;MR:Xcode 27 build test|Xcode 27 build|
