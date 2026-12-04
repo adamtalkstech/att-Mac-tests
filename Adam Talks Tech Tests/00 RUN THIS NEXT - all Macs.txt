@@ -274,7 +274,8 @@ ROWS=MR:23 NT:10
 SKIPT=displays
 SINCE=2026-11-22 10:00
 GO=sheet ladder
-REDO=xcode blender redautumn gemma geekbench cinebench logic fcpexports lightroom ssd puget-resolve
+REDO=redautumn gemma geekbench logic fcpexports lightroom ssd puget-resolve
+Dec 4: Cinebench (Nov 22 10:43 PM), Xcode and Blender (Dec 4) are already redone on 27.2.1, so they're off this list.
 DESKTOP REDO (Nov 22): its Main Results are from October. Everything again on 27.2.1 to line up with the 14" and 16" M5 Max.
 FIRST: Update Scripts, macOS 27.2.1 (same as the laptops), auto-updates off, restart, 15 min idle, version card (att-versions.zsh).
    Lightroom and Puget Bench for Lightroom Classic: only while no other Mac is running Lightroom.
