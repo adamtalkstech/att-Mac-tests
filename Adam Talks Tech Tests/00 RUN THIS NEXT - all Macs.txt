@@ -1,5 +1,5 @@
 RUN THIS NEXT - every Mac's next tests (Claude keeps this current through GitHub)
-Updated: Dec 4 2026, 12:05 PM (MacBook Air: HandBrake, Whisper, SSD, Responsiveness, App RAM walk-aways back on) · Dec 4 2026, 10:35 AM (14" M5 Max: wrong charger this morning, everything after 10:35 counts) · Dec 4 2026, 9:30 AM (16GB mini: Blender + Xcode reruns; 21 Puget Bench double-click) · Dec 3 2026, 7:25 AM (MacBook Air: steady tests redone on 27.2.1) · Nov 30 2026, 10:15 AM (Puget Bench: 15-core mini reruns on current versions; Resolve back on for the 24/256)
+Updated: Dec 4 2026, 1:05 PM (M6 MBP: Real Day creator rerun is its walk-away) · Dec 4 2026, 12:05 PM (MacBook Air: HandBrake, Whisper, SSD, Responsiveness, App RAM walk-aways back on) · Dec 4 2026, 10:35 AM (14" M5 Max: wrong charger this morning, everything after 10:35 counts) · Dec 4 2026, 9:30 AM (16GB mini: Blender + Xcode reruns; 21 Puget Bench double-click) · Dec 3 2026, 7:25 AM (MacBook Air: steady tests redone on 27.2.1) · Nov 30 2026, 10:15 AM (Puget Bench: 15-core mini reruns on current versions; Resolve back on for the 24/256)
 SINCE=2026-11-21 17:00
 SINCE_whisper=2026-11-22 08:45
 SINCE_appmem=2026-11-22 08:45
@@ -179,6 +179,10 @@ NAME=M6 MacBook Pro (B&H loaner)
 ROWS=MR:30 NT:15
 SKIPT=displays
 GO=sheet realday
+REDO=realdaycreator
+SINCE_realdaycreator=2026-12-04 12:45
+# ^ Dec 4 1:05 PM (Adam): the 10:40 AM Real Day creator run started hot (not cool after 10 min), so it's a rerun.
+#   Only a run after 12:45 PM Dec 4 counts. Let the Mac sit idle first, then #1.
 Apple's charger, on a desk. Before it ships: att-upload.zsh forget.
 HOW: the walk-away line runs every walk-away test listed above. Then do the hand-run list above one at a time.
 FIRST TIME ON THIS MAC (only if not done yet):
