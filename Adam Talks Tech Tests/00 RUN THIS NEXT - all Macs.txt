@@ -1,5 +1,5 @@
 RUN THIS NEXT - every Mac's next tests (Claude keeps this current through GitHub)
-Updated: Dec 4 2026, 3:10 PM (clean-data audit: the sheet's RERUN / NOT CLEAN marks decide what #1 runs; 16" Whisper back on; Air Internal SSD needs 85 GB free; iMac 30-min Social Media 4K is heat-soaked) · Dec 4 2026, 2:00 PM (Mac Studio: walk-away finished. Red Autumn, Gemma and AI Ladder already ran Nov 22 on 27.2.1; Geekbench done Dec 4. Next: 21 Puget Bench, pick 1 DaVinci Resolve) · Dec 4 2026, 1:40 PM (Mac Studio: Cinebench, Xcode, Blender off its list) · Dec 4 2026, 1:15 PM (16GB mini: Real Day creator rerun, YouTube stopped) · Dec 4 2026, 1:05 PM (M6 MBP: Real Day creator rerun is its walk-away) · Dec 4 2026, 12:05 PM (MacBook Air: HandBrake, Whisper, SSD, Responsiveness, App RAM walk-aways back on) · Dec 4 2026, 10:35 AM (14" M5 Max: wrong charger this morning, everything after 10:35 counts) · Dec 4 2026, 9:30 AM (16GB mini: Blender + Xcode reruns; 21 Puget Bench double-click) · Dec 3 2026, 7:25 AM (MacBook Air: steady tests redone on 27.2.1) · Nov 30 2026, 10:15 AM (Puget Bench: 15-core mini reruns on current versions; Resolve back on for the 24/256)
+Updated: Dec 4 2026, 3:35 PM (lists fixed: done Puget runs no longer show; each Mac shows only the hand tests a video still needs, same as Notion Video Blockers) · Dec 4 2026, 3:10 PM (clean-data audit: the sheet's RERUN / NOT CLEAN marks decide what #1 runs; 16" Whisper back on; Air Internal SSD needs 85 GB free; iMac 30-min Social Media 4K is heat-soaked) · Dec 4 2026, 2:00 PM (Mac Studio: walk-away finished. Red Autumn, Gemma and AI Ladder already ran Nov 22 on 27.2.1; Geekbench done Dec 4. Next: 21 Puget Bench, pick 1 DaVinci Resolve) · Dec 4 2026, 1:40 PM (Mac Studio: Cinebench, Xcode, Blender off its list) · Dec 4 2026, 1:15 PM (16GB mini: Real Day creator rerun, YouTube stopped) · Dec 4 2026, 1:05 PM (M6 MBP: Real Day creator rerun is its walk-away) · Dec 4 2026, 12:05 PM (MacBook Air: HandBrake, Whisper, SSD, Responsiveness, App RAM walk-aways back on) · Dec 4 2026, 10:35 AM (14" M5 Max: wrong charger this morning, everything after 10:35 counts) · Dec 4 2026, 9:30 AM (16GB mini: Blender + Xcode reruns; 21 Puget Bench double-click) · Dec 3 2026, 7:25 AM (MacBook Air: steady tests redone on 27.2.1) · Nov 30 2026, 10:15 AM (Puget Bench: 15-core mini reruns on current versions; Resolve back on for the 24/256)
 SINCE=2026-11-21 17:00
 SINCE_whisper=2026-11-22 08:45
 SINCE_appmem=2026-11-22 08:45
@@ -17,11 +17,10 @@ NOV 22 EVENING:
 [[M6-MINI-16]]
 NAME=M6 MINI 16GB (16/512, yours)
 ROWS=MR:21 NT:4
-GO=sheet realday realdaycreator
-REDO=lightroom fcpexports blender xcode realdaycreator
-SINCE_blender=2026-12-04 09:30
+HAND=fcpexports geekbench puget-ae
+GO=sheet
+REDO=fcpexports xcode geekbench puget-ae
 SINCE_xcode=2026-12-04 09:30
-SINCE_realdaycreator=2026-12-04 13:10
 # ^ Dec 4 1:15 PM: the 11:44 AM Real Day creator run's YouTube only played about 5 of 60 min (7,837 frames vs ~80k
 #   on the other Macs), so the day was lighter. Rerun after Update Scripts (the script now restarts a stopped video).
 Lightroom exports + Final Cut exports/6K clips are reruns (old runs looked off).
@@ -38,6 +37,7 @@ FIRST TIME ON THIS MAC (only if not done yet):
 [[M6-MINI-24-256]]
 NAME=M6 MINI 24GB 256GB (loaner, overdue)
 ROWS=MR:29 NT:5
+HAND=none
 GO=sheet realday realdaycreator
 REDO=gemma handbrake
 SINCE_gemma=2026-11-22 22:15
@@ -60,6 +60,7 @@ Before it ships: storage screenshot + free space, att-upload.zsh forget.
 [[M6-MINI-24-512]]
 NAME=M6 MINI 24GB (24/512, yours)
 ROWS=MR:26 NT:6
+HAND=none
 GO=sheet realday realdaycreator
 HOW: the walk-away line runs every walk-away test listed above. Then do the hand-run list above one at a time.
 FIRST TIME ON THIS MAC (only if not done yet):
@@ -73,6 +74,7 @@ FIRST TIME ON THIS MAC (only if not done yet):
 [[M6-MINI-32]]
 NAME=M6 MINI 32GB (loaner, overdue)
 ROWS=MR:28 NT:7
+HAND=none
 SKIPT=displays
 GO=sheet realday realdaycreator
 Overdue loaner: RAM video tests first (stacker, App RAM, Real Day, idle RAM). Before it ships: att-upload.zsh forget.
@@ -88,6 +90,7 @@ FIRST TIME ON THIS MAC (only if not done yet):
 [[M5PRO-MINI]]
 NAME=M5 Pro Mac mini (loaner, back Nov 30)
 ROWS=MR:22 NT:8
+HAND=none
 SKIPT=displays
 SINCE=2026-11-22 10:00
 GO=sheet
@@ -110,6 +113,7 @@ Draw Things first time: install it (Mac App Store), open once, Settings > API Se
 [[M5PRO-MINI-UPGRADED]]
 NAME=M5 Pro Mac mini, upgraded GPU
 ROWS=MR:25 NT:9
+HAND=none
 SKIPT=displays
 SINCE=2026-11-22 10:00
 GO=sheet
@@ -127,13 +131,15 @@ Draw Things first time: install it (Mac App Store), open once, Settings > API Se
 [[MAX-14]]
 NAME=14" M5 Max PROLED (B&H loaner)
 ROWS=MR:31 NT:16
+HAND=fcpexports lightroom logic cyberpunk stacker drawthings
 SKIPT=displays
 SINCE=2026-12-04 10:35
 Dec 4: this morning's runs were on the wrong (too small) charger and don't count. Swap to Apple's big charger, then run again.
-Dec 4 3:10 PM: Cinebench (12:17 PM, 94W) counts. Still owed: Blender (REDO) and Real Day creator (NOT CLEAN on the sheet:
-   the Final Cut project didn't open, so open it by hand first). Puget runs by hand with 21.
+Dec 4 3:35 PM: all five Puget apps, Cinebench and Magnetic Mask (23.94 s) are done and on the sheet.
+   Walk-away (#1) still owes Blender (charger rerun) and Real Day creator (open the Final Cut test project by hand first).
+   By hand: Final Cut 6K stack + exports, Lightroom (#2), Logic + bounces, Cyberpunk; Dec 14: stacker, Draw Things cold.
 GO=sheet
-REDO=cinebench blender puget-resolve puget-premiere puget-ps puget-lr
+REDO=blender
 Apple's charger, on a desk. Cinebench + Puget are reruns (Nov 20 runs were on a dock); Blender too (background slowed its CPU run). LM Studio guardrails back to Relaxed.
 Draw Things shows as PROVISIONAL: rerun it on a cold Mac (first thing after a restart).
 Before it ships: att-upload.zsh forget.
@@ -149,6 +155,8 @@ FIRST TIME ON THIS MAC (only if not done yet):
 [[MAX-16]]
 NAME=16" M5 Max PROLED (B&H loaner)
 ROWS=MR:32 NT:17
+REDO=drawthings
+HAND=stacker fcpexports magmask lightroom logic cyberpunk drawthings
 SINCE=2026-11-21 22:05
 GO=sheet
 Apple's charger, on a desk (the Nov 21 couch runs don't count: stacker + responsiveness are reruns).
@@ -167,11 +175,11 @@ FIRST TIME ON THIS MAC (only if not done yet):
 [[M5PRO-MBP]]
 NAME=M5 Pro MacBook Pro, mini LED (B&H loaner)
 ROWS=MR:19 NT:14
+HAND=none
 SKIPT=displays
 SINCE=2026-11-21 22:05
 SINCE_responsiveness=2026-11-22 09:10
 GO=sheet
-REDO=puget-resolve
 Apple's charger, on a desk. Puget Bench for DaVinci Resolve is a rerun (Super Scale glitched).
 Responsiveness is a rerun (one bad run Nov 21): restart first. Before it ships: att-upload.zsh forget.
 HOW: the walk-away line runs every walk-away test listed above. Then do the hand-run list above one at a time.
@@ -186,9 +194,10 @@ FIRST TIME ON THIS MAC (only if not done yet):
 [[M6-MBP]]
 NAME=M6 MacBook Pro (B&H loaner)
 ROWS=MR:30 NT:15
-SKIPT=displays
+HAND=lightroom logic stacker
+SKIPT=displays ladder moe coding agents
 GO=sheet realday
-REDO=realdaycreator
+REDO=realdaycreator lightroom
 SINCE_realdaycreator=2026-12-04 12:45
 # ^ Dec 4 1:05 PM (Adam): the 10:40 AM Real Day creator run started hot (not cool after 10 min), so it's a rerun.
 #   Only a run after 12:45 PM Dec 4 counts. Let the Mac sit idle first, then #1.
@@ -206,7 +215,8 @@ FIRST TIME ON THIS MAC (only if not done yet):
 [[M6-IMAC]]
 NAME=M6 iMac (B&H loaner)
 ROWS=MR:33 NT:19
-SKIPT=displays
+HAND=lightroom cyberpunk
+SKIPT=displays ladder moe coding agents
 SINCE=2026-11-21 22:05
 GO=sheet realday
 Dec 4: Final Cut 30-min Social Media 4K (17m 20s) was heat-soaked, so it's kept out of Main Results. Redo it by hand
@@ -224,6 +234,7 @@ FIRST TIME ON THIS MAC (only if not done yet):
 [[PROLED-M5PRO]]
 NAME=M5 Pro PROLED MacBook Pro (yours)
 ROWS=MR:34 NT:18
+HAND=puget-resolve
 SKIPT=displays
 GO=sheet
 REDO=puget-resolve
@@ -240,10 +251,12 @@ FIRST TIME ON THIS MAC (only if not done yet):
 [[AIR]]
 NAME=MacBook Air (yours, use the Air Kit)
 ROWS=MR:15 NT:20
-SKIPT=displays
+HAND=cyberpunk geekbench lightroom fcpexports logic
+SKIPT=displays qwen27b ladder moe coding agents
 GO=sheet
-REDO=cinebench xcode blender redautumn sustained handbrake bandwidth whisper responsiveness realday ssdint appmem
+REDO=qwen9b ssdint geekbench lightroom fcpexports
 SINCE=2026-12-03 07:00
+SINCE_qwen9b=2026-12-04 15:30
 SINCE_whisper=2026-12-04 12:05
 SINCE_handbrake=2026-12-04 12:05
 SINCE_responsiveness=2026-12-04 12:05
@@ -282,10 +295,11 @@ App RAM will try Qwen 9B on 8GB: if it won't load or swaps hard, that's the resu
 [[STUDIO-M5MAX]]
 NAME=M5 Max Mac Studio (yours)
 ROWS=MR:23 NT:10
+HAND=puget-resolve puget-premiere puget-ae puget-ps puget-lr lightroom fcpexports logic cyberpunk
 SKIPT=displays
 SINCE=2026-11-22 10:00
-GO=sheet ladder
-REDO=logic fcpexports lightroom ssd puget-resolve
+GO=sheet
+REDO=puget-resolve puget-premiere puget-ae puget-ps puget-lr lightroom fcpexports logic
 Dec 4: Cinebench (Nov 22 10:43 PM), Xcode and Blender (Dec 4) are already redone on 27.2.1, so they're off this list.
 Dec 4 2:00 PM: walk-away is finished. Red Autumn (Nov 22 7:18 PM, 4m 29.26s), Gemma (Nov 23 6:36 AM, 113.84 tok/s) and AI Ladder (Nov 22 8:35 PM) already count, and Geekbench was done Dec 4, so they're off too. Left: 21 Puget Bench, all five apps (the Studio has no Puget runs on 27.2.1): Resolve, Premiere, After Effects, Photoshop now, hands off; Lightroom Classic last, only when no other Mac runs Lightroom, then by hand: Final Cut exports (25), Logic tracks + 64/512 bounce (then 12), Lightroom (2, only when no other Mac runs Lightroom), Blackmagic + AJA.
 DESKTOP REDO (Nov 22): its Main Results are from October. Everything again on 27.2.1 to line up with the 14" and 16" M5 Max.
