@@ -19,7 +19,8 @@ Update Scripts.command (in the main folder) keeps these current.
    After the Logic track-count test by hand (Logic Test/LOGIC TEST - READ ME.txt): type the counts, it logs them.
 
 13 Magnetic Mask (Final Cut AI, hands off)  (Nov 30)
-   Final Cut Magnetic Mask Analyze, 3 timed runs, ~8 min, no clicking. Card logs itself.
+   NOT TRUSTED YET (Dec 4 2026): time Magnetic Mask by hand, Run Order step 19. This file stays only
+   for testing a fix.
 
 14 AI Ladder (32GB+, hands off)  (Nov 30)
    Qwen3.8 27B at 4/5/6/8-bit. Runs even when Walk-Away says nothing to run. Plug in a drive

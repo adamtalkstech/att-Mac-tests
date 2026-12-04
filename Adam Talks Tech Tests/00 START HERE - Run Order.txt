@@ -95,8 +95,16 @@ pauses background scanning, waits till the Mac is cool). Press Return in it when
         Double-Click Tests > 20 SSD Deep Test (external drive), pick the test and the drive by number.
         Full deep test ~1.5-3 hrs on a 2TB: fill to 90% (speed every second), back-to-back, cache recovery.
         Drive empty + APFS, its own cable, same Mac + port for every drive. No fio (same tester as step 20).
-[ ] 19. Final Cut AI - Magnetic Mask Analyze (Neural Engine), ~8 min, hands-off. Uses the "magnetic" project
-        (18-sec clip) already in Test Library rev; clears the saved analysis, clicks Analyze, times it (3 runs):
+[ ] 19. Final Cut AI - Magnetic Mask Analyze (Neural Engine), BY HAND (Dec 4 2026), 3 runs, log the average.
+        The "magnetic" project (18-sec clip) in Test Library rev:
+        1. Quit Final Cut. Right-click Test Library rev > Show Package Contents, drag VideoSegmentationFiles
+           to the Desktop (the saved analysis; keep it).
+        2. Open the library and the "magnetic" project, select the clip, Magnetic Mask in the Video inspector (Cmd-4).
+        3. Stopwatch from the Analyze click until the analysis finishes. Done in a second or two = not cleared.
+        4. Before runs 2 and 3: quit Final Cut, throw away the new VideoSegmentationFiles folder.
+        5. After run 3: put the original folder back. Send Claude the 3 times.
+        Double-click 13 / att-fcp-neural.zsh isn't trusted until a fix is tested on a Mac (Adam: "Magnetic walk
+        away never worked right"). Old command, for testing a fix only:
           cd ~/Downloads/"Adam Talks Tech Tests"/"Final Cut Test" && zsh att-fcp-neural.zsh
 
 ==================================================================
