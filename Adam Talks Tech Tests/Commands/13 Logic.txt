@@ -1,2 +1,4 @@
-Gearspace project, buffer 256 then 32, unmute until overload. Then log it:
+Gearspace project, buffer 256 then 32, unmute until overload.
+Then bounce the 1-min all-MIDI project to uncompressed AIFF at 64 and 512 tracks, timed.
+Then log it (tracks + both bounce times):
 cd ~/Downloads/"Adam Talks Tech Tests" && zsh "Logic Test/att-logic-log.zsh"

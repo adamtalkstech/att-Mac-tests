@@ -11,6 +11,7 @@ Suite is frozen until this round of loaners is back. One app at a time.
 [ ] Puget Bench for DaVinci Resolve     Puget Test/att-puget.zsh run "DaVinci Resolve"
       (Resolve Studio key: activate on this Mac, Help > Deactivate before it ships)
 [ ] Logic Pro      Logic Test (Gearspace project): max tracks at 256 + 32 buffer,
+                 plus the 64 and 512-track bounce (timed),
                  log with Logic Test/att-logic-log.zsh
 [ ] LM Studio        Qwen 3.5 9B + Qwen3.8 27B (the RAM wall)
 [ ] Cyberpunk 2077   built-in benchmark

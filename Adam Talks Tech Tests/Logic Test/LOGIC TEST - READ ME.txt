@@ -44,9 +44,17 @@ LOW-LATENCY PASS (music producers asked for this)
 OPTIONAL: 64 and 128 buffer passes (Nov 22). Viewers compare at these too (a viewer sent
   M1 Pro numbers at 32 / 64 / 128). Same steps; the logger asks for them, Enter skips.
 
+BOUNCE TEST (every Logic test, Dec 4 2026; Adam: "Make sure we always do bounce test")
+  Bounce a 1-minute all-MIDI project to an uncompressed AIFF file, once at 64 tracks and
+  once at 512 tracks. Time each from pressing Bounce to the file finishing.
+  These are the sheet's Main Results "Logic Pro X 64 track bounce" and "Logic Pro X 512
+  Track Bounce" columns. The logger asks for both times (in seconds).
+  Adam to confirm: which project file and where it lives, offline or realtime bounce,
+  bit depth and normalize settings, and how it's timed (stopwatch or other).
+
 LOG IT
-  zsh att-logic-log.zsh
-  It asks for the track counts and saves them with the Mac, chip, macOS and
+  zsh att-logic-log.zsh   (or double-click 12)
+  It asks for the track counts and the two bounce times, and saves them with the Mac, chip, macOS and
   Logic version to Results/<Mac name>/Logic and Results/All Macs logic.csv.
 
 OLDER RESULTS
