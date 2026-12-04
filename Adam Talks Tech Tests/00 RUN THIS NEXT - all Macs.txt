@@ -1,5 +1,5 @@
 RUN THIS NEXT - every Mac's next tests (Claude keeps this current through GitHub)
-Updated: Dec 4 2026, 9:30 AM (16GB mini: Blender + Xcode reruns; 21 Puget Bench double-click) · Dec 3 2026, 7:25 AM (MacBook Air: steady tests redone on 27.2.1) · Nov 30 2026, 10:15 AM (Puget Bench: 15-core mini reruns on current versions; Resolve back on for the 24/256)
+Updated: Dec 4 2026, 10:35 AM (14" M5 Max: wrong charger this morning, everything after 10:35 counts) · Dec 4 2026, 9:30 AM (16GB mini: Blender + Xcode reruns; 21 Puget Bench double-click) · Dec 3 2026, 7:25 AM (MacBook Air: steady tests redone on 27.2.1) · Nov 30 2026, 10:15 AM (Puget Bench: 15-core mini reruns on current versions; Resolve back on for the 24/256)
 SINCE=2026-11-21 17:00
 SINCE_whisper=2026-11-22 08:45
 SINCE_appmem=2026-11-22 08:45
@@ -123,7 +123,8 @@ Draw Things first time: install it (Mac App Store), open once, Settings > API Se
 NAME=14" M5 Max PROLED (B&H loaner)
 ROWS=MR:31 NT:16
 SKIPT=displays
-SINCE=2026-11-21 22:00
+SINCE=2026-12-04 10:35
+Dec 4: this morning's runs were on the wrong (too small) charger and don't count. Swap to Apple's big charger, then run again.
 GO=sheet
 REDO=cinebench blender puget-resolve puget-premiere puget-ps puget-lr
 Apple's charger, on a desk. Cinebench + Puget are reruns (Nov 20 runs were on a dock); Blender too (background slowed its CPU run). LM Studio guardrails back to Relaxed.
