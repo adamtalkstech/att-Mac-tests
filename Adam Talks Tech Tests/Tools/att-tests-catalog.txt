@@ -39,6 +39,7 @@ drawthings|18|hand|0|NT:Draw Things standard|Draw Things|cd ~/Downloads/"Adam Ta
 magmask|19|hand|0|NT:Final Cut Magnetic Mask Analyze|Final Cut Magnetic Mask Analyze|cd ~/Downloads/"Adam Talks Tech Tests"/"Final Cut Test" && zsh att-fcp-neural.zsh
 fcpexports|E6|hand|0|MR:3 Min Video Export Social Media 4K setting;MR:30 Min Apple Devices 4K Export;MR:30 min video export shocial media 4k setting;MR:Simultaneous 6K Video Clips Playing|Final Cut exports (3-min Social 4K, 30-min Apple Devices 4K, 30-min Social 4K) + 6K clips|cd ~/Downloads/"Adam Talks Tech Tests"/Tools && zsh att-export-timer.zsh "" "FCP export"
 lightroom|E6|hand|0|MR:Export Test 500 photos;MR:AI Denoise 50 RAW photos|Lightroom Classic exports + AI Denoise (one Mac at a time)|
+diffusionbee|E1|hand|0|MR:Diffusion Bee|Diffusion Bee (test drive > Image Gen Test > Run Image Tests.command, pick 5; it walks you through it, you type the 3 times)|
 ssd|E6|hand|0|MR:Blackmagic Disk Speed Test (Read);MR:AJA System Test Lite 16GB 4K Read|Blackmagic Disk Speed + AJA (internal SSD)|
 braw|E6|hand|0|MR:Blackmagic RAW Speed Test (Metal);MR:Blackmagic RAW Speed Test 4k version metal|Blackmagic RAW Speed Test (8K + 4K, CPU + Metal)|
 # Nov 22 (Adam: side-quest numbers): idle RAM tests off every list. Idle RAM is in App RAM's first step; GPU cap logs from App RAM.

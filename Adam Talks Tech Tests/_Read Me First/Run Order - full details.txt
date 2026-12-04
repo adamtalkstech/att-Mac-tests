@@ -213,6 +213,7 @@ EXTRAS (only when a video needs it)
 [ ] E1. mflux image gen (fully automatic, same model as step 18):
           double-click Image Gen Test > Run Image Tests.command, pick 1
         (needs the Image Gen Test folder with its hidden .tools inside: small Macs use Tools/att-get.zsh)
+        Diffusion Bee: same file, pick 5 (it walks you through it, you type the 3 times).
 [ ] E2. Procyon AI Image Generation (Apps & Installers > UL Procyon; key = AI
         Inference Pro in LICENSES). Screenshot / export the result.
 [ ] E3. 3DMark Steel Nomad + Steel Nomad Light (Apps & Installers). Screenshot.
