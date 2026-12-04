@@ -1,5 +1,5 @@
 RUN THIS NEXT - every Mac's next tests (Claude keeps this current through GitHub)
-Updated: Dec 4 2026, 10:35 AM (14" M5 Max: wrong charger this morning, everything after 10:35 counts) · Dec 4 2026, 9:30 AM (16GB mini: Blender + Xcode reruns; 21 Puget Bench double-click) · Dec 3 2026, 7:25 AM (MacBook Air: steady tests redone on 27.2.1) · Nov 30 2026, 10:15 AM (Puget Bench: 15-core mini reruns on current versions; Resolve back on for the 24/256)
+Updated: Dec 4 2026, 12:05 PM (MacBook Air: HandBrake, Whisper, SSD, Responsiveness, App RAM walk-aways back on) · Dec 4 2026, 10:35 AM (14" M5 Max: wrong charger this morning, everything after 10:35 counts) · Dec 4 2026, 9:30 AM (16GB mini: Blender + Xcode reruns; 21 Puget Bench double-click) · Dec 3 2026, 7:25 AM (MacBook Air: steady tests redone on 27.2.1) · Nov 30 2026, 10:15 AM (Puget Bench: 15-core mini reruns on current versions; Resolve back on for the 24/256)
 SINCE=2026-11-21 17:00
 SINCE_whisper=2026-11-22 08:45
 SINCE_appmem=2026-11-22 08:45
@@ -226,8 +226,16 @@ NAME=MacBook Air (yours, use the Air Kit)
 ROWS=MR:15 NT:20
 SKIPT=displays
 GO=sheet
-REDO=cinebench xcode blender redautumn sustained handbrake bandwidth whisper responsiveness realday ssdint
+REDO=cinebench xcode blender redautumn sustained handbrake bandwidth whisper responsiveness realday ssdint appmem
 SINCE=2026-12-03 07:00
+SINCE_whisper=2026-12-04 12:05
+SINCE_handbrake=2026-12-04 12:05
+SINCE_responsiveness=2026-12-04 12:05
+SINCE_ssdint=2026-12-04 12:05
+SINCE_appmem=2026-12-04 12:05
+# ^ Dec 4 12:05 PM (Adam: "Air isn't giving me walkaways"): HandBrake, Whisper, SSD and Responsiveness
+#   never queued after Dec 3 (Whisper and App RAM used the Nov 22 SINCE_ lines at the top, so older local files counted). Only runs after 12:05 PM Dec 4 count now. App RAM needs its Final Cut part:
+#   open the Final Cut Test Library project once by hand first (Logic part ran Dec 4).
 # ^ Dec 3 9:40 AM: without this, the Dec 1 local results (27.0.1) counted as done and the 7:25 AM run skipped most redos
 # Dec 3 7:25 AM: the Dec 1 suite ran on macOS 27.0.1 and Xcode/Blender are older runs, so they're redone on 27.2.1
 # (batch version) for M6 MacBook Pro vs Air. Qwen 9B (heat) and App RAM (Logic) come back from their NOT CLEAN cells.
