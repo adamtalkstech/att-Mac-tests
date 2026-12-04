@@ -1,9 +1,11 @@
 RUN THIS NEXT - every Mac's next tests (Claude keeps this current through GitHub)
-Updated: Dec 4 2026, 2:00 PM (Mac Studio: walk-away finished. Red Autumn, Gemma and AI Ladder already ran Nov 22 on 27.2.1; Geekbench done Dec 4. Next: 21 Puget Bench, pick 1 DaVinci Resolve) · Dec 4 2026, 1:40 PM (Mac Studio: Cinebench, Xcode, Blender off its list) · Dec 4 2026, 1:15 PM (16GB mini: Real Day creator rerun, YouTube stopped) · Dec 4 2026, 1:05 PM (M6 MBP: Real Day creator rerun is its walk-away) · Dec 4 2026, 12:05 PM (MacBook Air: HandBrake, Whisper, SSD, Responsiveness, App RAM walk-aways back on) · Dec 4 2026, 10:35 AM (14" M5 Max: wrong charger this morning, everything after 10:35 counts) · Dec 4 2026, 9:30 AM (16GB mini: Blender + Xcode reruns; 21 Puget Bench double-click) · Dec 3 2026, 7:25 AM (MacBook Air: steady tests redone on 27.2.1) · Nov 30 2026, 10:15 AM (Puget Bench: 15-core mini reruns on current versions; Resolve back on for the 24/256)
+Updated: Dec 4 2026, 3:10 PM (clean-data audit: the sheet's RERUN / NOT CLEAN marks decide what #1 runs; 16" Whisper back on; Air Internal SSD needs 85 GB free; iMac 30-min Social Media 4K is heat-soaked) · Dec 4 2026, 2:00 PM (Mac Studio: walk-away finished. Red Autumn, Gemma and AI Ladder already ran Nov 22 on 27.2.1; Geekbench done Dec 4. Next: 21 Puget Bench, pick 1 DaVinci Resolve) · Dec 4 2026, 1:40 PM (Mac Studio: Cinebench, Xcode, Blender off its list) · Dec 4 2026, 1:15 PM (16GB mini: Real Day creator rerun, YouTube stopped) · Dec 4 2026, 1:05 PM (M6 MBP: Real Day creator rerun is its walk-away) · Dec 4 2026, 12:05 PM (MacBook Air: HandBrake, Whisper, SSD, Responsiveness, App RAM walk-aways back on) · Dec 4 2026, 10:35 AM (14" M5 Max: wrong charger this morning, everything after 10:35 counts) · Dec 4 2026, 9:30 AM (16GB mini: Blender + Xcode reruns; 21 Puget Bench double-click) · Dec 3 2026, 7:25 AM (MacBook Air: steady tests redone on 27.2.1) · Nov 30 2026, 10:15 AM (Puget Bench: 15-core mini reruns on current versions; Resolve back on for the 24/256)
 SINCE=2026-11-21 17:00
 SINCE_whisper=2026-11-22 08:45
 SINCE_appmem=2026-11-22 08:45
 # REDO=appmem removed Nov 22 8:50 PM: the morning v1.0 App RAM cells are marked NOT CLEAN on the sheet, so the sheet puts it back where needed
+CLEAN DATA (Dec 4): the sheet decides. A test with RERUN / NOT CLEAN / PROVISIONAL in its New Tests cell is run again by #1,
+   whatever this file says, and an older result on the Mac doesn't count. Bad runs stay in Raw Results with a note.
 NOV 22 EVENING:
  * Run Update Scripts first on every Mac. Each Mac's list now comes from the live sheet: anything blank or
    marked RERUN / NOT CLEAN / PROVISIONAL shows up, and finished tests drop off by themselves.
@@ -128,6 +130,8 @@ ROWS=MR:31 NT:16
 SKIPT=displays
 SINCE=2026-12-04 10:35
 Dec 4: this morning's runs were on the wrong (too small) charger and don't count. Swap to Apple's big charger, then run again.
+Dec 4 3:10 PM: Cinebench (12:17 PM, 94W) counts. Still owed: Blender (REDO) and Real Day creator (NOT CLEAN on the sheet:
+   the Final Cut project didn't open, so open it by hand first). Puget runs by hand with 21.
 GO=sheet
 REDO=cinebench blender puget-resolve puget-premiere puget-ps puget-lr
 Apple's charger, on a desk. Cinebench + Puget are reruns (Nov 20 runs were on a dock); Blender too (background slowed its CPU run). LM Studio guardrails back to Relaxed.
@@ -148,6 +152,8 @@ ROWS=MR:32 NT:17
 SINCE=2026-11-21 22:05
 GO=sheet
 Apple's charger, on a desk (the Nov 21 couch runs don't count: stacker + responsiveness are reruns).
+Dec 4 3:10 PM: Real Day everyday is done (11:16 AM, clean). Whisper is back on: its New Tests cells are marked RERUN
+   (Nov 22 ran on the old kit with Final Cut, Logic and Safari open). Close every app before #1.
 Draw Things shows as PROVISIONAL: rerun it on a cold Mac. Before it ships: att-upload.zsh forget.
 HOW: the walk-away line runs every walk-away test listed above. Then do the hand-run list above one at a time.
 FIRST TIME ON THIS MAC (only if not done yet):
@@ -186,6 +192,7 @@ REDO=realdaycreator
 SINCE_realdaycreator=2026-12-04 12:45
 # ^ Dec 4 1:05 PM (Adam): the 10:40 AM Real Day creator run started hot (not cool after 10 min), so it's a rerun.
 #   Only a run after 12:45 PM Dec 4 counts. Let the Mac sit idle first, then #1.
+# Dec 4 3:10 PM: the 1:16 PM cool rerun's upload stopped at 5 of 60 min. If no full card came, #1 runs it again.
 Apple's charger, on a desk. Before it ships: att-upload.zsh forget.
 HOW: the walk-away line runs every walk-away test listed above. Then do the hand-run list above one at a time.
 FIRST TIME ON THIS MAC (only if not done yet):
@@ -202,6 +209,8 @@ ROWS=MR:33 NT:19
 SKIPT=displays
 SINCE=2026-11-21 22:05
 GO=sheet realday
+Dec 4: Final Cut 30-min Social Media 4K (17m 20s) was heat-soaked, so it's kept out of Main Results. Redo it by hand
+   (25, option 2) on a cool iMac later: restart, 15 min idle, nothing else open. Not blocking Monday.
 Before it ships: att-upload.zsh forget.
 HOW: the walk-away line runs every walk-away test listed above. Then do the hand-run list above one at a time.
 FIRST TIME ON THIS MAC (only if not done yet):
@@ -251,6 +260,8 @@ Sustained, HandBrake, bandwidth, Whisper, Cinebench, Internal SSD, Responsivenes
 Xcode needs its first launch: open Xcode once by hand, let it install its components, quit (the 7:25 AM run failed on that).
 Blender is a rerun (Dec 3 run never cooled down). App RAM needs its Logic part: open the Logic test project once by hand first.
 Charger straight into the Air, on the desk, lid open, LaCie plugged in. About 5 hours.
+Dec 4 3:10 PM: everything ran but Internal SSD, which needs 85 GB free (the walk-away skips it). Free space with 4,
+   then double-click 20 (or QUEUE="ssdint"). Responsiveness (607) ran with Spotlight busy: kept, noted in Raw Results.
 HOW: the walk-away line runs every walk-away test listed above. Then do the hand-run list above one at a time.
 FIRST TIME ON THIS MAC (only if not done yet):
    Stacker: open Final Cut (let it update the library), DOUBLE-CLICK "universal control on mac 3 min", do ONE
