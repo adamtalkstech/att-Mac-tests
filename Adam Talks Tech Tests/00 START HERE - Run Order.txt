@@ -9,6 +9,7 @@ ATT MAC TESTS - RUN ORDER  (Nov 23 2026)
 Short version. Every step is ONE command: copy the whole line, paste in Terminal.
 Long version with every setting and fix: _Read Me First/Run Order - full details.txt
 Step numbers are the same as before, so "step 14c" still means Gemma.
+Where results, retests and blockers are tracked: _Read Me First/WHERE THINGS LIVE.txt
 
 ==================================================================
 A. SET UP THE MAC  (first time on a Mac, then just step 2b each day)

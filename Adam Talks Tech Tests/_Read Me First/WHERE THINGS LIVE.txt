@@ -1,0 +1,73 @@
+ATT MAC TESTS - WHERE THINGS LIVE  (Dec 4 2026)
+================================================
+Copy of the "Where things live" and "Retests and blockers" sections of the Mac Testing SOP
+in Adam's Notion. Notion is the reference: if this file and Notion disagree, Notion wins and
+this file gets fixed to match.
+
+VIDEOS AND SCRIPTS
+  Adam (Dec 4 2026): "The video pipeline is the place where i keep all the upcoming
+  videos/scripts. Other pages are just for helping me prepare for all those videos."
+  So every upcoming video and its script lives on its card in the Notion video pipeline.
+  The other Notion pages below (Video Blockers, Tests Left, test plans) only help get a
+  pipeline video ready, and each card links to its blockers.
+  Adam (Dec 4 2026): "if we need to organize anything else, we can also make notion pages
+  that are the current video shots needed."
+
+ON THIS MAC / IN THIS REPO
+  Scripts + run order ..... this folder (GitHub: adamtalkstech/att-Mac-tests). Update Scripts.command
+                            pulls the latest. Start with "00 START HERE - Run Order.txt".
+  One command per step .... Commands folder (one .txt per Run Order step, copy-paste).
+  Double-click tests ...... Double-Click Tests folder (numbered .command files: 0 Permissions,
+                            1 Walk-Away Tests, 2 Lightroom Exports, 3 Upload Results ... 24 Restore
+                            AI Models). Use these first; Commands is the copy-paste fallback.
+  What THIS Mac runs next . "00 RUN THIS NEXT (this Mac).txt" (Update Scripts opens it).
+                            Built from "00 RUN THIS NEXT - all Macs.txt" + the live sheet.
+  Test keys -> sheet columns  Tools/att-tests-catalog.txt
+  Experiments ............. Experiments folder (its READ ME lists E1-E8). Not in the queue or
+                            Run This Next until proven.
+  Results ................. Results/<Mac name>/ in this folder, copied to any plugged-in test drive.
+  Upload receiver code .... Tools/upload/ATT-Upload.gs (the key is NEVER in this repo).
+  /mac-tests page code .... Tools/site/
+  Big files ............... test drives only (models, footage, Puget assets, games, projects).
+  External SSD results .... Results/<Mac name>/SSD External + ssd-deep-results.csv (NOT auto-logged),
+                            and Desktop > ATT SSD Tests.
+  Installer links ......... _Read Me First/INSTALLER LINKS.txt
+
+WHERE RESULTS GO (uploads, automatic once a Mac is set up)
+  Sheet "Adam Talks Tech Mac Tests":
+    Raw Results ..... one row per uploaded test card
+    Puget Detail .... every Puget sub test
+    Main Results / New Tests ... the numbers that count (one row per Mac; Mac Map = which row)
+    Auto Log ........ every auto-logged write, and every card that was HELD (not written)
+    Experiments ..... experiment results only
+    Runs Log, Test Downloads ... run history and test download info
+  Drive: ATT Test Results/<Mac> [hardware ID]/ (zipped logs) and Puget Results/<Mac>/
+  Spec screenshots (before a loaner ships): a "Spec screenshots" folder in that video's folder.
+  Other sheets: "Adam Talks Tech Mac SSD Speed Tests" (external drives),
+                "Adam Talks Tech iPad Tests".
+
+RETESTS (what a Mac still needs to rerun)
+  The sheet is the list. A cell that is blank or says NOT CLEAN / RERUN / NOT VALID / PROVISIONAL
+  puts that test back on the Mac's Run This Next list. A questionable result is always marked
+  NOT CLEAN (reason) and rerun, never kept.
+  Forced reruns: REDO= / SINCE= / SINCE_<test>= in "00 RUN THIS NEXT - all Macs.txt".
+
+BLOCKERS (Adam's Notion, under Mac Testing Plan)
+  Tests Left: All Macs (Test Week) ... the "ALL BLOCKERS BY MAC" section at the TOP is the live
+      list: ship dates, what each Mac still needs, hand-run tests, script to-dos. Older dated
+      sections under it are history.
+  Video Blockers ..................... per video: tests, takes, B-roll and prices each video still
+      needs before it can film.
+  Test plans: Mac Testing Plan (all plans), RAM Test v2, Image Gen Tests.
+  Loaners and return dates: B&H Loaner Tracker (Notion).
+  Public method page: adamtalks.tech/how-i-test-macs/
+  Also in Notion: Test Findings by Video, the Comment Fix List (fixes owed on published videos),
+      SSD Test Suite, New Mac Test Setup, Software Licenses (what to deactivate before a loaner
+      ships) and the planning pages that set film, upload and return dates. Each video's pipeline
+      card also keeps its own rerun notes and [X] placeholders.
+
+WHEN SOMETHING CHANGES
+  Script or run-order change ... GitHub, then Update Scripts on each Mac. Log it in CHANGE LOG.txt
+                                 and the SOP's Changelog in Notion.
+  Result logged or retest done . sheet (and the NOT CLEAN mark comes off with the clean rerun).
+  Blocker cleared or added ..... Tests Left (top section) and Video Blockers in Notion.
