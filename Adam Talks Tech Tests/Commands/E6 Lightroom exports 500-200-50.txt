@@ -2,8 +2,14 @@ Lightroom Classic exports 500 / 200 / 50, back to back. Lightroom times itself (
 "ATT Export Test", clocks each export inside Lightroom): no Return key, no folder watching.
 One card at the end, auto-logs Export Test 500 / 200 / 50 photos.
 
-Before (once per Mac): Lightroom Classic open with a catalog holding the 500 test RAWs
-(Lightroom Test/RAWs, imported with Add, no edits, previews finished). One Mac at a time running Lightroom.
+LIGHTROOM ORDER (Adam, Dec 4 2026: "In the future previews timing should be the first thing on Lightroom testing."):
+  1. Initial previews FIRST, by hand: fresh import of the 500 test RAWs (Lightroom Test/RAWs, Add, no edits),
+     stock preview settings. Stopwatch from clicking Import until the progress bar at the top left is completely
+     gone. A catalog that already has these photos has its previews built: use a fresh import or a new catalog.
+     Send Claude the time (Main Results "initial previews").
+  2. These exports (below).
+  3. AI Denoise, by hand with a stopwatch: 1 photo, then 50 (Main Results "AI Denoise 1 Raw Photo" / "AI Denoise 50 RAW photos").
+One Mac at a time running Lightroom.
 
 cd ~/Downloads/"Adam Talks Tech Tests"/Tools && zsh att-lr-exports.zsh
 

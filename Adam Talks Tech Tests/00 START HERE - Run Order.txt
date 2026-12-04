@@ -139,6 +139,11 @@ E. EXTRAS  (only when a video needs them)
   E2 Procyon AI Image Generation / E3 3DMark Steel Nomad: from Apps & Installers, screenshot
   E4 More AI:           cd ~/Downloads/"Adam Talks Tech Tests"/"AI Tests" && zsh lmstudio-bench.sh moe   (or coding, agents)
   E5 Memory:            cd ~/Downloads/"Adam Talks Tech Tests"/"Memory Test" && zsh att-tabtest.zsh
+  E6 Lightroom Classic (one Mac at a time), in this order (Adam, Dec 4 2026: previews first):
+        1. Initial previews, by hand: fresh import of the 500 RAWs (Lightroom Test/RAWs, Add, no edits), stock preview
+           settings. Stopwatch from clicking Import until the top-left progress bar is completely gone.
+        2. DOUBLE-CLICK "2 Lightroom Exports 500-200-50" (500 / 200 / 50, Lightroom times itself).
+        3. AI Denoise, by hand with a stopwatch: 1 photo, then 50. Send Claude every time.
   E6 Final Cut 6K stack (by hand): how many 6K clips play together without dropping frames. Add one
         clip at a time; send Claude the most that played clean.
   E6 Final Cut exports, no stopwatch: DOUBLE-CLICK "25 Final Cut Export Timer (no stopwatch)" in Double-Click Tests.

@@ -8,8 +8,12 @@
 #  This script installs the plugin, starts it (Library > Plug-in Extras), waits, and prints ONE card
 #  that auto-logs Export Test 500 / 200 / 50 photos (Main Results).
 #
-#  BEFORE (once per Mac): Lightroom Classic open with a catalog that has the 500 test RAWs
-#  (Adam Talks Tech Tests/Lightroom Test/RAWs, imported with Add, no edits, previews finished).
+#  LIGHTROOM ORDER (Adam, Dec 4 2026: "previews timing should be the first thing on Lightroom testing"):
+#    1. initial previews, by hand: fresh import of the 500 RAWs (Lightroom Test/RAWs, Add, no edits), stock
+#       preview settings; stopwatch from clicking Import until the top-left progress bar is completely gone
+#    2. THIS script: exports 500 / 200 / 50
+#    3. AI Denoise 1 photo, then 50, by hand with a stopwatch
+#  BEFORE: Lightroom Classic open with that catalog (500 test RAWs, no edits, previews finished).
 #  RUN:   cd ~/Downloads/"Adam Talks Tech Tests"/Tools && zsh att-lr-exports.zsh
 #  One Mac at a time running Lightroom. COUNTS="500" for a single run.
 #  CARD ONLY:  zsh att-lr-exports.zsh card   (Update Scripts menu 4, or "7 Log Last Lightroom Run")
@@ -37,6 +41,11 @@ if [[ $MODE == card ]]; then
   [[ -s $ROOT/Export/att-lr-counts.txt ]] && COUNTS=($(<"$ROOT/Export/att-lr-counts.txt"))
   print "Last run started $(sed -n 's/^START|//p' "$RES"). Making its card..."
 else
+print "LIGHTROOM ORDER: 1) time the initial previews FIRST (fresh import of the 500 RAWs, stock preview settings,"
+print "   stopwatch from clicking Import until the top-left bar is completely gone), 2) these exports, 3) AI Denoise 1 + 50."
+if [[ -t 0 ]]; then
+  read -r "?Previews timed on this Mac already? Press Return to start the exports (Ctrl-C to stop and time previews first). "
+fi
 print -l $COUNTS > "$ROOT/Export/att-lr-counts.txt"
 rm -f "$RES"
 
