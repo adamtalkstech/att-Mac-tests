@@ -32,6 +32,9 @@ Start with `Adam Talks Tech Tests/00 START HERE - Run Order.txt`.
 
 ## Where results, retests and blockers live
 
+- **Read first: Mac Test Facts & Corrections** (Adam's Notion, next to the Mac Testing SOP): which
+  Macs are Adam's and which are loaners, return dates, sheet rows, and every fact Adam has corrected,
+  in his words. Check it before saying which Mac a number came from; log each new correction there.
 - **Videos and scripts:** every upcoming video and its script lives on its card in Adam's Notion video pipeline. In Adam's words (Dec 4 2026): "The video pipeline is the place where i keep all the upcoming videos/scripts. Other pages are just for helping me prepare for all those videos." Extra organizing goes on Notion pages of the current shots needed.
 - **Results:** test cards upload to Adam Talks Tech's own results sheet (Raw Results tab, then into
   each Mac's row) and Drive. They aren't stored in this repo.
