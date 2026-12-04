@@ -71,11 +71,53 @@ att_fcp_unlock() {   # $1 = library path
 
 # Wait until Final Cut has the library open and has settled. $1 app name, $2 library path
 # The real process name of Final Cut (the Creator Studio version isn't called "Final Cut Pro"). Nov 21.
-att_fcp_proc() {
-  local n=$(osascript -e 'tell application "System Events" to get name of first process whose bundle identifier starts with "com.apple.FinalCut"' 2>/dev/null)
-  print -r -- "${n:-$1}"
+# Dec 4 (14" M5 Max, Adam: "Final Cut has no project open ... but I had opened the project"): both of these
+# took the FIRST Final Cut process they found. On the 14" that one had no windows at all (the browser search
+# said "no windows", every Share item read off, and Adam's hand-opened project was never seen). Now every
+# Final Cut process is listed, and the one with windows (then the biggest) is used. att_fcp_diag prints them.
+att_fcp_list() {   # one line per Final Cut process: pid<TAB>name<TAB>windows<TAB>frontmost<TAB>background-only<TAB>bundle id
+  att_osa_capped 8 'tell application "System Events"
+    set out to {}
+    repeat with p in (every process whose bundle identifier starts with "com.apple.FinalCut")
+      set c to -1
+      try
+        set c to count of windows of p
+      end try
+      set end of out to ((unix id of p) as text) & tab & (name of p) & tab & (c as text) & tab & ((frontmost of p) as text) & tab & ((background only of p) as text) & tab & (bundle identifier of p)
+    end repeat
+    set AppleScript'"'"'s text item delimiters to linefeed
+    return out as text
+  end tell'
 }
-att_fcp_pid() { pgrep -f "Final Cut[^/]*\.app/Contents/MacOS/" | head -1; }
+att_fcp_best() {   # "pid<TAB>name" of the Final Cut process to drive (has windows, then biggest)
+  local l pid nm win fr bg bid rss best="" bw=-2 br=-1
+  while IFS=$'\t' read -r pid nm win fr bg bid; do
+    [[ $pid == <-> && $bg != true ]] || continue
+    rss=$(ps -o rss= -p $pid 2>/dev/null | tr -d ' '); rss=${rss:-0}
+    if (( win > bw || (win == bw && rss > br) )); then bw=$win; br=$rss; best="$pid"$'\t'"$nm"; fi
+  done <<< "$(att_fcp_list)"
+  print -r -- "$best"
+}
+att_fcp_proc() {
+  local b=$(att_fcp_best); print -r -- "${${b#*$'\t'}:-$1}"
+}
+att_fcp_pid() {
+  local b=$(att_fcp_best)
+  [[ -n $b ]] && { print -r -- "${b%%$'\t'*}"; return; }
+  pgrep -f "Final Cut[^/]*\.app/Contents/MacOS/" | head -1
+}
+att_fcp_diag() {   # what the script sees of Final Cut, for the log
+  local l pid nm win fr bg bid n=0
+  print "  Final Cut as the script sees it:"
+  while IFS=$'\t' read -r pid nm win fr bg bid; do
+    [[ $pid == <-> ]] || continue; (( n++ ))
+    print "    pid $pid '$nm' ($bid): $win window(s), frontmost $fr, background $bg, $(ps -o rss= -p $pid 2>/dev/null | awk '{printf "%.1f GB", $1/1048576}'), $(ps -o comm= -p $pid 2>/dev/null | sed 's#/Contents/MacOS/.*##')"
+    (( win > 0 )) && print "      windows: $(att_osa_capped 8 "tell application \"System Events\" to get name of every window of (first process whose unix id is $pid)" | cut -c1-160)"
+  done <<< "$(att_fcp_list)"
+  (( n )) || print "    (no Final Cut process found)"
+  (( n > 1 )) && print "    !! More than one Final Cut process is running."
+  print "    other Final Cut-looking processes: $(pgrep -lf 'Final Cut' | grep -v -e grep -e '/XPCServices/' | awk '{print $1}' | tr '\n' ' ')"
+}
 
 # Nov 23 (Adam: "the M5 Pro locked up again", in App RAM's Final Cut step): never let a busy Final Cut take
 # the run (or the Mac) down with it. Every UI call to Final Cut is capped, and a Final Cut that stops
@@ -139,19 +181,25 @@ att_fcp_wait() {
 # Nov 29: it only looked for "Apple Devices 4K". A Mac without that destination always read "no project",
 # even with the project open. Now ANY enabled Share destination counts (Add Destination is always on, so
 # it's ignored), and att_fcp_share_items lists them for the log.
+# Dec 4: checks EVERY Final Cut process (by pid), not only the first one System Events lists, so a second,
+# windowless Final Cut process can't hide the one with the project open.
 att_fcp_has_project() {
-  local app=$(att_fcp_proc "$1")
-  [[ $(att_osa_capped 8 "tell application \"System Events\" to tell process \"$app\"
-    try
-      repeat with mi in menu items of menu 1 of menu item \"Share\" of menu \"File\" of menu bar 1
-        set n to name of mi
-        if n is not missing value and n does not start with \"Add Destination\" then
-          if enabled of mi then return \"true\"
-        end if
-      end repeat
-    end try
-    return \"false\"
-  end tell") == true ]]
+  local pid
+  for pid in ${(f)"$(att_fcp_list | awk -F'\t' '$5 != "true" {print $1}')"}; do
+    [[ $pid == <-> ]] || continue
+    [[ $(att_osa_capped 8 "tell application \"System Events\" to tell (first process whose unix id is $pid)
+      try
+        repeat with mi in menu items of menu 1 of menu item \"Share\" of menu \"File\" of menu bar 1
+          set n to name of mi
+          if n is not missing value and n does not start with \"Add Destination\" then
+            if enabled of mi then return \"true\"
+          end if
+        end repeat
+      end try
+      return \"false\"
+    end tell") == true ]] && return 0
+  done
+  return 1
 }
 att_fcp_share_items() {   # "name=on/off, ..." of every Share destination (diagnostics)
   local app=$(att_fcp_proc "$1")
@@ -234,6 +282,7 @@ att_fcp_open_project() {
   #  working on it after the 15 s cap killed osascript, which is how the M5 Pro mini locked up.)
   [[ -x $clk ]] || print "  (Couldn't build the click helper: needs Xcode or the Command Line Tools.)"
   print "  (Couldn't open '$name' by itself. Share menu: $(att_fcp_share_items "$1" | cut -c1-200))"
+  att_fcp_diag
   if [[ -n $ATT_UNATTENDED ]]; then   # walk-away run: never sit waiting for a person
     print "  ** Skipping the Final Cut part: no project in the timeline. (Fix once: open the library, double-click '$name', quit Final Cut.)"
     return 1
@@ -242,7 +291,7 @@ att_fcp_open_project() {
   print "  ** Final Cut has no project in the timeline. Double-click '$name' in the Final Cut browser now."
   print "     (Nothing is being timed yet; the test carries on by itself once it's open.)"
   for i in {1..300}; do att_fcp_has_project "$1" && { print "  Got it, project open."; return 0; }; sleep 2; done
-  print "  Still no project after 10 min, carrying on."; return 1
+  print "  Still no project after 10 min, carrying on."; att_fcp_diag; return 1
 }
 
 # Share the timeline with Apple Devices 4K into folder $2. Sets SHARE_START (epoch) on success.
@@ -413,6 +462,7 @@ att_assist_open() {   # $1 = fcp | numbers | logic   $2 = what to tell Adam   ->
     sleep 3
   done
   print "  !! Nobody opened it in $(( ${ATT_ASSIST_MAX:-600} / 60 )) min: skipping this part (left blank so it reruns)."
+  [[ $kind == fcp ]] && att_fcp_diag
   return 1
 }
 
