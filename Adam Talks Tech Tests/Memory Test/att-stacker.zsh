@@ -115,9 +115,9 @@ fcp_export() {   # $1 label for the export log
       printf '%s,%s,"%s","%s",%.1f,,1,%d,script (saved to %s),"%s",%s\n' "$(date +%F)" "$(date +%T)" "$MACNAME" "$1" $secs $(( sz / 1048576 )) "${ATT_EXPORT_DIR:t}" "$ROOT/Export" "$(sw_vers -productVersion)" >> "$xc"
     fi
   else
-    att_say "Final Cut needs you. Share the 3 minute 4K project, Apple Devices 4K, to the Export folder."
-    print "  In Final Cut: Share the 3-min 4K project to Adam Talks Tech Tests/Export (Apple Devices 4K)."
-    print "  No need to press anything in Terminal: the clock starts when the file appears."
+    # Dec 4: name the exact Share option and folder (M6 MBP Real Day: Export File's master got timed by mistake)
+    att_say "Final Cut needs you. File, Share, Apple Devices 4K, not Export File. Click Next, then save it in the Export folder."
+    att_fcp_share_prompt
     ATT_STEP_OVERRIDE=17 zsh "$ROOT/Tools/att-export-timer.zsh" "" "$1" AUTO=1
   fi
   # Right project? The 3-min test project is "universal control on mac 3 min"

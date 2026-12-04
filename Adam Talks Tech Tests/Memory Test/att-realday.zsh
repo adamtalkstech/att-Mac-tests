@@ -182,9 +182,12 @@ while (( EPOCHSECONDS - T0 < DURATION )); do
   step "the day: $(( el / 60 )) of $(( DURATION / 60 )) min"
   a=${APPS[$(( n % ${#APPS} + 1 ))]}
   read ms rc <<< "$(probe_app "$a")"; rec switch "$a" $ms $rc
+  # Dec 4 (16GB mini: video stopped after ~5 min; later run: stopped at 1 of 12 five-minute checks): check it
+  # every minute instead of every 5, click YouTube's "Video paused. Continue watching?" if it's up, restart it.
+  q=$(safari_js 1 "var d=0, b=document.querySelector('yt-confirm-dialog-renderer #confirm-button button, yt-confirm-dialog-renderer #confirm-button'); if(b && b.offsetParent){b.click(); d=1} var v=document.querySelector('video'); v? ((v.paused?(v.play(),'paused'):'playing')+(d?' dialog':'')) : 'none'")
+  rec ytplay "minute $(( el / 60 ))" "${q:-?}" 0
   if (( n % 5 == 0 )); then
-    # Dec 4: if the video stopped (16GB mini creator run played ~5 of 60 min), say so and start it again
-    q=$(safari_js 1 "var v=document.querySelector('video'); v? (v.getVideoPlaybackQuality().droppedVideoFrames+'/'+v.getVideoPlaybackQuality().totalVideoFrames+'/'+(v.paused?(v.play(),'paused'):'playing')) : 'none'")
+    q=$(safari_js 1 "var v=document.querySelector('video'); v? (v.getVideoPlaybackQuality().droppedVideoFrames+'/'+v.getVideoPlaybackQuality().totalVideoFrames) : 'none'")
     rec youtube frames "${q:-?}" 0
     k=$(( (n / 5) % 20 + 2 ))
     r=$(osascript -e "tell application \"Safari\" to set current tab of window 1 to tab $k of window 1" -e 'delay 2' -e "tell application \"Safari\" to do JavaScript \"window.__att?'kept':'reloaded'\" in tab $k of window 1" 2>/dev/null)
@@ -210,41 +213,50 @@ while (( EPOCHSECONDS - T0 < DURATION )); do
   (( n++ ))
   sleep $(( 60 - (EPOCHSECONDS - T0 - el) > 0 ? 60 - (EPOCHSECONDS - T0 - el) : 1 ))
 done
-EXP=""; EXPN=""; EXPMB=""; EXPBAD=""
+EXP=""; EXPN=""; EXPMB=""; EXPBAD=""; EXPHOW=""
 if [[ $PILE == (creator|work) ]]; then
   step "final cut export at the end of the day"
   rm -rf "$ROOT/Export"/*(N) 2>/dev/null; mkdir -p "$ROOT/Export"
+  XC="$ROOT/Results/$MACNAME/Exports/exports.csv"; XTEST="FCP 3-min 4K, real day creator ($MACNAME)"
   if (( FCP_OK )) && att_fcp_share "$FCP_NAME" "$ROOT/Export"; then
     # The script clicks Share > Apple Devices 4K > Save itself; nobody clicks anything here.
     print "  Script clicked Share > Apple Devices 4K > Save. Timing it (hands off)."
-    XC="$ROOT/Results/$MACNAME/Exports/exports.csv"
+    EXPHOW=script; EXPT0=$SHARE_START
+  elif (( FCP_OK )) && att_fcp_share_by_hand "$ROOT/Export"; then
+    # Dec 4 (M6 MBP, Adam: "I hit export file"): the script couldn't do the Share clicks, so it asked for them
+    # by hand with the exact option and folder. Clock starts at the first file, and the card says so.
+    EXPHOW=hand; EXPT0=$HAND_FIRST
+  else
+    (( FCP_OK )) && print "  !! No Final Cut export this run, so no export time (FCP ? s)."
+  fi
+  if [[ -n $EXPHOW ]]; then
     if [[ ${ATT_EXPORT_DIR:-$ROOT/Export} == $ROOT/Export ]]; then
-      ATT_STEP_OVERRIDE=17d zsh "$ROOT/Tools/att-export-timer.zsh" "" "FCP 3-min 4K, real day creator ($MACNAME)" START=$SHARE_START
+      ATT_STEP_OVERRIDE=17d zsh "$ROOT/Tools/att-export-timer.zsh" "" "$XTEST" START=$EXPT0 $([[ $EXPHOW == hand ]] && print HAND=1)
       row=$(tail -1 "$XC" 2>/dev/null | sed -E 's/"[^"]*"//g')
       EXP=$(print -r -- "$row" | awk -F, '{print $5}'); EXPN=$(print -r -- "$row" | awk -F, '{print $7}'); EXPMB=$(print -r -- "$row" | awk -F, '{printf "%d", $8}')
     else
-      # Dec 4: Final Cut saved to Documents/Movies instead of Export. The timer would watch an empty
+      # Dec 4: Final Cut saved to Downloads/Documents/Movies instead of Export. The timer would watch an empty
       # Export folder forever, so time that one file until it stops growing (same as the stacker).
       sz=-1; same=0
       while (( same < 30 )); do n=$(stat -f %z "$ATT_EXPORT_FILE" 2>/dev/null || echo 0)
         if (( n == sz && n > 0 )); then (( same++ )); else same=0; sz=$n; fi; sleep 1; done
-      EXP=$(printf '%.2f' $(( EPOCHREALTIME - SHARE_START - 30 ))); EXPN=1; EXPMB=$(( sz / 1048576 ))
+      EXP=$(printf '%.2f' $(( EPOCHREALTIME - EXPT0 - 30 ))); EXPN=1; EXPMB=$(( sz / 1048576 ))
       print "  Export time: $EXP s (file stopped growing; Final Cut saved it in ${ATT_EXPORT_DIR:t})"
       mv "$ATT_EXPORT_FILE" "$ROOT/Export/" 2>/dev/null
       mkdir -p "${XC:h}"; [[ -f $XC ]] || print "Date,Time,Mac,Test,Export seconds,First file to last (s),Files,MB,Start mode,Folder,macOS" > "$XC"
-      printf '%s,%s,"%s","%s",%s,,1,%d,script (saved to %s),"%s",%s\n' "$(date +%F)" "$(date +%T)" "$MACNAME" "FCP 3-min 4K, real day creator ($MACNAME)" $EXP $EXPMB "${ATT_EXPORT_DIR:t}" "$ROOT/Export" "$(sw_vers -productVersion)" >> "$XC"
+      printf '%s,%s,"%s","%s",%s,,1,%d,%s (saved to %s),"%s",%s\n' "$(date +%F)" "$(date +%T)" "$MACNAME" "$XTEST" $EXP $EXPMB "$([[ $EXPHOW == hand ]] && print first-file-hand || print script)" "${ATT_EXPORT_DIR:t}" "$ROOT/Export" "$(sw_vers -productVersion)" >> "$XC"
     fi
     # Dec 4 check (Adam: "are we sure the export timer has actually been working?"): a full 3-min
     # Apple Devices 4K export is one file of about 270-390 MB on every Mac so far. Anything else is flagged.
     # (Nov 30, 32GB mini: 677 s and 3,137 MB, the 30-min project got exported. Rerun Dec 1 gave 71.01 s.)
+    # (Dec 4, M6 MBP: 2 files, 8,658 MB = Share > Export File's master file instead of Apple Devices 4K.)
     if [[ ${EXPN:-0} != 1 ]] || (( ${EXPMB:-0} < 150 || ${EXPMB:-0} > 600 )); then
-      EXPBAD="CHECK EXPORT: ${EXPN:-0} file(s), ${EXPMB:-0} MB, expected 1 file of ~270-390 MB (wrong project or cut short)"
+      EXPBAD="CHECK EXPORT: ${EXPN:-0} file(s), ${EXPMB:-0} MB, expected 1 file of ~270-390 MB"
+      (( ${EXPMB:-0} > 600 )) && EXPBAD+=" (several GB = Export File's master file, not Apple Devices 4K)" || EXPBAD+=" (wrong project or cut short)"
       print "  !! $EXPBAD. The export time is held as not clean."
     else
       print "  Export check OK: 1 file, $EXPMB MB (a full 3-min Apple Devices 4K export)."
     fi
-  else
-    (( FCP_OK )) && print "  !! The script couldn't click Share in Final Cut, so there's no export time this run (FCP ? s)."
   fi
   rm -rf "$ROOT/Export"/*(N) 2>/dev/null
 fi
@@ -271,7 +283,7 @@ read A_SET W_SET N_SET <<< "$(sw_stats 10 999)"
 YT=$(awk -F, '$3=="youtube"{v=$5} END{gsub(/"/,"",v); print v}' "$PCSV"); YD=${YT%%/*}; YTOT=$(print -r -- "$YT" | cut -d/ -f2)
 YPCT=$( [[ $YD == <-> && $YTOT == <-> && $YTOT -gt 0 ]] && awk -v d=$YD -v t=$YTOT 'BEGIN{printf "%.2f", d*100/t}' || print "?")
 OLD_RL=$(grep -c ',oldtab,.*reloaded' "$PCSV"); OLD_N=$(grep -c ',oldtab,' "$PCSV")
-YT_STOP=$(grep -c ',youtube,.*paused' "$PCSV"); YT_N=$(grep -c ',youtube,' "$PCSV")
+YT_STOP=$(grep -c ',ytplay,.*paused' "$PCSV"); YT_N=$(grep -c ',ytplay,' "$PCSV"); YT_DLG=$(grep -c ',ytplay,.*dialog' "$PCSV")
 _y=$(val 'Seconds in yellow'); _r=$(val 'Seconds in red'); WORST=green; (( ${_y:-0} > 0 )) && WORST=yellow; (( ${_r:-0} > 0 )) && WORST=red
 SWAP=$(awk -v a="$(val 'Peak swap GB')" -v b="$(val 'Swap at start GB')" 'BEGIN{if(a=="")print "?"; else printf "%.1f", a-b}')
 {
@@ -285,17 +297,18 @@ print "   first 10 min avg ${A_FIRST} ms  ->  last 10 min avg ${A_LAST} ms   (no
 print "   settled (minute 10 on): avg ${A_SET} ms, worst ${W_SET} ms over ${N_SET} switches"
 (( NOANS * 4 > N_ALL + NOANS )) && print "!! More than 1 in 4 app checks got no answer ($NOANS_BY): the average leaves those apps out. run it again."
 print "YouTube (Safari, muted, looping): ${YD:-?} of ${YTOT:-?} frames dropped (${YPCT}%)"
-(( YT_STOP > 0 )) && print "YouTube was found stopped at $YT_STOP of $YT_N checks (started again each time)."
-(( YT_STOP > 1 )) && print "!! YouTube kept stopping, so the day was lighter than on the other Macs: run it again."
+(( YT_STOP > 0 )) && print "YouTube was found stopped at $YT_STOP of $YT_N one-minute checks (started again each time$( (( YT_DLG )) && print ", Continue watching clicked $YT_DLG times"))."
+(( YT_STOP > 3 )) && print "!! YouTube stopped in more than 3 of the 60 minutes, so the day was lighter than on the other Macs: run it again."
 print "Old Safari tabs macOS threw away: $OLD_RL of $OLD_N checks"
 (( ${#QT} )) && print "Qwen 9B tok/s: start ${QT[1]}  ->  end ${QT[-1]}   (all: ${(j:, :)QT})"
-[[ $PILE == (creator|work) ]] && print "Final Cut 3-min export at the end of the day: ${EXP:-?} s${EXPMB:+ (1 file, $EXPMB MB)}${EXPBAD:+  !! $EXPBAD}"
+[[ $PILE == (creator|work) ]] && print "Final Cut 3-min export at the end of the day: ${EXP:-?} s${EXPMB:+ (${EXPN:-1} file, $EXPMB MB)}${EXPBAD:+  !! $EXPBAD}"
+[[ $EXPHOW == hand ]] && print "!! Final Cut export done by hand (the script couldn't click Share): clock started at the first file, not a Save click, so it reads about 2 s short. Check before using it."
 print "Pressure: worst $WORST | yellow $(( ${_y:-0} / 60 )) min, red $(( ${_r:-0} / 60 )) min | swap added $SWAP GB | peak compressed $(val 'Peak compressed GB') GB"
 print "SSD written: $(val 'SSD written during test GB') GB | lowest memory free $(val 'Lowest memory free %')%"
 print "Biggest apps (peak, Activity Monitor 'Memory'):"
 att_appmem_peaks "$APPCSV" 8
 (( HAS_CAM )) || print "No camera on this Mac: Photo Booth (call stand-in) skipped"
-att_log "New Tests" "Real Day $PILE" "${A_ALL} / ${W_ALL} ms | ${A_FIRST} -> ${A_LAST} ms | $WORST, swap +$SWAP GB | YT drop ${YPCT}%$([[ $PILE == creator ]] && print " | Qwen ${QT[1]:-?} -> ${QT[-1]:-?} tok/s | FCP ${EXP:-?} s${EXPBAD:+ ($EXPBAD)}")$([[ $PILE == work ]] && print " | FCP ${EXP:-?} s${EXPBAD:+ ($EXPBAD)}")"
+att_log "New Tests" "Real Day $PILE" "${A_ALL} / ${W_ALL} ms | ${A_FIRST} -> ${A_LAST} ms | $WORST, swap +$SWAP GB | YT drop ${YPCT}%$([[ $PILE == creator ]] && print " | Qwen ${QT[1]:-?} -> ${QT[-1]:-?} tok/s | FCP ${EXP:-?} s${EXPBAD:+ ($EXPBAD)}${${EXPHOW:#script}:+ (hand export, clock from first file)}")$([[ $PILE == work ]] && print " | FCP ${EXP:-?} s${EXPBAD:+ ($EXPBAD)}")"
 SSDW=$(val 'SSD written during test GB')
 if [[ -n $SSDW ]]; then
   GBH=$(awk -v w=$SSDW -v d=$DURATION 'BEGIN{printf "%.1f", w*3600/d}')
