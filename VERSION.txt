@@ -1,3 +1,4 @@
+Dec 4 2026 3:35 PM CST: forced reruns (REDO=) now clear themselves once a new number is on the sheet, so done tests stop showing. 16GB mini Final Cut / 6K rerun was stale and is off its list. Run Update Scripts.
 Dec 4 2026 6:00 PM: Lightroom order is previews first (Adam), then #2 exports, then Denoise 1 + 50. #2 now reminds you to time previews first and waits for Return. 16" M5 Max Draw Things off its list (done 3:23 PM). Run Update Scripts.
 Dec 4 2026 5:45 PM: README points to Adam's new Notion page Mac Test Facts & Corrections (owned vs loaner, return dates, every correction in his words). Docs only, Update Scripts optional.
 Dec 4 2026 5:30 PM: Lightroom #2: the script now really clicks File > Plug-in Extras > ATT Export Test (the menu click never worked, so it always waited for a hand click). Hand-clicked runs still time right: Lightroom clocks each export itself. Run Update Scripts before the next Lightroom Mac.
