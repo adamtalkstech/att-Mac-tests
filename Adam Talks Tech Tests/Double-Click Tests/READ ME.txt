@@ -53,3 +53,4 @@ Update Scripts.command (in the main folder) keeps these current.
 22 LM Studio 27B Check  (Dec 1)  1-min report on how LM Studio has the 27B, sent to Claude.
 23 Reset 27B Models  (Dec 1)  Deletes the 27B builds + LM Studio group entry (asks first), recopies from the drive, runs the ladder.
 24 Restore AI Models  (Dec 2)  Copies Qwen 9B + Gemma (24GB+: also Qwen 27B 4-bit + MoE) back from a plugged-in test drive, with live progress. Replaces half-deleted copies. Qwen 9B + Gemma are now never cleared by Free Up Space.
+25 Final Cut Export Timer (no stopwatch)  (Dec 4)  Run Order E6. Pick 1 30-min Apple Devices 4K, 2 30-min Social Media 4K, 3 3-min Social Media 4K. Moves old exports out of Export, opens it, then press Return as you click Save in Final Cut. Stops by itself when the file stops changing (30 s quiet, not counted).
