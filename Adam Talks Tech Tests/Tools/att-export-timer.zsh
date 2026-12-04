@@ -52,7 +52,7 @@ MACNAME=$(scutil --get ComputerName 2>/dev/null); MACNAME=${MACNAME:-$(hostname 
 LABEL="${1:-$MACNAME}"
 TEST="${2:-Export}"
 shift 2 2>/dev/null
-FOLDER="$ROOT/Export"; STABLE=30; COUNT=0; AUTO=0; START_AT=""
+FOLDER="$ROOT/Export"; STABLE=30; COUNT=0; AUTO=0; START_AT=""; HAND=0
 for a in "$@"; do
   case $a in
     FOLDER=*) FOLDER="${a#FOLDER=}"; FOLDER="${~FOLDER}" ;;
@@ -60,6 +60,7 @@ for a in "$@"; do
     COUNT=*)  COUNT="${a#COUNT=}" ;;
     AUTO=*)   AUTO="${a#AUTO=}" ;;
     START=*)  START_AT="${a#START=}" ;;   # clock start given by a script that clicked Share itself
+    HAND=*)   HAND="${a#HAND=}" ;;        # Dec 4: with START, the export was done by hand and START is when its first file showed up
     *) print "Unknown option: $a"; exit 1 ;;
   esac
 done
@@ -106,8 +107,13 @@ print "Set this folder as the export location in the app."
 
 if [[ -n $START_AT ]]; then
   START=$START_AT
-  print "Clock started by the script when it clicked Save ($(strftime '%I:%M:%S %p' ${START_AT%.*})). Hands off."
-  AUTO=2
+  if (( HAND )); then
+    print "Exported by hand: clock started when the first file appeared ($(strftime '%I:%M:%S %p' ${START_AT%.*})). Hands off."
+    AUTO=1
+  else
+    print "Clock started by the script when it clicked Save ($(strftime '%I:%M:%S %p' ${START_AT%.*})). Hands off."
+    AUTO=2
+  fi
 elif (( AUTO )); then
   print "AUTO mode: the clock starts when the first file appears."
   START=""
@@ -161,7 +167,7 @@ att_card_end
 
 [[ -f $CSV ]] || print "Date,Time,Mac,Test,Export seconds,First file to last (s),Files,MB,Start mode,Folder,macOS" > "$CSV"
 printf '%s,%s,"%s","%s",%.2f,%.2f,%d,%.1f,%s,"%s",%s\n' "$(strftime %F $EPOCHSECONDS)" "$(strftime %H:%M $EPOCHSECONDS)" \
-  "$LABEL" "$TEST" $TOTAL $FROM_FIRST $SNAP_N $(( SNAP_BYTES / 1048576.0 )) "$( (( AUTO == 2 )) && print script-click || { (( AUTO )) && print first-file || print return-key; })" \
+  "$LABEL" "$TEST" $TOTAL $FROM_FIRST $SNAP_N $(( SNAP_BYTES / 1048576.0 )) "$( (( AUTO == 2 )) && print script-click || { (( HAND )) && print first-file-hand || { (( AUTO )) && print first-file || print return-key; }; })" \
   "$FOLDER" "$(sw_vers -productVersion 2>/dev/null)" >> "$CSV"
 # Same row in this Mac's own Results folder (that's the folder step 99 brings back)
 MCSV="$OUTDIR/$MACNAME/Exports/exports.csv"; mkdir -p "${MCSV:h}"

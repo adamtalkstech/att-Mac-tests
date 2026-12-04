@@ -19,7 +19,7 @@ att_ui_setup() {   # call before the timed part. Returns 0 when UI control works
     open "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
     print -n "  Waiting for it (no need to press anything)"
     for i in {1..200}; do ok=$(osascript -e 'tell application "System Events" to get UI elements enabled' 2>/dev/null); [[ $ok == true ]] && break; print -n "."; sleep 3; done; print ""
-    [[ $ok == true ]] || { print "  Still off. The test will ask you to click Share yourself."; return 1; }
+    [[ $ok == true ]] || { print "  Still off. At export time the test will ask you to do File > Share > Apple Devices 4K yourself (not Export File), saved to the Export folder."; return 1; }
   fi
   # Trigger the "Terminal wants to control Numbers" prompt now instead of mid-test
   osascript -e 'tell application "Numbers" to launch' >/dev/null 2>&1
@@ -221,9 +221,14 @@ att_fcp_open_project() {
   [[ -x $axf && ! $ATT_UI_DIR/att-axfind.swift -nt $axf ]] || swiftc -O "$ATT_UI_DIR/att-axfind.swift" -o "$axf" 2>/dev/null
   fpid=$(att_fcp_pid)
   if [[ -x $axf && -n $fpid ]]; then
-    print "  Looking for '$name' in Final Cut's browser: $("$axf" $fpid "$name" 25)"
-    sleep 4; att_fcp_watch "after the browser search" || return 2
-    att_fcp_has_project "$1" && { print "  Opened '$name' in the timeline (double-clicked it)."; return 0; }
+    # Dec 4 (M6 16GB mini: it found the tile, double-clicked, then gave up 4 s later): under load the project
+    # can take longer to open. Wait up to 16 s after each double-click, and double-click a second time.
+    local dc
+    for dc in 1 2; do
+      print "  Looking for '$name' in Final Cut's browser: $("$axf" $fpid "$name" 25)"
+      for i in {1..8}; do sleep 2; att_fcp_has_project "$1" && { print "  Opened '$name' in the timeline (double-clicked it)."; return 0; }; done
+      att_fcp_watch "after the browser search" || return 2
+    done
   fi
   # (Nov 23: the old step 3, an AppleScript "whose" search of Final Cut's browser, is gone: Final Cut kept
   #  working on it after the 15 s cap killed osascript, which is how the M5 Pro mini locked up.)
@@ -244,6 +249,9 @@ att_fcp_open_project() {
 att_fcp_share() {
   local app=$1 dir=$2 r i
   SHARE_START=""
+  # Dec 4 (M6 MBP, Adam: "I hit export file"): on a loaded Mac the Share clicks can take minutes, and a person
+  # finishing it by hand while the script was still clicking got the master file timed. Say it's hands off.
+  whence att_say >/dev/null && att_say "Hands off. The script is exporting from Final Cut. It will tell you if it needs you."
   open -a "$app"; sleep 2
   app=$(att_fcp_proc "$app")
   # Nov 21 fix: under the stacker's load Final Cut is slow to put focus on the timeline, so the
@@ -273,25 +281,44 @@ att_fcp_share() {
     return \"OK\"
   end tell" 2>&1)
   [[ $r == OK || $r == NODEST ]] && break
-  print "  Share menu: $r (Final Cut still busy, try $try of 12)"; sleep 3
+  print "  Share menu: $r (Final Cut still busy, try $try of 12. Hands off: it will ask you if it needs you)"; sleep 3
   done
   [[ $r == OK ]] || { print "  Share menu: $r"; return 1; }
-  # Share window: click Next
+  # Share window: click Next. Dec 4: only on ONE Share window, and never on an Export File one (the M6 MBP's
+  # 8.7 GB master file: the old loop clicked Next on whatever Share window had a Next button).
   for i in {1..40}; do
     r=$(att_osa_capped 15 "tell application \"System Events\" to tell process \"$app\"
+      set hits to {}
       repeat with w in windows
         try
-          set bs to (buttons of w whose name starts with \"Next\")
-          if (count of bs) > 0 then
-            click item 1 of bs
-            return \"OK\"
-          end if
+          if (count of (buttons of w whose name starts with \"Next\")) > 0 then set end of hits to contents of w
         end try
       end repeat
-      return \"no\"
+      if (count of hits) is 0 then return \"no\"
+      if (count of hits) > 1 then return \"MANY\"
+      set w to item 1 of hits
+      set t to \"\"
+      try
+        set t to (name of w) as text
+      end try
+      try
+        repeat with s in static texts of w
+          try
+            set t to t & \" | \" & ((value of s) as text)
+          end try
+        end repeat
+      end try
+      if t contains \"Export File\" or t contains \"Master File\" then return \"WRONG \" & t
+      click item 1 of (buttons of w whose name starts with \"Next\")
+      if t contains \"Apple Devices 4K\" then return \"OK\"
+      return \"OK? \" & t
     end tell")
-    [[ $r == OK ]] && break; sleep 0.5
+    [[ $r == OK* || $r == WRONG* || $r == MANY ]] && break; sleep 0.5
   done
+  [[ $r == WRONG* ]] && { print "  !! The open Share window is Export File, not Apple Devices 4K (${r#WRONG }). Not touching it."; return 1; }
+  [[ $r == MANY ]] && { print "  !! More than one Share window is open in Final Cut. Not touching them."; return 1; }
+  [[ $r == "OK? "* ]] && print "  (Share window name: ${${r#OK? }:0:120})"
+  [[ $r == OK* ]] && r=OK
   [[ $r == OK ]] || { print "  Couldn't find the Next button."; return 1; }
   sleep 2
   # Save sheet: go to the folder, then Save
@@ -312,13 +339,52 @@ att_fcp_share() {
   local d f
   for i in {1..90}; do
     [[ -n $(print -l "$dir"/*(N.)) ]] && { rm -f "$mark"; return 0; }
-    for d in $HOME/Documents $HOME/Movies $HOME/Desktop; do
+    for d in $HOME/Downloads $HOME/Documents $HOME/Movies $HOME/Desktop; do   # Dec 4: Downloads too (Adam saves there by hand)
       f=$(find "$d" -maxdepth 1 -type f -newer "$mark" \( -iname '*.mp4' -o -iname '*.mov' -o -iname '*.m4v' \) 2>/dev/null | head -1)
       [[ -n $f ]] && { ATT_EXPORT_DIR=$d; ATT_EXPORT_FILE=$f; print "  Final Cut saved to ${d:t} instead of Export: timing it there."; rm -f "$mark"; return 0; }
     done
     sleep 1
   done
-  rm -f "$mark"; print "  Nothing showed up in Export, Documents or Movies."; SHARE_START=""; return 1
+  rm -f "$mark"; print "  Nothing showed up in Export, Downloads, Documents, Movies or Desktop."; SHARE_START=""; return 1
+}
+
+# Dec 4 (M6 MBP Real Day creator, Adam: "I hit export file"): when the script can't do the Share clicks, ask
+# for them by hand with the exact option and folder, then wait for the file. Sets ATT_EXPORT_DIR and HAND_FIRST
+# (epoch the first file showed up), plus ATT_EXPORT_FILE if it was saved outside $1.
+# 0 = an export showed up, 1 = assist mode off / walk-away run / nobody exported within ATT_ASSIST_MAX s.
+att_fcp_share_prompt() {
+  print "\n  ############################################################"
+  print "  ## YOUR TURN: export from Final Cut by hand"
+  print "  ##   1. If a Share window is already open in Final Cut, click Cancel."
+  print "  ##   2. File > Share > Apple Devices 4K...   (NOT Export File)"
+  print "  ##   3. Click Next."
+  print "  ##   4. Save it in Downloads > Adam Talks Tech Tests > Export."
+  print "  ## Nothing to press in Terminal: the clock starts when the file appears."
+  print "  ############################################################"
+}
+att_fcp_share_by_hand() {   # $1 = Export folder
+  local dir=$1 t0=$EPOCHSECONDS last=-999 k=0 mark d f
+  [[ ${ATT_ASSIST:-1} == 0 || -n $ATT_UNATTENDED ]] && return 1
+  mkdir -p "$dir"; mark=$(mktemp); touch "$mark"
+  ATT_EXPORT_DIR=$dir; ATT_EXPORT_FILE=""; HAND_FIRST=""
+  att_fcp_share_prompt
+  while (( EPOCHSECONDS - t0 < ${ATT_ASSIST_MAX:-600} )); do
+    if (( EPOCHSECONDS - last >= 60 )); then
+      afplay /System/Library/Sounds/Glass.aiff 2>/dev/null &
+      att_say "Your turn in Final Cut. File, Share, Apple Devices 4K, not Export File. Click Next, then save it in the Export folder."
+      last=$EPOCHSECONDS
+    fi
+    [[ -n $(print -l "$dir"/*(N.)) ]] && { HAND_FIRST=$EPOCHREALTIME; rm -f "$mark"; print "  Got it. Hands off, timing the export."; return 0; }
+    if (( k++ % 8 == 0 )); then
+      for d in $HOME/Downloads $HOME/Documents $HOME/Movies $HOME/Desktop; do
+        f=$(find "$d" -maxdepth 1 -type f -newer "$mark" \( -iname '*.mp4' -o -iname '*.mov' -o -iname '*.m4v' \) 2>/dev/null | head -1)
+        [[ -n $f ]] && { HAND_FIRST=$EPOCHREALTIME; ATT_EXPORT_DIR=$d; ATT_EXPORT_FILE=$f; rm -f "$mark"
+          print "  It's saving to ${d:t}, not Export. Timing it there this once (hands off)."; return 0; }
+      done
+    fi
+    sleep 0.25
+  done
+  rm -f "$mark"; print "  !! No export showed up in $(( ${ATT_ASSIST_MAX:-600} / 60 )) min: no Final Cut time this run."; return 1
 }
 
 # ---------- Nov 30: ASSIST MODE ----------
