@@ -1,6 +1,6 @@
 #!/bin/zsh
 # =============================================================================
-#  att-lr-exports.zsh  -  Lightroom Classic exports 500 / 200 / 50, back to back (v2, Nov 30 2026)
+#  att-lr-exports.zsh  -  Lightroom Classic exports 500 / 200 / 50, back to back (v3, Dec 4 2026: menu click fixed)
 # =============================================================================
 #  Lightroom times ITSELF: a small Lightroom plugin ("ATT Export Test", in Lightroom Plugin/) exports
 #  the first 500, 200 and 50 photos of the open catalog with fixed settings (JPEG 100, full size, sRGB,
@@ -65,19 +65,33 @@ zsh "$TOOLS/att-lr-fill.zsh"
 
 # 2. Cool, quiet Mac (other apps quit, heat back to Nominal), then start the test from the menu (or ask once)
 ATT_KEEP="$LRPROC${ATT_KEEP:+,$ATT_KEEP}" att_cooldown   # Nov 30: the Clean vs Loaded test keeps Safari + LM Studio open
-print "Starting: Library > Plug-in Extras > ATT Export Test (500 / 200 / 50)"
+print "Starting: File > Plug-in Extras > ATT Export Test (500 / 200 / 50)"
 # Nov 30: after a restart Lightroom takes a while to open the catalog; keep trying the menu for up to 3 min
+# Dec 4 (Adam: "the Lightroom test still doesnt work with clicking the thing"): the menu path was missing
+#  "menu bar item", so the click never worked. Now tries File > Plug-in Extras (there in every module)
+#  then Library > Plug-in Extras (Library module only), and says why if macOS blocks the click.
+LRERR=""
 for try in {1..36}; do
   [[ -s $RES ]] && break   # already started (e.g. clicked by hand): never start a second run
   osascript -e "tell application \"$LRPROC\" to activate" >/dev/null 2>&1; sleep 1
-  osascript -e "tell application \"System Events\" to tell process \"$LRPROC\"
-    click menu item \"ATT Export Test (500 / 200 / 50)\" of menu 1 of menu item \"Plug-in Extras\" of menu \"Library\" of menu bar 1
-  end tell" >/dev/null 2>&1
+  LRERR=$(osascript 2>&1 >/dev/null <<OSA
+tell application "System Events" to tell process "$LRPROC"
+  set itemName to "ATT Export Test (500 / 200 / 50)"
+  try
+    click menu item itemName of menu 1 of menu item "Plug-in Extras" of menu 1 of menu bar item "File" of menu bar 1
+  on error
+    click menu item itemName of menu 1 of menu item "Plug-in Extras" of menu 1 of menu bar item "Library" of menu bar 1
+  end try
+end tell
+OSA
+)
   for i in {1..4}; do [[ -s $RES ]] && break 2; sleep 1; done
 done
+[[ ! -s $RES && $LRERR == *(-1719|-25211|assistive|not allowed)* ]] && \
+  print "** macOS blocked the click: System Settings > Privacy & Security > Accessibility > Terminal ON, then Cmd-Q Terminal and run it again."
 if [[ ! -s $RES ]]; then
   afplay /System/Library/Sounds/Sosumi.aiff 2>/dev/null
-  print "** Couldn't click the menu. In Lightroom: Library > Plug-in Extras > ATT Export Test (500 / 200 / 50)."
+  print "** Couldn't click the menu. In Lightroom: File > Plug-in Extras > ATT Export Test (500 / 200 / 50)."
   print "   (Plug-in not there? File > Plug-in Manager > Add, pick ${DST/#$HOME/~}.) Waiting..."
   for i in {1..600}; do [[ -s $RES ]] && break; sleep 1; done
 fi
