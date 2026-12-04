@@ -141,7 +141,10 @@ E. EXTRAS  (only when a video needs them)
   E5 Memory:            cd ~/Downloads/"Adam Talks Tech Tests"/"Memory Test" && zsh att-tabtest.zsh
   E6 Final Cut 6K stack (by hand): how many 6K clips play together without dropping frames. Add one
         clip at a time; send Claude the most that played clean.
-  E6 Any export timed:  cd ~/Downloads/"Adam Talks Tech Tests"/"Tools" && zsh att-export-timer.zsh "" "FCP export"
+  E6 Final Cut exports, no stopwatch: DOUBLE-CLICK "25 Final Cut Export Timer (no stopwatch)" in Double-Click Tests.
+        Pick 1 (30-min Apple Devices 4K), 2 (30-min Social Media 4K) or 3 (3-min Social Media 4K), Share > Save into
+        the Export folder it opens, press Return in Terminal as you click Save. It stops by itself; send Claude the time.
+  E6 Any other export timed:  cd ~/Downloads/"Adam Talks Tech Tests"/"Tools" && zsh att-export-timer.zsh "" "FCP export"
 
 ==================================================================
 F. DONE WITH A MAC
