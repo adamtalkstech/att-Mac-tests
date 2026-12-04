@@ -46,6 +46,9 @@ Update Scripts.command (in the main folder) keeps these current.
    cache recovery after 10 and 30 min), deep fill only, fuller drive (75%), quick check, or LED log.
    Pick the drive and its name by number. Speed every second, temps if the drive reports them.
    Results in Results/<Mac>/SSD External. Drive empty + APFS first.
+21 Puget Bench (pick an app, hands off)  (Dec 4)
+   Run Order step 12. Pick 1-6 (Resolve, Premiere Pro, Photoshop, Lightroom Classic, After Effects, all five).
+   Laptops on Apple's charger at a desk. Lightroom Classic only while no other Mac runs Lightroom. Uploads the result after.
 22 LM Studio 27B Check  (Dec 1)  1-min report on how LM Studio has the 27B, sent to Claude.
 23 Reset 27B Models  (Dec 1)  Deletes the 27B builds + LM Studio group entry (asks first), recopies from the drive, runs the ladder.
 24 Restore AI Models  (Dec 2)  Copies Qwen 9B + Gemma (24GB+: also Qwen 27B 4-bit + MoE) back from a plugged-in test drive, with live progress. Replaces half-deleted copies. Qwen 9B + Gemma are now never cleared by Free Up Space.
