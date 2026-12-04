@@ -145,7 +145,9 @@ If a test was force-quit:  zsh ~/Downloads/"Adam Talks Tech Tests"/Tools/att-res
           Before a loaner ships: Resolve Help > Deactivate License, sign out of Adobe.
 [ ] 13. Logic: open the Gearspace benchmark project, buffer 256 then 32,
         unmute tracks until overload (Logic Test/LOGIC TEST - READ ME.txt).
-        Log each with:
+        Then the bounce, every time (Dec 4): the 1-min all-MIDI project to
+        uncompressed AIFF at 64 tracks and at 512 tracks, timed.
+        Log tracks and both bounce times with double-click 12, or:
          cd ~/Downloads/"Adam Talks Tech Tests" && zsh "Logic Test/att-logic-log.zsh"
 [ ] 14. Local AI (Qwen 9B + 27B + Gemma, ladder on 32GB+). Drive plugged in.
         Each command copies its model onto this Mac first if it's missing (no

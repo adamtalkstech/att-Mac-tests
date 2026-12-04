@@ -31,7 +31,7 @@ puget-premiere|12|hand|0|MR:Puget Bench for Premiere Pro|Puget Bench for Premier
 puget-ae|12|hand|0|MR:Puget Bench for After Effects|Puget Bench for After Effects (log run 2)|cd ~/Downloads/"Adam Talks Tech Tests"/"Puget Test" && zsh att-puget.zsh run "After Effects"
 puget-ps|12|hand|0|MR:Puget Bench for Photoshop|Puget Bench for Photoshop|cd ~/Downloads/"Adam Talks Tech Tests"/"Puget Test" && zsh att-puget.zsh run "Photoshop"
 puget-lr|12|hand|0|MR:Puget Bench for Lightroom Classic|Puget Bench for Lightroom Classic (one Mac at a time)|cd ~/Downloads/"Adam Talks Tech Tests"/"Puget Test" && zsh att-puget.zsh run "Lightroom Classic"
-logic|13|hand|0|NT:Logic tracks @32;MR:Logic Tracks|Logic tracks, 256 then 32 buffer|cd ~/Downloads/"Adam Talks Tech Tests" && zsh "Logic Test/att-logic-log.zsh"
+logic|13|hand|0|NT:Logic tracks @32;MR:Logic Tracks;MR:Logic Pro X 64 track bounce;MR:Logic Pro X 512 Track Bounce|Logic tracks (256 then 32 buffer) + 64/512-track bounce|cd ~/Downloads/"Adam Talks Tech Tests" && zsh "Logic Test/att-logic-log.zsh"
 cyberpunk|15|hand|0|NT:Cyberpunk native avg fps|Cyberpunk 2077 (4 passes)|zsh ~/Downloads/"Adam Talks Tech Tests"/Tools/att-ready.zsh "Cyberpunk 2077"
 warthunder|16|hand|0|NT:War Thunder avg fps|War Thunder (throwaway run, log the 2nd)|zsh ~/Downloads/"Adam Talks Tech Tests"/Tools/att-ready.zsh "War Thunder"
 stacker|17|hand|0|NT:Stacker: FCP 3-min 4K export|Stacker: restart, closer, restart, stacker|cd ~/Downloads/"Adam Talks Tech Tests"/"Memory Test" && zsh att-stacker.zsh closer

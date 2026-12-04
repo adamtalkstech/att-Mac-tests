@@ -54,7 +54,8 @@ pauses background scanning, waits till the Mac is cool). Press Return in it when
           Or double-click "21 Puget Bench (pick an app, hands off)" and pick the app by number.
           cd ~/Downloads/"Adam Talks Tech Tests"/"Puget Test" && zsh att-puget.zsh run "DaVinci Resolve"
           cd ~/Downloads/"Adam Talks Tech Tests"/"Puget Test" && zsh att-puget.zsh run "Premiere Pro" "Photoshop" "Lightroom Classic" "After Effects"
-[ ] 13. Logic: Gearspace project, buffer 256 then 32, unmute until overload. Log it:
+[ ] 13. Logic: Gearspace project, buffer 256 then 32, unmute until overload.
+        Then the 64 and 512-track bounce to uncompressed AIFF, timed (every time). Log it:
           cd ~/Downloads/"Adam Talks Tech Tests" && zsh "Logic Test/att-logic-log.zsh"
 [ ] 15. Cyberpunk 2077: drag "Adam Talks Tech Games" into Downloads, Steam > Storage >
         Add Drive > that Steam Library. Built-in benchmark, 4 passes. Screenshot each.
