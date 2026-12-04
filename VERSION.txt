@@ -1,3 +1,4 @@
+Dec 4 2026 3:40 PM: Run This Next lists fixed: finished Puget/hand reruns no longer stay on the list, and each Mac shows only the hand tests a video still needs (HAND= from Notion Video Blockers). Run Update Scripts.
 Dec 4 2026 3:20 PM: Mac Studio list: all five Puget apps are owed (no Studio Puget runs on 27.2.1), not just Resolve. Lightroom Classic last, one Mac in Lightroom at a time. No script changes.
 Dec 4 2026 3:10 PM: Run This Next clean-data audit: the sheet's RERUN / NOT CLEAN marks decide what #1 runs. 16" Whisper back on, Air Internal SSD needs 85 GB free, iMac 30-min Social Media 4K redo later. No script changes.
 Dec 4 2026 2:00 PM: Mac Studio list: walk-away is finished (Red Autumn, Gemma, AI Ladder ran Nov 22 on 27.2.1; Geekbench done Dec 4). Next on the Studio is 21 Puget Bench, DaVinci Resolve. No script changes.

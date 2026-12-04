@@ -64,7 +64,11 @@ SH_REDO=$( [[ -n $key ]] && sec | awk '/^REDO=/ {sub(/^REDO=/,""); print; exit}'
 # REDO= at the top of the all-Macs file (before the first [[Mac]]) applies to every Mac.
 SH_REDO="$SH_REDO $(awk '/^\[\[/ {exit} /^REDO=/ {sub(/^REDO=/,""); print; exit}' "$ALL")"
 SH_SKIP=$( [[ -n $key ]] && sec | awk '/^SKIPT=/ {sub(/^SKIPT=/,""); print; exit}')
-SH_WALK=(); SH_HAND=(); SH_NOTE=""; SH_ROWNAMES=(); SH_FROMSHEET=()
+# Dec 4 (Adam: "a lot of these run sheets just seem wrong"): HAND=<keys> = the hand-run tests a video still
+# needs on this Mac (same list as Notion's Video Blockers). Only those show; other blank hand cells (War Thunder,
+# idle RAM, BRAW...) stay off the list. HAND=none = no hand tests. No HAND= line = every blank hand cell (old way).
+SH_HANDOK=$( [[ -n $key ]] && sec | awk '/^HAND=/ {sub(/^HAND=/,""); print; exit}')
+SH_WALK=(); SH_HAND=(); SH_NOTE=""; SH_ROWNAMES=(); SH_FROMSHEET=(); SH_SKIPH=()
 if [[ -n $SH_ROWS ]]; then
   r_mr=${${(M)${=SH_ROWS}:#MR:*}#MR:}; r_nt=${${(M)${=SH_ROWS}:#NT:*}#NT:}
   mkdir -p $HOME/.att
@@ -87,9 +91,10 @@ if [[ -n $SH_ROWS ]]; then
         ROW\|*) SH_ROWNAMES+=("${${ln#ROW|}/|/: }") ;;
         WALK\|*) SH_WALK+=("${${ln#WALK|}%%|*}"); [[ ${ln##*|} == redo ]] || SH_FROMSHEET+=("${${ln#WALK|}%%|*}") ;;
         HAND\|*) SH_HAND+=("${ln#HAND|}") ;;
+        SKIPH\|*) SH_SKIPH+=("${ln#SKIPH|}") ;;
       esac
     done < <(osascript -l JavaScript "$TOOLS/att-sheet-gaps.js" $HOME/.att/sheet_MR.csv $HOME/.att/sheet_NT.csv \
-               "$TOOLS/att-tests-catalog.txt" "${r_mr:-0}" "${r_nt:-0}" "$ram" "$SH_REDO" "$SH_SKIP" 2>/dev/null)
+               "$TOOLS/att-tests-catalog.txt" "${r_mr:-0}" "${r_nt:-0}" "$ram" "$SH_REDO" "$SH_SKIP" "$SH_HANDOK" 2>/dev/null)
   fi
 fi
 if [[ " $GO " == *" sheet "* ]]; then
@@ -206,6 +211,7 @@ LINE="============================================================"
         else mark="✓  on the sheet"; (( local_n_ok++ )); fi
       else
         if [[ -n ${HANDK[$ck]} ]]; then mark="✋  do by hand"; (( local_n_todo++ ))
+        elif (( ${SH_SKIPH[(Ie)$ck]} )); then mark="–  no video needs it on this Mac"
         else mark="✓  on the sheet"; (( local_n_ok++ )); fi
       fi
       CL+=("$sk"$'\t'"$(printf '   %-4s %-40s %s' "$cst" "${clabel[1,40]}" "$mark")")
@@ -256,7 +262,7 @@ LINE="============================================================"
     D_CLOSER=0 D_STACKER=0 D_RESP=0 D_DT=0
     dn "Memory/stacker_closer_*.txt" closer && D_CLOSER=1; dn "Memory/stacker_stacker_*.txt" stacker && D_STACKER=1
     dn "Memory/responsiveness_*.txt" responsiveness && D_RESP=1; dn "Image Tests/*" drawthings && D_DT=1
-    sec | grep -v '^NAME=\|^GO=\|^SINCE\|^ROWS=\|^REDO=\|^SKIPT=' | awk -v c=$D_CLOSER -v st=$D_STACKER -v r=$D_RESP -v dt=$D_DT '
+    sec | grep -v '^NAME=\|^GO=\|^SINCE\|^ROWS=\|^REDO=\|^SKIPT=\|^HAND=' | awk -v c=$D_CLOSER -v st=$D_STACKER -v r=$D_RESP -v dt=$D_DT '
       /att-stacker.zsh closer/ && c  {print "      ✓ DONE (closer)"; next}
       /att-stacker.zsh stacker/ && st {print "      ✓ DONE (stacker)"; next}
       /att-responsiveness.zsh/ && r  {print "      ✓ DONE (responsiveness)"; next}
