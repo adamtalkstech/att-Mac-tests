@@ -1,3 +1,4 @@
+Dec 4 (1:15 PM): Real Day (att-realday.zsh): every 5-min check now restarts the YouTube video if it stopped, and the card says how often it was stopped (flags a rerun if more than once). Run This Next, 16GB mini: Real Day creator rerun (REDO plus SINCE 1:10 PM); the 11:44 AM run's video stopped after about 5 min.
 Dec 4 (1:05 PM): Run This Next, M6 MacBook Pro: Real Day creator is back on its walk-away list (REDO plus SINCE 12:45 PM). The 10:40 AM run started hot. No script changes.
 Dec 4 (12:05 PM): Run This Next, MacBook Air: HandBrake, Whisper, Internal SSD, Responsiveness and App RAM are back on its walk-away list (per-test SINCE lines in its section, App RAM added to REDO). Older local results had been counting as done. No script changes.
 Dec 4 (10:35 AM): Run This Next, 14" M5 Max: SINCE moved to Dec 4 10:35 AM. This morning's runs used the wrong (too small) charger, so they show as not done again. No script changes.
