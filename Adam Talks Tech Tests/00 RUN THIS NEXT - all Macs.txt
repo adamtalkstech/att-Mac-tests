@@ -198,7 +198,7 @@ HAND=lightroom logic stacker
 SKIPT=displays ladder moe coding agents
 GO=sheet realday
 REDO=realdaycreator lightroom
-SINCE_realdaycreator=2026-12-04 12:45
+SINCE_realdaycreator=2026-12-04 14:40
 # ^ Dec 4 1:05 PM (Adam): the 10:40 AM Real Day creator run started hot (not cool after 10 min), so it's a rerun.
 #   Only a run after 12:45 PM Dec 4 counts. Let the Mac sit idle first, then #1.
 # Dec 4 3:10 PM: the 1:16 PM cool rerun's upload stopped at 5 of 60 min. If no full card came, #1 runs it again.
