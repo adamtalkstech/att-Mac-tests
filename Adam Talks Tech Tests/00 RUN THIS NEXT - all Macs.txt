@@ -287,7 +287,7 @@ SINCE=2026-11-22 10:00
 GO=sheet ladder
 REDO=logic fcpexports lightroom ssd puget-resolve
 Dec 4: Cinebench (Nov 22 10:43 PM), Xcode and Blender (Dec 4) are already redone on 27.2.1, so they're off this list.
-Dec 4 2:00 PM: walk-away is finished. Red Autumn (Nov 22 7:18 PM, 4m 29.26s), Gemma (Nov 23 6:36 AM, 113.84 tok/s) and AI Ladder (Nov 22 8:35 PM) already count, and Geekbench was done Dec 4, so they're off too. Left: 21 Puget Bench (pick 1, DaVinci Resolve, hands off), then by hand: Final Cut exports (25), Logic tracks + 64/512 bounce (then 12), Lightroom (2, only when no other Mac runs Lightroom), Blackmagic + AJA.
+Dec 4 2:00 PM: walk-away is finished. Red Autumn (Nov 22 7:18 PM, 4m 29.26s), Gemma (Nov 23 6:36 AM, 113.84 tok/s) and AI Ladder (Nov 22 8:35 PM) already count, and Geekbench was done Dec 4, so they're off too. Left: 21 Puget Bench, all five apps (the Studio has no Puget runs on 27.2.1): Resolve, Premiere, After Effects, Photoshop now, hands off; Lightroom Classic last, only when no other Mac runs Lightroom, then by hand: Final Cut exports (25), Logic tracks + 64/512 bounce (then 12), Lightroom (2, only when no other Mac runs Lightroom), Blackmagic + AJA.
 DESKTOP REDO (Nov 22): its Main Results are from October. Everything again on 27.2.1 to line up with the 14" and 16" M5 Max.
 FIRST: Update Scripts, macOS 27.2.1 (same as the laptops), auto-updates off, restart, 15 min idle, version card (att-versions.zsh).
    Lightroom and Puget Bench for Lightroom Classic: only while no other Mac is running Lightroom.
