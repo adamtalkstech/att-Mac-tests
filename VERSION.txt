@@ -1,3 +1,4 @@
+Dec 4 2026 5:10 PM: Lightroom: #2 runs only the 500/200/50 exports; previews and AI Denoise 1 + 50 are timed by hand (list label fixed). No script changes.
 Dec 4 2026 5:20 PM: 14" M5 Max: Diffusion Bee added to its hand list for the Dec 16 video (M5 Max Mac Studio vs M5 Max PROLED MacBook Pro). Run Update Scripts.
 Dec 4 2026 5:00 PM: MacBook Air: Red Autumn and Real Day everyday rerun cool (the Dec 3 runs were heat-soaked). #1 queues both. Run Update Scripts.
 Dec 4 2026 4:55 PM: Final Cut project check fix (14" M5 Max said no project although Adam opened it). The script now looks at every Final Cut process and uses the one with windows, and prints what it saw when the check fails. Run Update Scripts.
