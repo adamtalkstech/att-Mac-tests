@@ -183,7 +183,8 @@ while (( EPOCHSECONDS - T0 < DURATION )); do
   a=${APPS[$(( n % ${#APPS} + 1 ))]}
   read ms rc <<< "$(probe_app "$a")"; rec switch "$a" $ms $rc
   if (( n % 5 == 0 )); then
-    q=$(safari_js 1 "var v=document.querySelector('video'); v? (v.getVideoPlaybackQuality().droppedVideoFrames+'/'+v.getVideoPlaybackQuality().totalVideoFrames+'/'+(v.paused?'paused':'playing')) : 'none'")
+    # Dec 4: if the video stopped (16GB mini creator run played ~5 of 60 min), say so and start it again
+    q=$(safari_js 1 "var v=document.querySelector('video'); v? (v.getVideoPlaybackQuality().droppedVideoFrames+'/'+v.getVideoPlaybackQuality().totalVideoFrames+'/'+(v.paused?(v.play(),'paused'):'playing')) : 'none'")
     rec youtube frames "${q:-?}" 0
     k=$(( (n / 5) % 20 + 2 ))
     r=$(osascript -e "tell application \"Safari\" to set current tab of window 1 to tab $k of window 1" -e 'delay 2' -e "tell application \"Safari\" to do JavaScript \"window.__att?'kept':'reloaded'\" in tab $k of window 1" 2>/dev/null)
@@ -242,6 +243,7 @@ read A_SET W_SET N_SET <<< "$(sw_stats 10 999)"
 YT=$(awk -F, '$3=="youtube"{v=$5} END{gsub(/"/,"",v); print v}' "$PCSV"); YD=${YT%%/*}; YTOT=$(print -r -- "$YT" | cut -d/ -f2)
 YPCT=$( [[ $YD == <-> && $YTOT == <-> && $YTOT -gt 0 ]] && awk -v d=$YD -v t=$YTOT 'BEGIN{printf "%.2f", d*100/t}' || print "?")
 OLD_RL=$(grep -c ',oldtab,.*reloaded' "$PCSV"); OLD_N=$(grep -c ',oldtab,' "$PCSV")
+YT_STOP=$(grep -c ',youtube,.*paused' "$PCSV"); YT_N=$(grep -c ',youtube,' "$PCSV")
 _y=$(val 'Seconds in yellow'); _r=$(val 'Seconds in red'); WORST=green; (( ${_y:-0} > 0 )) && WORST=yellow; (( ${_r:-0} > 0 )) && WORST=red
 SWAP=$(awk -v a="$(val 'Peak swap GB')" -v b="$(val 'Swap at start GB')" 'BEGIN{if(a=="")print "?"; else printf "%.1f", a-b}')
 {
@@ -255,6 +257,8 @@ print "   first 10 min avg ${A_FIRST} ms  ->  last 10 min avg ${A_LAST} ms   (no
 print "   settled (minute 10 on): avg ${A_SET} ms, worst ${W_SET} ms over ${N_SET} switches"
 (( NOANS * 4 > N_ALL + NOANS )) && print "!! More than 1 in 4 app checks got no answer ($NOANS_BY): the average leaves those apps out. run it again."
 print "YouTube (Safari, muted, looping): ${YD:-?} of ${YTOT:-?} frames dropped (${YPCT}%)"
+(( YT_STOP > 0 )) && print "YouTube was found stopped at $YT_STOP of $YT_N checks (started again each time)."
+(( YT_STOP > 1 )) && print "!! YouTube kept stopping, so the day was lighter than on the other Macs: run it again."
 print "Old Safari tabs macOS threw away: $OLD_RL of $OLD_N checks"
 (( ${#QT} )) && print "Qwen 9B tok/s: start ${QT[1]}  ->  end ${QT[-1]}   (all: ${(j:, :)QT})"
 [[ $PILE == (creator|work) ]] && print "Final Cut 3-min export at the end of the day: ${EXP:-?} s"
