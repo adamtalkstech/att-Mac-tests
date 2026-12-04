@@ -135,9 +135,10 @@ Draw Things first time: install it (Mac App Store), open once, Settings > API Se
 [[MAX-14]]
 NAME=14" M5 Max PROLED (B&H loaner)
 ROWS=MR:31 NT:16
-HAND=fcpexports lightroom logic cyberpunk stacker drawthings diffusionbee
+HAND=puget-lr fcpexports lightroom logic cyberpunk stacker drawthings diffusionbee
 SKIPT=displays
 SINCE=2026-12-04 10:35
+Dec 4 4:05 PM: Puget Bench for Lightroom Classic is back on (Adam: "We need to redo the laptops then"). The 2:24 PM 9,673 exported 2-3x slower than the Studio, so it is out of Main Results. Apple's charger, nothing else open, after the MacBook Air's Lightroom, before the 16".
 Dec 4 5:20 PM: Diffusion Bee added for the Dec 16 video (M5 Max Mac Studio vs M5 Max PROLED MacBook Pro). That video also needs Final Cut 6K + 3-min export, Lightroom previews + 50/200/500 and Logic 64/512 + tracks, all already on this list.
 Dec 4: this morning's runs were on the wrong (too small) charger and don't count. Swap to Apple's big charger, then run again.
 Dec 4 3:35 PM: all five Puget apps, Cinebench and Magnetic Mask (23.94 s) are done and on the sheet.
@@ -160,9 +161,10 @@ FIRST TIME ON THIS MAC (only if not done yet):
 [[MAX-16]]
 NAME=16" M5 Max PROLED (B&H loaner)
 ROWS=MR:32 NT:17
-HAND=stacker fcpexports magmask lightroom logic cyberpunk
+HAND=puget-lr stacker fcpexports magmask lightroom logic cyberpunk
 SINCE=2026-11-21 22:05
 GO=sheet
+Dec 4 4:05 PM: Puget Bench for Lightroom Classic is back on (Adam: "We need to redo the laptops then"). The Nov 20 11,441 was partly on a dock and exported 2-3x slower than the Studio, so it is out of Main Results. Apple's charger, nothing else open, after the 14".
 Apple's charger, on a desk (the Nov 21 couch runs don't count: stacker + responsiveness are reruns).
 Dec 4 3:10 PM: Real Day everyday is done (11:16 AM, clean). Whisper is back on: its New Tests cells are marked RERUN
    (Nov 22 ran on the old kit with Final Cut, Logic and Safari open). Close every app before #1.
