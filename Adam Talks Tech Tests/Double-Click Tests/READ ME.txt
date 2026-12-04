@@ -3,7 +3,7 @@ Double-click any of these to run it (Terminal opens and runs it; nothing to type
 1 Walk-Away Tests     every walk-away test this Mac still needs (Run This Next)
 2 Lightroom Exports   500 / 200 / 50 back to back, Lightroom times itself (catalog with the 500 RAWs open first)
 3 Upload Results      Puget CSVs + any results not sent yet
-4 Free Up Space       shows what's using space, asks before clearing (not right before a queue)
+4 Free Up Space       shows what's using space (Trash + Time Machine snapshots that hold erased files, biggest folders and which are safe), how much the Internal SSD test needs (25% of the drive), asks before clearing (not right before a queue)
 5 / 6 Stacker         RAM test: restart, closer; restart, stacker
 10 Clean vs Loaded   THE RAM test: RAW photos (Apple), HandBrake, Qwen on an empty Mac vs with 80 tabs + Qwen loaded (25-30 min, no Adobe)
 9 Wake Background    Final Cut / Numbers / Logic won't open, even by hand? this wakes the services tests pause
@@ -54,3 +54,4 @@ Update Scripts.command (in the main folder) keeps these current.
 23 Reset 27B Models  (Dec 1)  Deletes the 27B builds + LM Studio group entry (asks first), recopies from the drive, runs the ladder.
 24 Restore AI Models  (Dec 2)  Copies Qwen 9B + Gemma (24GB+: also Qwen 27B 4-bit + MoE) back from a plugged-in test drive, with live progress. Replaces half-deleted copies. Qwen 9B + Gemma are now never cleared by Free Up Space.
 25 Final Cut Export Timer (no stopwatch)  (Dec 4)  Run Order E6. Pick 1 30-min Apple Devices 4K, 2 30-min Social Media 4K, 3 3-min Social Media 4K. Moves old exports out of Export, opens it, then press Return as you click Save in Final Cut. Stops by itself when the file stops changing (30 s quiet, not counted).
+26 Pick Walk-Away Tests (run just these, hands off)  (Dec 4)  Type the numbers of the walk-away tests you want, e.g. 2 6 = Red Autumn (9b) + Qwen 9B (14a), 10 = Internal SSD (20). Same as #1 (password once, cooldowns, frees space, copies test files back from a drive, live progress, uploads at the end), just the ones you pick.

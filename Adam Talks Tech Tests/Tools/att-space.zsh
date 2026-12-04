@@ -1,6 +1,6 @@
 #!/bin/zsh
 # =============================================================================
-#  att-space.zsh - free up SSD space on a TEST Mac (v2, Nov 23 2026)
+#  att-space.zsh - free up SSD space on a TEST Mac (v3, Dec 4 2026)
 # =============================================================================
 #  zsh att-space.zsh            full cleanup: one y/n for the safe stuff, then asks item by item
 #  zsh att-space.zsh auto       no questions: things the tests rebuild, models this Mac can't run,
@@ -19,6 +19,11 @@
 #     render files, Whisper/pip/Hugging Face caches, duplicate model copies, old copies of the test kit,
 #     macOS installers in Applications, Time Machine snapshots (one by one, then re-checked)
 #   - writes what it freed to Results/space-log.txt
+#  v3 (Dec 4, MacBook Air showed 26 GB free after Adam erased a bunch and restarted): says how much the
+#   Internal SSD test (step 20) needs on THIS Mac (25% of the drive, at least 85 GB: 125 GB on a 512GB Mac),
+#   says up front that erased files stay on the Mac while Trash or Time Machine local snapshots hold them,
+#   also offers Draw Things models and Lightroom test previews, and whenever the Mac is still short it
+#   lists the biggest space users with what each one is and whether it's safe to delete.
 #  Never touches: Results, the scripts, Photos, Mail, Documents/Desktop, anything on a drive.
 # =============================================================================
 MODE=${1:-ask}; [[ $MODE == (ask|auto|report) ]] || { print "Use:  zsh att-space.zsh   |   auto   |   report"; exit 1; }
@@ -34,7 +39,14 @@ gb()  { df -k / | awk 'NR==2{printf "%.0f", $4/1048576}'; }
 kb()  { du -skx "$@" 2>/dev/null | awk '{s+=$1} END{print s+0}'; }
 fmt() { awk -v k=$1 'BEGIN{printf "%.1f", k/1048576}'; }
 START=$(gb); FREED=0; typeset -a FAILED DONE
-print "ATT space check on $(scutil --get ComputerName 2>/dev/null) (${RAM}GB RAM): ${START} GB free   [mode: $MODE]\n"
+# Dec 4: the Internal SSD test (step 20) only counts at 75% full or less, and the walk-away aims for
+# 25% of the drive free, at least 85 GB (same math as att-queue.zsh): 125 GB on a 512GB Mac.
+SSDGB=$(( $(df -k / | awk 'NR==2{print int($2/1048576)}') / 4 + 2 )); (( SSDGB < 85 )) && SSDGB=85
+print "ATT space check on $(scutil --get ComputerName 2>/dev/null) (${RAM}GB RAM): ${START} GB free   [mode: $MODE]"
+(( START < SSDGB )) && print "The Internal SSD test (step 20) needs ${SSDGB} GB free on this Mac: $(( SSDGB - START )) GB to go."
+TN=$(tmutil listlocalsnapshotdates / 2>/dev/null | grep -cE '^[0-9]{4}-'); TK=$(du -skx $HOME/.Trash 2>/dev/null | awk '{print $1+0}')
+(( TN || TK > 1048576 )) && print "Erased files still take space while they sit in the Trash ($(awk -v k=${TK:-0} 'BEGIN{printf "%.1f", k/1048576}') GB) or in Time Machine local snapshots (${TN} on this Mac). A restart clears neither; this tool clears both (snapshots ask for your Mac password)."
+print ""
 
 # ---- safety: only ever delete inside home or the test folder, never Results/scripts/personal folders ----
 okpath() {
@@ -229,6 +241,11 @@ if [[ $MODE != auto ]]; then
     ask "model ${m:t}" "$m"
   done
   [[ -d $HOME/.cache/huggingface ]] && ask "Hugging Face cache (image gen models, redownload)" $HOME/.cache/huggingface
+  # Dec 4: Draw Things models (re-download in Draw Things; test 11 needs its one model back first) and
+  # Lightroom preview caches in the test folder (Lightroom remakes them on the next import)
+  DTM=$HOME/Library/Containers/com.liuliu.draw-things/Data/Documents/Models
+  [[ -d $DTM && "|${ATT_KEEP}|" != *"|drawthings|"* ]] && ask "Draw Things models (re-download in Draw Things before test 11)" "$DTM"
+  for f in "$ROOT/Lightroom Test"/**/*Previews.lrdata(N/); do ask "Lightroom previews ${f:t} (remade on the next import)" "$f"; done
   G="$HOME/Downloads/Adam Talks Tech Games"
   if [[ -d $G && "|${ATT_KEEP}|" != *"|Games|"* ]]; then
     gdrv=""; for d in /Volumes/*/"Adam Talks Tech Games"(N/); do (( $(kb "$d") >= $(kb "$G") * 98 / 100 )) && { gdrv=${${d#/Volumes/}%%/*}; break; }; done
@@ -264,9 +281,36 @@ if (( ${#FAILED} )); then
   (( NEEDFDA )) && print "  FIX: System Settings > Privacy & Security > Full Disk Access > turn on Terminal, quit Terminal, run this again."
 fi
 (( END - START < $(( FREED / 1048576 )) - 3 )) && print "Note: macOS can take a minute to show freed space (APFS frees it in the background). Finder may show more 'available' than this: that's purgeable space macOS only frees when something asks for it."
-if (( END < 45 )); then
-  print "\nStill under 45 GB: the Internal SSD test (step 20) needs 40 GB, the stacker needs 60. Biggest folders:"
-  du -skx $HOME/*(N/) $HOME/Downloads/*(N/) "$ROOT"/*(N/) "$ROOT/AI Tests"/*(N/) $HOME/.lmstudio/models/*/*(N/) $HOME/Library/*(N/) $HOME/Library/Containers/*(N/) $HOME/Library/Application\ Support/*(N/) 2>/dev/null | sort -rn | head -10 | awk '{printf "  %6.1f GB  %s\n", $1/1048576, $2}' | sed "s#$HOME#~#"
+if (( END < SSDGB )); then
+  # Dec 4: biggest space users with what each is and whether it's safe to delete (nothing here is deleted)
+  print "\nStill $(( SSDGB - END )) GB short of the ${SSDGB} GB the Internal SSD test (step 20) needs. Biggest space users:"
+  what() {   # $1 path -> what it is and whether it's safe
+    local p=$1
+    case $p in
+      $HOME/.Trash) print "Trash: safe, empty it";;
+      $HOME/.lmstudio/models/*) core_model ${p:t} && print "AI model every Mac's tests use: keep" || print "AI model: safe, the walk-away copies it back from the test drive (or 24 Restore AI Models)";;
+      $HOME/.lmstudio*|$HOME/.cache/lm-studio*) print "LM Studio models: safe except Qwen 9B + Gemma 4B (24 Restore AI Models puts them back)";;
+      *com.liuliu.draw-things*) print "Draw Things models: safe, re-download in Draw Things before test 11";;
+      *Previews.lrdata) print "Lightroom previews: safe, remade on the next import";;
+      "$ROOT"|"$ROOT/Results"*|"$ROOT/Tools"*) print "test kit + results: keep";;
+      "$ROOT"/*) print "test files: safe if a test drive has a copy (plug it in and run this again, it clears it by itself)";;
+      $HOME/Downloads/"Adam Talks Tech Games"*) print "games: safe if the test drive has a copy";;
+      $HOME/Library/Developer*) print "Xcode files: safe, rebuilt by the tests";;
+      $HOME/Library/Caches*) print "caches: safe";;
+      $HOME/Library/Containers*|$HOME/Library/Application\ Support*|$HOME/Library/Group\ Containers*) print "app data: check which app before deleting";;
+      $HOME/Library/Mobile\ Documents*) print "iCloud Drive files kept on this Mac: yours, check by hand";;
+      $HOME/Library/Messages*|$HOME/Library/Mail*) print "Messages/Mail: yours, not touched";;
+      $HOME/Downloads*) print "Downloads: yours, check by hand";;
+      $HOME/(Movies|Pictures|Music|Documents|Desktop)*) print "your files: check by hand, this tool never deletes them";;
+      *) print "check by hand";;
+    esac
+  }
+  du -skx $HOME/.Trash $HOME/*(N/) $HOME/Downloads/*(N/) "$ROOT"/*(N/) "$ROOT/AI Tests"/*(N/) $HOME/.lmstudio/models/*/*(N/) \
+      $HOME/Library/*(N/) $HOME/Library/Containers/*(N/) $HOME/Library/Group\ Containers/*(N/) $HOME/Library/Application\ Support/*(N/) \
+      $HOME/Library/Containers/com.liuliu.draw-things/Data/Documents/Models(N/) "$ROOT/Lightroom Test"/**/*Previews.lrdata(N/) $HOME/Movies/*(N/) 2>/dev/null \
+    | sort -rn | awk '$1 >= 524288' | head -15 | while read -r k p; do printf "  %6.1f GB  %-58s %s\n" $(( k / 1048576.0 )) "${p/#$HOME/~}" "$(what "$p")"; done
+  (( TN )) && print "  ${TN} Time Machine local snapshot(s): hold files you erased (size unknown); this tool deletes them (Mac password)"
+  print "  Finder's 'available' can be higher than this: it counts purgeable space macOS frees only when something asks for it. The SSD test goes by real free space."
 fi
 if [[ $MODE != report ]]; then
   mkdir -p "$ROOT/Results"
