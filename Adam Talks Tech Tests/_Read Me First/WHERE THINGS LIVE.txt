@@ -20,6 +20,9 @@ ON THIS MAC / IN THIS REPO
   Upload receiver code .... Tools/upload/ATT-Upload.gs (the key is NEVER in this repo).
   /mac-tests page code .... Tools/site/
   Big files ............... test drives only (models, footage, Puget assets, games, projects).
+  External SSD results .... Results/<Mac name>/SSD External + ssd-deep-results.csv (NOT auto-logged),
+                            and Desktop > ATT SSD Tests.
+  Installer links ......... _Read Me First/INSTALLER LINKS.txt
 
 WHERE RESULTS GO (uploads, automatic once a Mac is set up)
   Sheet "Adam Talks Tech Mac Tests":
@@ -28,7 +31,9 @@ WHERE RESULTS GO (uploads, automatic once a Mac is set up)
     Main Results / New Tests ... the numbers that count (one row per Mac; Mac Map = which row)
     Auto Log ........ every auto-logged write, and every card that was HELD (not written)
     Experiments ..... experiment results only
+    Runs Log, Test Downloads ... run history and test download info
   Drive: ATT Test Results/<Mac> [hardware ID]/ (zipped logs) and Puget Results/<Mac>/
+  Spec screenshots (before a loaner ships): a "Spec screenshots" folder in that video's folder.
   Other sheets: "Adam Talks Tech Mac SSD Speed Tests" (external drives),
                 "Adam Talks Tech iPad Tests".
 
@@ -47,6 +52,10 @@ BLOCKERS (Adam's Notion, under Mac Testing Plan)
   Test plans: Mac Testing Plan (all plans), RAM Test v2, Image Gen Tests.
   Loaners and return dates: B&H Loaner Tracker (Notion).
   Public method page: adamtalks.tech/how-i-test-macs/
+  Also in Notion: Test Findings by Video, the Comment Fix List (fixes owed on published videos),
+      SSD Test Suite, New Mac Test Setup, Software Licenses (what to deactivate before a loaner
+      ships) and the planning pages that set film, upload and return dates. Each video's pipeline
+      card also keeps its own rerun notes and [X] placeholders.
 
 WHEN SOMETHING CHANGES
   Script or run-order change ... GitHub, then Update Scripts on each Mac. Log it in CHANGE LOG.txt
