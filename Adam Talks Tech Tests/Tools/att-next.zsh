@@ -202,8 +202,11 @@ LINE="============================================================"
     for h in $SH_HAND; do HANDK[${h%%|*}]=1; done
     while IFS='|' read -r ck cst ckind cram ccols clabel ccmd; do
       [[ -z $ck || $ck == \#* ]] && continue
-      [[ $cst == E* ]] && continue                       # extras (E1-E6) only when a video needs them
-      sk=${cst//[^0-9]/}; sk=$(printf "%03d%s" ${sk:-0} ${cst//[0-9]/})
+      # extras (E1-E6) only when a video needs them on this Mac. Dec 10 (Adam: "Why is Final Cut export speed
+      # not on the run sheets?"): an extra on this Mac's HAND= list (Final Cut exports, Lightroom, Diffusion Bee)
+      # was skipped here too, so it never showed in this table. Now it shows, after the numbered steps.
+      if [[ $cst == E* ]]; then [[ " $SH_HANDOK " == *" $ck "* || -n ${HANDK[$ck]} ]] || continue; sk="900$cst"
+      else sk=${cst//[^0-9]/}; sk=$(printf "%03d%s" ${sk:-0} ${cst//[0-9]/}); fi
       if [[ " $SH_SKIP " == *" $ck "* ]]; then mark="–  skipped on this Mac"
       elif (( cram > 0 && ram < cram )); then mark="–  needs ${cram}GB+ RAM"
       elif [[ $ckind == walk ]]; then
