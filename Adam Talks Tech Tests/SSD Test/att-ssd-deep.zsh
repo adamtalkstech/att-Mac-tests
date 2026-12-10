@@ -1,6 +1,6 @@
 #!/bin/zsh
 # =============================================================================
-#  att-ssd-deep.zsh - external SSD deep test (Run Order step 21, v1.0 Dec 1 2026)
+#  att-ssd-deep.zsh - external SSD tests (Run Order step 21, v1.0 Dec 1 2026, v1.1 Dec 10 2026)
 # =============================================================================
 #  Built for the Samsung P7 vs P9 videos: their spec sheets match, and the only promised difference
 #  shows up AFTER the drive's fast cache (Intelligent TurboWrite) fills. Normal copies stay inside the
@@ -16,6 +16,17 @@
 #   3  Fuller drive     fills to 75%, rests 10 min, reruns sequential + a 100GB write.  ~1 hour on a 2TB.
 #   4  Quick check      baseline + one 100GB write.  ~10 min.
 #   5  LED log          you watch the light, it walks you through each state (2-3 min).
+#  Dec 10 2026 (v1.1, so the P7 / P9 reviews have every number top SSD reviews show):
+#   6  Real copies      the standard 100GB + 500GB folders (~/Claude/SSD Test 100 and SSD Test 500) to the
+#                       drive and back, timed, speed every second. Rests 10 min first.  ~20-40 min.
+#   7  Small files      9,000 photo-library files (~10 GB: RAWs, JPEGs, sidecars) to the drive and back.
+#                       Makes the set once in ~/Claude/SSD Test Small (same files every time).  ~5 min.
+#   8  Camera recording can it keep up like a camera would? Steady 220 MB/s (ProRes 422 HQ 4K60 class),
+#                       500 and 1,000 MB/s, 10 min each, with a 2-second buffer. Counts lost data.  ~35 min.
+#   9  Review run       everything after Blackmagic + AJA, in the official order: 1, then 6, 7, 8.  ~3-5 hrs.
+#  10  Hand checks      iPhone / iPad questions (you try it, it logs your answers).  2 min.
+#  Every run: link speed + TRIM (from System Information), SSDLOG lines that log into the SSD sheet (once the
+#  receiver is updated), and chart files (chart-*.csv, Charts/*-compare.csv + .svg: every drive on one chart).
 #  Optional real-world copy (modes 1, 2, 4): drag a folder (a shoot day) into the window at the start.
 #
 #  Safety: only writes inside ATT-SSD-Deep on the drive you pick and deletes it at the end, even on
@@ -28,7 +39,7 @@ HERE=${0:A:h}; ROOT=${HERE:h}
 DEV=${ATT_SSD_DEV:-}                     # dev-only: run off a Mac with tiny sizes (ATT_SSD_DEV=1 ATT_SSD_DEV_VOL=/tmp/x)
 if [[ -z $DEV ]]; then source "$ROOT/Tools/att-card.zsh"
 else att_card_start() { print "#### CARD: $* ####"; }; att_card_end() { print "####"; }; att_resume_bg() { :; }; att_cooldown() { :; }; fi
-SUITE="ssd-deep 1.0"
+SUITE="ssd-deep 1.1"
 zmodload zsh/datetime
 [[ -n $DEV ]] && sleep() { :; }   # dev-only: no waiting
 MAC=$(scutil --get ComputerName 2>/dev/null || hostname)
@@ -61,10 +72,21 @@ if [[ -z $MODE ]]; then
   print "  3  Fuller drive     (fill to 75%, rest, retest)                        ~1 hr on 2TB"
   print "  4  Quick check      (baseline + one 100GB write)                       ~10 min"
   print "  5  LED log          (watch the status light, 2-3 min)"
+  print "  6  Real copies      (100GB + 500GB folders to the drive and back)      ~20-40 min"
+  print "  7  Small files      (9,000 photo-size files to the drive and back)     ~5 min"
+  print "  8  Camera recording (steady 220 / 500 / 1,000 MB/s, 10 min each)       ~35 min"
+  print "  9  Review run       (1, then 6, 7, 8: everything after Blackmagic + AJA) ~3-5 hrs"
+  print " 10  Hand checks      (iPhone / iPad answers, 2 min)"
   read -r "MODE?Number: "
 fi
-case $MODE in 1|2|3|4|5) ;; *) die "Pick 1-5. Nothing was run." ;; esac
-case $MODE in 1) MODENAME="Full deep test" ;; 2) MODENAME="Deep fill only" ;; 3) MODENAME="Fuller drive" ;; 4) MODENAME="Quick check" ;; 5) MODENAME="LED log" ;; esac
+case $MODE in 1|2|3|4|5|6|7|8|9|10) ;; *) die "Pick 1-10. Nothing was run." ;; esac
+case $MODE in 1) MODENAME="Full deep test" ;; 2) MODENAME="Deep fill only" ;; 3) MODENAME="Fuller drive" ;; 4) MODENAME="Quick check" ;; 5) MODENAME="LED log" ;;
+  6) MODENAME="Real copies (100GB + 500GB)" ;; 7) MODENAME="Small files" ;; 8) MODENAME="Camera recording" ;; 9) MODENAME="Review run (deep test + copies + small files + recording)" ;; 10) MODENAME="Hand checks" ;; esac
+# Dec 10: the Review run is mode 1 plus the new tests after it
+REVIEW=0; [[ $MODE == 9 ]] && { REVIEW=1; MODE=1; }
+DO_COPY=0 DO_SMALL=0 DO_RATE=0
+(( REVIEW )) && { DO_COPY=1; DO_SMALL=1; DO_RATE=1; }
+[[ $MODE == 6 ]] && DO_COPY=1; [[ $MODE == 7 ]] && DO_SMALL=1; [[ $MODE == 8 ]] && DO_RATE=1
 # Dev-only scaling so the logic can be checked off a Mac in seconds (never set on a test Mac)
 SEQMB=5120; RSECS=30; capgb() { [[ -n $DEV && -z $ATT_SSD_BIN ]] && print 1 || print $1; }; restsecs() { [[ -n $DEV ]] && print 5 || print $1; }
 [[ -n $DEV ]] && { SEQMB=64; RSECS=1; }
@@ -100,17 +122,18 @@ print "  1  Samsung P9      2  Samsung P7      3  Samsung T9      4  Oyen U34 Bo
 read -r "d?Number: "
 case $d in 1) NAME="Samsung P9" ;; 2) NAME="Samsung P7" ;; 3) NAME="Samsung T9" ;; 4) NAME="Oyen U34 Bolt" ;;
   *) read -r "NAME?Drive name: "; [[ -z $NAME ]] && NAME=${MEDIA:-${VOL:t}} ;; esac
+BASENAME=$NAME   # Dec 10: the SSD sheet's Drive Name (no size), for SSDLOG lines
 SIZE=$(df -k "$VOL" | awk 'NR==2{t=$2*1024/1e12; if (t>=0.9) printf "%.0fTB", t; else printf "%.0fGB", t*1000}')
 NAME="$NAME $SIZE"
 PORTF=$HOME/.att/ssd-port.txt; LASTPORT=$(cat $PORTF 2>/dev/null)
-if [[ $MODE != 5 ]]; then
+if [[ $MODE != (5|10) ]]; then
   read -r "PORT?Port used (Return = ${LASTPORT:-type it once, e.g. Studio rear TB #1}): "; PORT=${PORT:-$LASTPORT}; [[ -n $PORT ]] && print -r -- $PORT > $PORTF
   read -r "CABLE?Cable (Return = included cable): "; CABLE=${CABLE:-included cable}
 fi
 
 # Real-world copy folder (optional)
 SRC=""
-if [[ $MODE == (1|2|4) ]]; then
+if [[ $MODE == (1|2|4) ]] && (( ! REVIEW )); then
   print "\nOptional real copy: drag a folder (like a shoot day) from this Mac's own SSD into this window,"
   read -r "SRC?then press Return. Or just Return to skip: "
   SRC=${SRC%%[[:space:]]#}; SRC=${(Q)SRC}   # a dragged-in path comes with backslashes before spaces
@@ -120,6 +143,14 @@ fi
 STAMP=$(date +%Y-%m-%d_%H-%M); SAFE=${NAME//[^A-Za-z0-9._-]/_}
 RUN="$OUTROOT/${STAMP}_${SAFE}"; mkdir -p "$RUN"
 T="$VOL/ATT-SSD-Deep"
+source "$HERE/att-ssd-extra.zsh"   # Dec 10: copies, small files, camera recording, hand checks, link + TRIM, sheet lines
+
+# ---- Hand checks (mode 10): you try the drive on iPhone / iPad, it logs your answers -----------------
+if [[ $MODE == 10 ]]; then hand_checks; exit 0; fi
+
+# ---- Link speed + TRIM (Dec 10), and the copy folders / small-files set checked BEFORE you walk away ----
+link_info
+(( DO_COPY )) && copy_prep
 
 # ---- Housekeeping: password, Spotlight off on the drive, keep awake, cleanup on any exit ---------
 SPOT=0; KEEP=""; TEMPPID=""
@@ -134,6 +165,7 @@ fi
 cleanup() {
   [[ -n $TEMPPID ]] && kill $TEMPPID 2>/dev/null
   rm -rf "$T" 2>/dev/null
+  [[ -n $CBDIR ]] && rm -rf "$CBDIR" 2>/dev/null   # Dec 10: copy-back folder on this Mac
   (( SPOT )) && sudo -n mdutil -i on "$VOL" >/dev/null 2>&1
   [[ -n $KEEP ]] && kill $KEEP 2>/dev/null
   att_resume_bg
@@ -262,6 +294,7 @@ case $MODE in
   1) STEPS=5 ;; 2) STEPS=2 ;;
   3) STEPS=3 ;; 4) STEPS=2 ;;
 esac
+(( REVIEW )) && STEPS=8
 
 if [[ $MODE == (1|2|4) ]]; then
   baseline "1/$STEPS"
@@ -284,17 +317,22 @@ fi
 
 if [[ $MODE == 1 ]]; then
   BGB=$(( $(gib "$VOL" 4) - 20 )); (( BGB > 500 )) && BGB=500
-  say "\n[3/5] BACK-TO-BACK: deleted the fill, writing ${BGB} GB again right away (no rest)..."
+  say "\n[3/$STEPS] BACK-TO-BACK: deleted the fill, writing ${BGB} GB again right away (no rest)..."
   run_sus backtoback $BGB; B_LINE=$(sus_line); B_CLIFF=$R_CLIFF B_AVG=$R_AVG
   say "   $B_LINE"
   RGB=$(( TOT / 6 )); (( RGB > 300 )) && RGB=300
-  say "\n[4/5] CACHE RECOVERY after 10 minutes idle, then a ${RGB} GB write..."
+  say "\n[4/$STEPS] CACHE RECOVERY after 10 minutes idle, then a ${RGB} GB write..."
   rest 600 "10 min"; run_sus recover10 $RGB; R10_LINE=$(sus_line); R10_CLIFF=$R_CLIFF R10_AVG=$R_AVG
   say "   $R10_LINE"
-  say "\n[5/5] CACHE RECOVERY after 30 minutes idle, then a ${RGB} GB write..."
+  say "\n[5/$STEPS] CACHE RECOVERY after 30 minutes idle, then a ${RGB} GB write..."
   rest 1800 "30 min"; run_sus recover30 $RGB; R30_LINE=$(sus_line); R30_CLIFF=$R_CLIFF R30_AVG=$R_AVG
   say "   $R30_LINE"
 fi
+
+# ---- Dec 10: the new tests (alone, or after the deep test in the Review run) ------------------------
+(( DO_COPY )) && run_copies
+(( DO_SMALL )) && run_small
+(( DO_RATE )) && run_rates
 
 if [[ $MODE == 3 ]]; then
   FGB=$(( TOT * 75 / 100 - $(gib "$VOL" 3) ))
@@ -331,11 +369,17 @@ CARD="$RUN/card.txt"
   [[ -n $R10_LINE ]] && print "AFTER 10 MIN REST ${RGB} GB: $R10_LINE"
   [[ -n $R30_LINE ]] && print "AFTER 30 MIN REST ${RGB} GB: $R30_LINE"
   [[ -n $Q_LINE ]] && print "${QGB} GB WRITE${PFULL:+ at ${PFULL}% full}: $Q_LINE"
+  extra_card_lines
   print "Drive temp: start ${TEMP0:--} | max ${MAXT} | end ${TEMPEND:--} °C"
-  print "Files: ${RUN:t}/ (per-second CSVs for the charts, temps.csv)"
+  print "Files: ${RUN:t}/ (per-second CSVs, chart-*.csv, temps.csv) | every drive on one chart: Charts/"
+  sheet_lines
   att_card_end; } | tee "$CARD"
 CSVALL="$OUTROOT/ssd-deep-results.csv"
-[[ -f $CSVALL ]] || print "date,suite,mode,drive,media,fs,volume_GB,port,cable,mac,seq_write,seq_read,rnd_qd1_r,rnd_qd1_w,rnd_qd32_r,rnd_qd32_w,copy_GB,copy_s,deep_GB,deep_avg,deep_cache_runs_out_GB,deep_after_cache,deep_worst10s,deep_secs,b2b_GB,b2b_avg,b2b_cache_GB,rec10_GB,rec10_avg,rec10_cache_GB,rec30_avg,rec30_cache_GB,full_pct,write100_line,temp_start,temp_max,temp_end,run_folder" > $CSVALL
-print -r -- "$STAMP,$SUITE,$MODENAME,\"$NAME\",\"$MEDIA\",$FS,$TOT,\"$PORT\",\"$CABLE\",\"$MAC\",$SW,$SR,$R1,$W1,$R32,$W32,$CGB,$CSECS,$DGB,$D_AVG,$D_CLIFF,$D_AFTER,$D_WORST,$D_SECS,$BGB,$B_AVG,$B_CLIFF,$RGB,$R10_AVG,$R10_CLIFF,$R30_AVG,$R30_CLIFF,$PFULL,\"$Q_LINE\",$TEMP0,$MAXT,$TEMPEND,\"${RUN:t}\"" >> $CSVALL
+# Dec 10: new columns go on the end; an older file gets the new header line (its old rows just stop sooner)
+HDR="date,suite,mode,drive,media,fs,volume_GB,port,cable,mac,seq_write,seq_read,rnd_qd1_r,rnd_qd1_w,rnd_qd32_r,rnd_qd32_w,copy_GB,copy_s,deep_GB,deep_avg,deep_cache_runs_out_GB,deep_after_cache,deep_worst10s,deep_secs,b2b_GB,b2b_avg,b2b_cache_GB,rec10_GB,rec10_avg,rec10_cache_GB,rec30_avg,rec30_cache_GB,full_pct,write100_line,temp_start,temp_max,temp_end,run_folder,link,trim,c100_GB,c100_to_s,c100_back_s,c500_GB,c500_to_s,c500_back_s,small_files,small_GB,small_to_s,small_back_s,rec220,rec500,rec1000"
+if [[ ! -f $CSVALL ]]; then print -r -- $HDR > $CSVALL
+elif [[ $(head -1 $CSVALL) != $HDR ]]; then { print -r -- $HDR; tail -n +2 $CSVALL; } > $CSVALL.tmp && mv $CSVALL.tmp $CSVALL; fi
+print -r -- "$STAMP,$SUITE,$MODENAME,\"$NAME\",\"$MEDIA\",$FS,$TOT,\"$PORT\",\"$CABLE\",\"$MAC\",$SW,$SR,$R1,$W1,$R32,$W32,$CGB,$CSECS,$DGB,$D_AVG,$D_CLIFF,$D_AFTER,$D_WORST,$D_SECS,$BGB,$B_AVG,$B_CLIFF,$RGB,$R10_AVG,$R10_CLIFF,$R30_AVG,$R30_CLIFF,$PFULL,\"$Q_LINE\",$TEMP0,$MAXT,$TEMPEND,\"${RUN:t}\",\"$LINK\",\"$TRIM\",$C100_GB,$C100_TO,$C100_BACK,$C500_GB,$C500_TO,$C500_BACK,$SM_N,$SM_GB,$SM_TO,$SM_BACK,\"$RATE220\",\"$RATE500\",\"$RATE1000\"" >> $CSVALL
+zsh "$HERE/att-ssd-chart.zsh" "$OUTROOT" "$RUN" 2>/dev/null && print "Charts: ${RUN:t}/chart-*.csv and Charts/ (every drive, .csv + .svg)"
 print "Saved: $CARD"
 print "All runs: $CSVALL"

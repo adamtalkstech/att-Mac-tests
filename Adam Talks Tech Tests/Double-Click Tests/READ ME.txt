@@ -46,6 +46,9 @@ Update Scripts.command (in the main folder) keeps these current.
    For the Samsung P7 vs P9 (and any external SSD). Pick 1-5: full deep test (fill to 90%, back-to-back,
    cache recovery after 10 and 30 min), deep fill only, fuller drive (75%), quick check, or LED log.
    Pick the drive and its name by number. Speed every second, temps if the drive reports them.
+   Dec 10: also 6 real copies (100GB + 500GB folders, to the drive and back), 7 small files, 8 camera
+   recording (steady 220/500/1,000 MB/s), 9 review run (1 then 6, 7, 8 in one walk-away), 10 iPhone/iPad
+   hand checks. Charts and SSD sheet lines come out of every run.
    Results in Results/<Mac>/SSD External. Drive empty + APFS first.
 21 Puget Bench (pick an app, hands off)  (Dec 4)
    Run Order step 12. Pick 1-6 (Resolve, Premiere Pro, Photoshop, Lightroom Classic, After Effects, all five).
