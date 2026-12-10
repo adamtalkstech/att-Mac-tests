@@ -3,7 +3,9 @@
 # =============================================================================
 #  Real copies (100GB + 500GB folders, to the drive and back), small files, camera recording (steady
 #  write rates), hand checks (iPhone / iPad), link speed + TRIM, and the SSDLOG lines that put the
-#  results in the "Adam Talks Tech Mac SSD Speed Tests" sheet (see Tools/upload/ATT-Upload.gs).
+#  results in the "Adam Talks Tech Mac SSD Speed Tests" sheet. Nothing to set up: the card uploads to the Mac
+#  Tests sheet's Raw Results like every test, and the SSD sheet's Auto Log tab reads the SSDLOG lines from there
+#  (IMPORTRANGE). A NOT CLEAN card is left out. Format: SSDLOG | <Drive Name, no size> | <column header> | <value>
 #  Copies use ditto, the same real file copy the Finder does (every file, its metadata too), so the
 #  times are what a viewer gets dragging the folder. The Mac's file cache is cleared before every copy,
 #  so a copy back reads from the drive, not RAM.
@@ -207,7 +209,7 @@ extra_card_lines() {
   return 0
 }
 
-# ---- SSD sheet lines (Tools/upload/ATT-Upload.gs writes them into the drive's row; NOT CLEAN holds them) ---
+# ---- SSD sheet lines (the SSD sheet's Auto Log tab reads them from Raw Results; NOT CLEAN leaves them out) ---
 sheet_lines() {
   local -a why
   [[ -z $DEV ]] && pmset -g batt 2>/dev/null | grep -q "Battery Power" && why+=("Mac on battery")

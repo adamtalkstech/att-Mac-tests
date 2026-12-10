@@ -27,15 +27,6 @@
  * (WARM-UP, don't log, NOT CLEAN, NOT ANE, a line starting !!, run it again, WRONG PROJECT)
  * is HELD: logged in Auto Log, nothing written. Queue and backfill uploads are skipped
  * (each test already uploads on its own).
- *
- * v3 SSD SHEET (Dec 10 2026): a card line   SSDLOG | <Drive Name> | <column header> | <value>
- * (from SSD Test/att-ssd-deep.zsh) is written into that drive's row of the separate sheet
- * "Adam Talks Tech Mac SSD Speed Tests" (found by name in Drive, tab "Test Results", headers in row 2).
- * The row is the one whose Drive Name matches; a new drive gets a new row under the last drive.
- * A missing column header is added at the end of row 2. Same rules as v2: the old value goes in
- * the cell's note, every line gets an Auto Log row (Tab = "SSD sheet"), and a card with a warning
- * (NOT CLEAN etc.) is HELD. Updating: paste this file, save, then Deploy > Manage deployments >
- * edit (pencil) > Version: New version > Deploy. The /exec URL stays the same.
  */
 
 var MAX_BODY = 40 * 1024 * 1024;      // bytes of JSON
@@ -119,7 +110,6 @@ function doPost(e) {
       sh.appendRow([new Date(), cell_(d.mac), cell_(/^[0-9a-f]{8}$/.test(d.macid || '') ? d.macid : ''), cell_(d.test), cell_(d.mackind), cell_(d.when),
                     Number(d.files) || 0, link, cell_(d.summary_file), cell_(summary), cell_(d.note)]);
       try { autoLog_(d, summary, link); } catch (ae) { console.error(ae); }
-      try { ssdLog_(d, summary, link); } catch (se) { console.error(se); }
     } finally { lock.releaseLock(); }
     return reply_(d.kind === 'ping' ? 'ok ping received' : 'ok sent to the Mac Tests sheet + Drive');
   } catch (err) {
@@ -322,90 +312,4 @@ function testAutoLog() {
 // Claude check (Nov 22): fake Mac ID, so nothing in the results tabs changes; adds one Auto Log line
 function testAutoLogLive() {
   autoLog_({ mac: 'TEST (Claude check)', macid: '00000000', test: 'att-bandwidth.zsh' }, 'LOG | New Tests | CPU memory bandwidth, STREAM triad | 1.0', '');
-}
-
-// ---------------- v3: SSD sheet (external drive tests) ----------------
-var SSD_SHEET_NAME = 'Adam Talks Tech Mac SSD Speed Tests', SSD_TAB = 'Test Results';
-
-function ssdSheet_() {
-  var props = PropertiesService.getScriptProperties(), id = props.getProperty('ATT_SSD_SHEET_ID');
-  if (!id) {
-    var it = DriveApp.getFilesByName(SSD_SHEET_NAME);
-    while (it.hasNext()) { var f = it.next(); if (f.getMimeType() === MimeType.GOOGLE_SHEETS) { id = f.getId(); break; } }
-    if (!id) return null;
-    props.setProperty('ATT_SSD_SHEET_ID', id);
-  }
-  var ss = SpreadsheetApp.openById(id);
-  return ss.getSheetByName(SSD_TAB) || ss.getSheets()[0];
-}
-
-function parseSsdLines_(text) {
-  var items = [];
-  String(text).split(/\r?\n/).forEach(function (l) {
-    var m = l.match(/^\s*SSDLOG \| (.+?) \| (.+?) \| (.*?)\s*$/);
-    if (m) items.push({ drive: m[1].trim(), header: m[2].trim(), value: m[3].trim() });
-  });
-  return items;
-}
-
-// Drive Name is column B. Rows run from 3 down to the first fully empty row (the NVMe list below it is left alone).
-function ssdRow_(sh, drive) {
-  var norm = function (s) { return String(s).toLowerCase().replace(/\s+/g, ' ').trim(); };
-  var last = sh.getLastRow(), v = sh.getRange(1, 1, Math.max(last, 3), 2).getValues(), end = 2, want = norm(drive), pre = [];
-  for (var r = 2; r < v.length; r++) {
-    if (!String(v[r][0]).trim() && !String(v[r][1]).trim()) break;
-    end = r + 1;
-    var n = norm(v[r][1]);
-    if (n === want) return r + 1;
-    if (n && (n.indexOf(want + ' ') === 0 || want.indexOf(n + ' ') === 0)) pre.push(r + 1);
-  }
-  if (pre.length === 1) return pre[0];
-  if (pre.length > 1) return -1;                       // more than one row could be this drive: don't guess
-  sh.insertRowAfter(end);
-  sh.getRange(end + 1, 2).setValue(cell_(drive));
-  return end + 1;
-}
-
-function ssdLog_(d, summary, link) {
-  if (!summary || /queue|backfill|^ping$/i.test(String(d.test || ''))) return;
-  var items = parseSsdLines_(summary);
-  if (!items.length) return;
-  var ss = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('ATT_SHEET_ID'));
-  var log = autoSheet_(ss), when = Utilities.formatDate(new Date(), 'America/Chicago', 'MMM d h:mm a');
-  var sh = ssdSheet_(), hold = summary.match(HOLD_RE), out = [], rows = {};
-  var macid = /^[0-9a-f]{8}$/.test(d.macid || '') ? d.macid : '';
-  items.forEach(function (it) {
-    var status, row = 0, col = 0;
-    if (!sh) status = 'SSD sheet not found in Drive';
-    else if (hold) status = 'HELD (card says: ' + hold[0].slice(0, 80) + ')';
-    else if (/^[\s\/\-?]*$|^n\/a$/i.test(it.value)) status = 'no value, skipped';
-    else {
-      row = rows[it.drive] || (rows[it.drive] = ssdRow_(sh, it.drive));
-      col = findCol_(sh, it.header);
-      if (!col) {                                       // new column: first empty header cell in row 2
-        var head = sh.getRange(2, 1, 1, sh.getMaxColumns()).getValues()[0], c = head.length;
-        while (c > 0 && !String(head[c - 1]).trim()) c--;
-        col = c + 1;
-        if (col > sh.getMaxColumns()) sh.insertColumnAfter(sh.getMaxColumns());
-        sh.getRange(2, col).setValue(cell_(it.header));
-      }
-      if (row < 0) status = 'more than one row matches "' + it.drive + '"';
-      else {
-        var cell = sh.getRange(row, col), old = String(cell.getDisplayValue());
-        if (old === it.value) status = 'same as sheet';
-        else {
-          if (/^\d+:\d{2}(:\d{2})?$/.test(it.value)) cell.setNumberFormat('@');   // "2:15" stays a copy time, not a clock time
-          cell.setValue(val_(it.value));
-          cell.setNote('Auto-logged ' + when + ' from ' + (d.test || '') + ' on ' + (d.mac || '') + (old ? '\nwas: ' + old : '') + (link ? '\n' + link : ''));
-          status = old ? 'REPLACED (was ' + old + ')' : 'written';
-        }
-      }
-    }
-    out.push([new Date(), cell_(d.mac), macid, cell_(d.test), 'SSD sheet', row > 0 ? row : '', col ? letter_(col) : '', cell_(it.header), cell_(it.drive + ': ' + it.value), status, link || '']);
-  });
-  if (out.length) log.getRange(log.getLastRow() + 1, 1, out.length, out[0].length).setValues(out);
-}
-
-function testSsdLog() {
-  Logger.log(JSON.stringify(parseSsdLines_('SSDLOG | Samsung P9 | 100GB Transfer | 31.2s\nSSDLOG | Samsung P9 | Fast lane runs out (GB) | 74')));
 }
