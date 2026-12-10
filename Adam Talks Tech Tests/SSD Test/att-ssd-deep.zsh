@@ -25,8 +25,9 @@
 #                       500 and 1,000 MB/s, 10 min each, with a 2-second buffer. Counts lost data.  ~35 min.
 #   9  Review run       everything after Blackmagic + AJA, in the official order: 1, then 6, 7, 8.  ~3-5 hrs.
 #  10  Hand checks      iPhone / iPad questions (you try it, it logs your answers).  2 min.
-#  Every run: link speed + TRIM (from System Information), SSDLOG lines that log into the SSD sheet (once the
-#  receiver is updated), and chart files (chart-*.csv, Charts/*-compare.csv + .svg: every drive on one chart).
+#  Every run: link speed + TRIM (from System Information), SSDLOG lines for the SSD sheet, and chart files
+#  (chart-*.csv, Charts/*-compare.csv + .svg: every drive on one chart). The card uploads to the Mac Tests sheet's
+#  Raw Results like every test; the SSD sheet's Auto Log tab pulls the SSDLOG lines from there by itself.
 #  Optional real-world copy (modes 1, 2, 4): drag a folder (a shoot day) into the window at the start.
 #
 #  Safety: only writes inside ATT-SSD-Deep on the drive you pick and deletes it at the end, even on

@@ -8,4 +8,4 @@ Official order, every drive: Blackmagic, AJA (64GB UHD 10-bit YUV) on the empty 
 Copy folders: ~/Claude/SSD Test 100 and ~/Claude/SSD Test 500 on the test Mac. Small files: ~/Claude/SSD Test Small (made once).
 Drive empty + APFS to start, its own cable, same Mac and port for every drive. Everything it writes is deleted at the end.
 Results: Results/<Mac>/SSD External/ (card, per-second CSVs, chart-*.csv, temps) + ssd-deep-results.csv (one row per run)
-         + Charts/ (every drive's newest run on one chart, .csv + .svg). SSDLOG lines on the card go to the SSD sheet.
+         + Charts/ (every drive's newest run on one chart, .csv + .svg). SSDLOG lines on the card reach the SSD sheet by themselves (its Auto Log tab).
