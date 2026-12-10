@@ -150,7 +150,7 @@ run_small() {
 run_rates() {
   print recording > $PHASEF
   say "\n[$(stepn 8)] CAMERA RECORDING: steady 220 / 500 / 1,000 MB/s, 10 minutes each"
-  local r secs csv tag a b c d e need free v line
+  local r secs csv tag a b c d e need free v line why
   for r in 220 500 1000; do
     secs=600; [[ -n $DEV ]] && secs=3
     free=$(gib "$VOL" 4); need=$(( r * secs / 1024 + 20 ))
@@ -159,15 +159,18 @@ run_rates() {
     rest 120 "2 min"
     say "   ${r} MB/s for $(mmss $secs)$([[ $r == 220 ]] && print " (ProRes 422 HQ 4K60 class)")"
     csv="$RUN/rec${r}-per-second.csv"; print "second,MB_per_s,backlog_MB,lost_MB" > $csv; RD=""
-    $BIN rate "$T/rec.bin" $r $secs 2>>"$RUN/errors.log" | while read -r tag a b c d e; do
+    # Dec 10 (v1.3): this run's errors go in their own file first, so a failed run says why on the card
+    $BIN rate "$T/rec.bin" $r $secs 2>"$RUN/rec${r}-errors.txt" | while read -r tag a b c d e; do
       if [[ $tag == RATEDONE ]]; then RD="$a $b $c $d $e"; continue; fi
       [[ $tag == R ]] || continue
       print "$a,$b,$c,$d" >> $csv
       printf "\r   %s / %s | writing %5d MB/s | buffer %3d%% full | lost %d MB %s     " "$(mmss $a)" "$(mmss $secs)" $b $(( c * 100 / (r * 2) )) $d "$(lasttemp)"
     done
     print ""; rm -f "$T/rec.bin"
+    why=$(tail -1 "$RUN/rec${r}-errors.txt" 2>/dev/null | tr -d '\r' | cut -c1-120)
+    cat "$RUN/rec${r}-errors.txt" >> "$RUN/errors.log" 2>/dev/null; rm -f "$RUN/rec${r}-errors.txt"
     read a b c d e <<< "$RD"   # secs avg max_backlog lost late
-    if [[ -z $RD ]]; then v="error"; line="didn't finish (see errors.log)"
+    if [[ -z $RD ]]; then v="error"; line="didn't finish (${why:-no error message, see errors.log})"
     elif (( ${d%.*} == 0 )); then v="held"; line="held it the whole time (avg ${b} MB/s, buffer peaked at $(( ${c%.*} * 100 / (r * 2) ))%)"
     else v="dropped $(awk -v l=$d -v r=$r -v s=$a 'BEGIN{printf "%.0f%%", l*100/(r*s)}')"; line="$v of the data (lost $(awk -v l=$d 'BEGIN{printf "%.1f", l/1024}') GB, behind for $e s, avg ${b} MB/s)"; fi
     say "   $line"
