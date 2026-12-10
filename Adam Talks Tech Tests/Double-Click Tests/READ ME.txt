@@ -48,7 +48,8 @@ Update Scripts.command (in the main folder) keeps these current.
    Pick the drive and its name by number. Speed every second, temps if the drive reports them.
    Dec 10: also 6 real copies (100GB + 500GB folders, to the drive and back), 7 small files, 8 camera
    recording (steady 220/500/1,000 MB/s), 9 review run (1 then 6, 7, 8 in one walk-away), 10 iPhone/iPad
-   hand checks. Charts and SSD sheet lines come out of every run.
+   hand checks, 11 = 6+7+8 (deep test already done). Every question comes at the start, then it's walk-away.
+   Charts and SSD sheet lines come out of every run.
    Results in Results/<Mac>/SSD External. Drive empty + APFS first.
 21 Puget Bench (pick an app, hands off)  (Dec 4)
    Run Order step 12. Pick 1-6 (Resolve, Premiere Pro, Photoshop, Lightroom Classic, After Effects, all five).
