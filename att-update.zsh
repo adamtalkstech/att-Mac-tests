@@ -9,6 +9,14 @@
 #  Results, models, games, apps, license keys and test footage are never touched.
 # =============================================================================
 REPO=${ATT_REPO:-adamtalkstech/att-Mac-tests}
+# Dec 10 (Adam: "Update scripts goes so slow now"): every step prints what it's doing and how long it took
+# (also saved to ~/.att/update-times.log), and the copy only touches the script files, never the whole folder.
+zmodload zsh/datetime; T0=$EPOCHREALTIME; TL=$T0; TIMES=()
+step() { local now=$EPOCHREALTIME; TIMES+=("$1 $(printf %.1f $(( now - TL )))s"); TL=$now; }
+copy_in() {   # copy_in <to>: only new or changed script files (size + date check), never Results/models/footage
+  if [[ -x /usr/bin/rsync ]] && /usr/bin/rsync -a -c "$SRC/" "$1/" 2>/dev/null; then return 0; fi
+  ditto "$SRC" "$1"
+}
 DEST=${ATT_DEST:-"$HOME/Downloads/Adam Talks Tech Tests"}
 TMP=$(mktemp -d)
 print "Getting the latest ATT test scripts from github.com/$REPO ..."
@@ -20,6 +28,7 @@ else SHA=""; URL="https://github.com/$REPO/archive/refs/heads/main.zip"; fi
 curl -fsSL "$URL" -o "$TMP/latest.zip" \
   || { print "Download failed. Check the internet connection."; exit 1; }
 ditto -x -k "$TMP/latest.zip" "$TMP/x" || { print "Couldn't unpack the download."; exit 1; }
+step download
 SRC=$(print -l "$TMP"/x/*/"Adam Talks Tech Tests"(N/) | head -1)
 [[ -d $SRC ]] || { print "The download didn't have the test folder in it."; exit 1; }
 if [[ ! -d $DEST ]]; then
@@ -27,16 +36,23 @@ if [[ ! -d $DEST ]]; then
   print "then run this again (the big files only come from the drive)."; exit 1
 fi
 n=$(find "$SRC" -type f | wc -l | tr -d ' ')
-ditto "$SRC" "$DEST" || { print "Copy failed."; exit 1; }
-find "$DEST" \( -name '*.sh' -o -name '*.zsh' -o -name '*.command' \) -exec chmod +x {} + 2>/dev/null
-xattr -dr com.apple.quarantine "$DEST" 2>/dev/null
+# Dec 10: set permissions on the downloaded copy (a few MB), not on the whole test folder. The old way walked
+# every file in Downloads/Adam Talks Tech Tests (models, Steam, Lightroom previews, Final Cut libraries,
+# Results), which got slower every time those grew.
+find "$SRC" \( -name '*.sh' -o -name '*.zsh' -o -name '*.command' \) -exec chmod +x {} + 2>/dev/null
+xattr -dr com.apple.quarantine "$SRC" 2>/dev/null
+print "Copying the new scripts in..."
+copy_in "$DEST" || { print "Copy failed."; exit 1; }
 cp "$TMP"/x/*/VERSION.txt "$DEST/_Read Me First/SCRIPTS VERSION.txt" 2>/dev/null
+step "copy to this Mac"
 # Nov 21: keep plugged-in test drives current too (scripts and text only, a few MB), so a Mac that
 # copies the folder off a drive starts with today's scripts. Skip with ATT_NODRIVES=1.
 if [[ -z $ATT_NODRIVES ]]; then
   for v in /Volumes/*/"Adam Talks Tech Tests"(N/); do
     [[ $v == $DEST ]] && continue
-    ditto "$SRC" "$v" 2>/dev/null && cp "$TMP"/x/*/VERSION.txt "$v/_Read Me First/SCRIPTS VERSION.txt" 2>/dev/null && print "Also updated the scripts on ${v:h:t}"
+    print "Updating the scripts on ${v:h:t}..."
+    copy_in "$v" 2>/dev/null && cp "$TMP"/x/*/VERSION.txt "$v/_Read Me First/SCRIPTS VERSION.txt" 2>/dev/null && print "Also updated the scripts on ${v:h:t}"
+    step "drive ${v:h:t}"
   done
 fi
 rm -rf "$TMP"
@@ -55,6 +71,7 @@ if [[ -f "$DEST/Tools/att-lr-fill.zsh" ]]; then
   for r in "$DEST/Lightroom Test/RAWs"(N/) /Volumes/*/"Adam Talks Tech Tests"/"Lightroom Test"/RAWs(N/); do
     zsh "$DEST/Tools/att-lr-fill.zsh" "$r" 2>/dev/null | grep -q "back to empty" && print "Lightroom test set back to 497 photos in ${r:h:h:h:t}/.../RAWs."
   done
+  step "Lightroom set check"
 fi
 # Nov 30 (Adam: "make sure the upload happens every script update"): gather Puget CSVs from app runs and
 # upload any results not sent yet (Raw Results / Puget Detail + Drive), in the background so this stays quick.
@@ -65,7 +82,13 @@ if [[ -s $HOME/.att/upload.conf && -f "$DEST/Tools/att-upload.zsh" ]]; then
   print "Uploading any results not sent yet (Puget CSVs included) in the background (log: ~/.att/update-upload.log)."
 fi
 # Show this Mac's next tests (00 RUN THIS NEXT) in TextEdit
-[[ -f "$DEST/Tools/att-next.zsh" ]] && { print ""; zsh "$DEST/Tools/att-next.zsh" >/dev/null 2>&1 && print "Opened this Mac's RUN THIS NEXT list in TextEdit."; }
+if [[ -f "$DEST/Tools/att-next.zsh" ]]; then
+  print "\nMaking this Mac's RUN THIS NEXT list (reads the Mac Tests sheet, up to a minute)..."
+  zsh "$DEST/Tools/att-next.zsh" >/dev/null 2>&1 && print "Opened this Mac's RUN THIS NEXT list in TextEdit."
+  step "Run This Next"
+fi
+mkdir -p "$HOME/.att"; print -r -- "$(date '+%Y-%m-%d %H:%M') total $(printf %.1f $(( EPOCHREALTIME - T0 )))s | ${(j: | :)TIMES}" >> "$HOME/.att/update-times.log"
+print "Update took $(printf %.0f $(( EPOCHREALTIME - T0 )))s (${(j:, :)TIMES})."
 # Nov 30 (Adam: "double-click commands for all, I can't copy and paste quickly"): a number menu after every
 # update, so any test starts from the Update Scripts double-click. Only when someone is at the keyboard.
 if [[ -t 0 && -z $ATT_NOMENU ]]; then
