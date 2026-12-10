@@ -19,7 +19,7 @@ source "$ROOT/Tools/att-card.zsh"
 MAC=$(scutil --get ComputerName 2>/dev/null); OUT="$ROOT/Results/$MAC/SSD"; mkdir -p "$OUT"
 BIN=$HOME/.att/att_ssd; W=$HOME/.att/ssdtest
 whence clang >/dev/null || { print "Needs Xcode Command Line Tools: run  xcode-select --install  then rerun."; exit 1; }
-[[ $BIN -nt $HERE/att_ssd.c ]] || clang -O2 -o $BIN $HERE/att_ssd.c -lpthread || exit 1
+[[ $BIN -nt $HERE/att_ssd.c && "$($BIN version 2>/dev/null)" == "ATTSSD 2" ]] || { rm -f $BIN; clang -O2 -o $BIN $HERE/att_ssd.c -lpthread; } || exit 1
 cleanup() { rm -rf "$W"; }
 trap 'cleanup; att_resume_bg; exit 130' INT TERM
 cleanup; mkdir -p "$W"
