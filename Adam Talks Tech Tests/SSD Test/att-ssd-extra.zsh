@@ -71,21 +71,12 @@ copy_prep() {
   [[ -n $C100_GB ]] && C100_N=$(nfiles "$CP100"); [[ -n $C500_GB ]] && C500_N=$(nfiles "$CP500")
   local big=${C500_GB:-$C100_GB} macfree=$(gib "$HOME" 4); MACFREE0=$macfree
   (( ${big%.*} + 20 > $(gib "$VOL" 4) )) && say "   !! The drive has $(gib "$VOL" 4) GB free, not enough for the ${big} GB set. That copy will be skipped."
+  # Dec 10, Adam: "the copy back isn't gonna be something we can do regularly" (on the 500). So only the
+  # 100GB set is copied back, and only when this Mac has room. Nothing to answer, nothing to wait for.
   C100_CB=0; C500_CB=0
-  # Dec 10: the copy back needs room on this Mac (the P7's 500GB copy back was skipped for space). Ask now,
-  # before you walk away, instead of skipping it silently hours later.
-  local need=$(( ${big%.*} + 30 )) a
-  while [[ -z $DEV ]] && (( macfree < need )); do
-    say "   !! The copy back needs ${need} GB free on this Mac, it has ${macfree} GB."
-    read -r "a?   Free some space (Trash too), then press Return to check again. Or type s to skip the copy back: "
-    [[ $a == [sS]* ]] && break
-    macfree=$(gib "$HOME" 4); MACFREE0=$macfree
-  done
   [[ -n $C100_GB ]] && (( ${C100_GB%.*} + 30 <= macfree )) && C100_CB=1
-  [[ -n $C500_GB ]] && (( ${C500_GB%.*} + 30 <= macfree )) && C500_CB=1
-  (( C500_CB || C100_CB )) && say "   Copy back: room for it (${macfree} GB free). Nothing else to answer, you can walk away after the password."
-  [[ -n $C100_GB ]] && say "   100GB set: ${C100_GB} GB, ${C100_N} files$( (( C100_STD )) || print " (not ~100 GB, so the card has it but the sheet doesn't)")$( (( C100_CB )) || print ", no copy back (this Mac is short on space)")"
-  [[ -n $C500_GB ]] && say "   500GB set: ${C500_GB} GB, ${C500_N} files$( (( C500_STD )) || print " (not ~500 GB, so the card has it but the sheet doesn't)")$( (( C500_CB )) || print ", no copy back (this Mac has ${macfree} GB free, needs $(( ${C500_GB%.*} + 30 )))")"
+  [[ -n $C100_GB ]] && say "   100GB set: ${C100_GB} GB, ${C100_N} files$( (( C100_STD )) || print " (not ~100 GB, so the card has it but the sheet doesn't)")$( (( C100_CB )) && print ", copied back too" || print ", no copy back (this Mac has ${macfree} GB free, needs $(( ${C100_GB%.*} + 30 )))")"
+  [[ -n $C500_GB ]] && say "   500GB set: ${C500_GB} GB, ${C500_N} files$( (( C500_STD )) || print " (not ~500 GB, so the card has it but the sheet doesn't)"), to the drive only"
   [[ -z $C100_GB ]] && say "   100GB set: not found, skipped."
   return 0
 }
@@ -139,12 +130,12 @@ run_small() {
   SMDIR=${ATT_SSD_SMALL:-$HOME/Claude/SSD Test Small}; SM_N=${ATT_SSD_SMALL_N:-9000}
   say "\n[$(stepn 7)] SMALL FILES: ${SM_N} photo-library files (8 MB RAWs, 2 MB JPEGs, 64 KB sidecars)"
   if [[ $(nfiles "$SMDIR") != $SM_N ]]; then
-    (( $(gib "$HOME" 4) < 15 )) && { say "   This Mac needs 15 GB free to make the set. Skipped."; SM_N=""; return; }
+    (( $(gib "$HOME" 4) < 15 )) && { say "   This Mac needs 15 GB free to make the set. Skipped."; SM_SKIP="this Mac had under 15 GB free to make the file set"; SM_N=""; return; }
     say "   Making the set once in ${SMDIR/#$HOME/~} (about 10 GB, same files every time)..."
-    rm -rf "$SMDIR"; mkdir -p "$SMDIR"; $BIN tree "$SMDIR" $SM_N >/dev/null || { say "   Couldn't make it, skipped."; SM_N=""; return; }
+    rm -rf "$SMDIR"; mkdir -p "$SMDIR"; $BIN tree "$SMDIR" $SM_N >/dev/null 2>>"$RUN/errors.log" || { say "   !! Couldn't make the file set (see errors.log), skipped."; SM_SKIP="couldn't make the file set (see errors.log)"; SM_N=""; return; }
   fi
   SM_GB=$(gbof "$SMDIR")
-  (( ${SM_GB%.*} + 20 > $(gib "$VOL" 4) )) && { say "   Not enough room on the drive, skipped."; SM_N=""; return; }
+  (( ${SM_GB%.*} + 20 > $(gib "$VOL" 4) )) && { say "   Not enough room on the drive, skipped."; SM_SKIP="not enough room on the drive"; SM_N=""; return; }
   rest 120 "2 min"
   say "   this Mac -> drive"; copy_timed "$SMDIR" "$T/small" "small-to" "$VOL" "$SM_GB"; SM_TO=$CT_SECS
   [[ $(nfiles "$T/small") != $SM_N ]] && COPY_BAD="${COPY_BAD:+$COPY_BAD, }small-files copy was short"
@@ -223,8 +214,8 @@ extra_card_lines() {
   [[ -n $C500_TO ]] && print "500GB copy (${C500_GB} GB, ${C500_N} files): to drive $(fmt_t $C500_TO) ($(mbs $C500_GB $C500_TO) MB/s)${C500_BACK:+ | back to Mac $(fmt_t $C500_BACK) ($(mbs $C500_GB $C500_BACK) MB/s)}"
   # Dec 10: say why a copy back is missing (the P7's first card just left it out)
   [[ -n $C100_TO ]] && (( ! C100_CB )) && print "100GB copy back skipped: this Mac had ${MACFREE0} GB free, needs $(( ${C100_GB%.*} + 30 ))."
-  [[ -n $C500_TO ]] && (( ! C500_CB )) && print "500GB copy back skipped: this Mac had ${MACFREE0} GB free, needs $(( ${C500_GB%.*} + 30 )). Free space and rerun 6 for it."
   [[ -n $SM_TO ]] && print "Small files (${SM_N} files, ${SM_GB} GB): to drive $(fmt_t $SM_TO) | back to Mac $(fmt_t $SM_BACK)"
+  [[ -n $SM_SKIP ]] && print "Small files: skipped, $SM_SKIP."
   local r v
   for r in 220 500 1000; do v=RATELINE$r; [[ -n ${(P)v} ]] && { v2=RATESECS$r; print "Camera recording ${r} MB/s ($(mmss ${(P)v2})): ${(P)v}"; }; done
   (( DO_COPY )) && [[ $TRIM == no || $TRIM == not* ]] && print "Note: macOS doesn't TRIM this drive, so copies after a deep fill can be slower than on a freshly erased drive. Same order for every drive keeps it fair."
@@ -240,9 +231,9 @@ sheet_lines() {
   [[ -n $COPY_BAD ]] && why+=("$COPY_BAD")
   (( ${#why} )) && print "NOT CLEAN: ${(j:; :)why}. Fix it and rerun; the sheet keeps the old values."
   local -a L
-  sl() { [[ -n $2 && $2 != *\?* ]] && L+=("SSDLOG | $BASENAME | $1 | $2"); }   # "?" = the test didn't give a number
+  sl() { [[ -n $2 && $2 != *\?* && $2 != *error* ]] && L+=("SSDLOG | $BASENAME | $1 | $2"); }   # "?" = the test didn't give a number
   (( C100_STD )) && { sl "100GB Transfer" "$(fmt_t $C100_TO)"; sl "100GB copy back" "$(fmt_t $C100_BACK)"; }
-  (( C500_STD )) && { sl "500GB Transfer" "$(fmt_t $C500_TO)"; sl "500GB copy back" "$(fmt_t $C500_BACK)"; }
+  (( C500_STD )) && sl "500GB Transfer" "$(fmt_t $C500_TO)"
   if [[ -n $D_LINE && $D_AVG == <-> ]]; then
     sl "Fast lane runs out (GB)" "$([[ $D_CLIFF == - ]] && print "no slowdown in ${DGB} GB" || print $D_CLIFF)"
     [[ $D_AFTER != - ]] && sl "After fast lane (MB/s)" "$D_AFTER"

@@ -44,7 +44,7 @@ HERE=${0:A:h}; ROOT=${HERE:h}
 DEV=${ATT_SSD_DEV:-}                     # dev-only: run off a Mac with tiny sizes (ATT_SSD_DEV=1 ATT_SSD_DEV_VOL=/tmp/x)
 if [[ -z $DEV ]]; then source "$ROOT/Tools/att-card.zsh"
 else att_card_start() { print "#### CARD: $* ####"; }; att_card_end() { print "####"; }; att_resume_bg() { :; }; att_cooldown() { :; }; fi
-SUITE="ssd-deep 1.1"
+SUITE="ssd-deep 1.2"
 zmodload zsh/datetime
 [[ -n $DEV ]] && sleep() { :; }   # dev-only: no waiting
 MAC=$(scutil --get ComputerName 2>/dev/null || hostname)
@@ -57,12 +57,17 @@ gib()  { df -k "$1" | awk 'NR==2{printf "%d", $'$2'/1048576}'; }   # $2: 2 total
 mmss() { printf "%d:%02d" $(( $1 / 60 )) $(( $1 % 60 )); }
 
 # ---- Build the tester (same one as the internal SSD test) -------------------------------------
-if [[ -z $ATT_SSD_BIN ]] && [[ ! -x $BIN || $HERE/att_ssd.c -nt $BIN ]]; then
+# Dec 10: the P7's small-files and camera runs used an old tester that had no "tree" or "rate" (file dates
+# from Update Scripts didn't trigger a rebuild). Now it rebuilds whenever the tester isn't this version.
+TESTER_VER="ATTSSD 2"
+if [[ -z $ATT_SSD_BIN ]] && [[ ! -x $BIN || "$($BIN version 2>/dev/null)" != "$TESTER_VER" || $HERE/att_ssd.c -nt $BIN ]]; then
   whence clang >/dev/null || whence cc >/dev/null || {
     say "This needs Apple's Command Line Tools (one time). A box will pop up: click Install, wait for it to finish,"
     say "then double-click this test again."; xcode-select --install 2>/dev/null; exit 1; }
-  CC=$(whence clang || whence cc); $CC -O2 -o $BIN $HERE/att_ssd.c -lpthread || die "Couldn't build the SSD tester."
+  say "Building the SSD tester (a few seconds)..."
+  CC=$(whence clang || whence cc); rm -f $BIN; $CC -O2 -o $BIN $HERE/att_ssd.c -lpthread || die "Couldn't build the SSD tester."
 fi
+[[ "$($BIN version 2>/dev/null)" == "$TESTER_VER" ]] || die "The SSD tester is out of date and didn't rebuild. Run Update Scripts, then double-click this test again."
 
 # ---- Pick the mode ---------------------------------------------------------------------------
 print ""
@@ -77,7 +82,7 @@ if [[ -z $MODE ]]; then
   print "  3  Fuller drive     (fill to 75%, rest, retest)                        ~1 hr on 2TB"
   print "  4  Quick check      (baseline + one 100GB write)                       ~10 min"
   print "  5  LED log          (watch the status light, 2-3 min)"
-  print "  6  Real copies      (100GB + 500GB folders to the drive and back)      ~20-40 min"
+  print "  6  Real copies      (100GB + 500GB folders to the drive, 100GB back)   ~20-40 min"
   print "  7  Small files      (9,000 photo-size files to the drive and back)     ~5 min"
   print "  8  Camera recording (steady 220 / 500 / 1,000 MB/s, 10 min each)       ~35 min"
   print "  9  Review run       (1, then 6, 7, 8: everything after Blackmagic + AJA) ~3-5 hrs"

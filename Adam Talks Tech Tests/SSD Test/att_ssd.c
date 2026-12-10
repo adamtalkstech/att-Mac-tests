@@ -51,6 +51,7 @@ static double randpass(const char *f, int secs, int qd, int wr){
   return tot*4096.0/MB/s; }
 
 int main(int c, char **v){
+  if(c>=2 && !strcmp(v[1],"version")){ printf("ATTSSD 2\n"); return 0; }   // the scripts rebuild the tester when this is old
   if(c<3){ fprintf(stderr,"see the top of att_ssd.c\n"); return 1; }
   if(!strcmp(v[1],"seq")){ long long mb=atoll(v[3]); int th=atoi(v[4]), runs=atoi(v[5]); double bw=0, br=0;
     for(int r=0;r<runs;r++){ double w=seqpass(v[2],mb,th,1); double rd=seqpass(v[2],mb,th,0); if(w>bw)bw=w; if(rd>br)br=rd; sleep(5); }
@@ -82,5 +83,5 @@ int main(int c, char **v){
     while(done<total){ if(write(fd,b,8*MB)!=8*MB){ perror("sus"); return 1; } done+=8; double t=now();
       if(t-last>=1.0){ sec++; printf("S %d %.0f %.2f\n", sec, (done-lastdone)/(t-last), done/1024.0); fflush(stdout); last=t; lastdone=done; } }
     fsync(fd); close(fd); printf("SUSDONE %.1f\n", now()-t0); return 0; }
-  return 1;
+  fprintf(stderr,"att_ssd: unknown command %s (old tester? double-click the test again to rebuild it)\n", v[1]); return 1;
 }
