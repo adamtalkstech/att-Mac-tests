@@ -96,6 +96,9 @@ pauses background scanning, waits till the Mac is cool). Press Return in it when
         Double-Click Tests > 20 SSD Deep Test (external drive), pick the test and the drive by number.
         Full deep test ~1.5-3 hrs on a 2TB: fill to 90% (speed every second), back-to-back, cache recovery.
         Drive empty + APFS, its own cable, same Mac + port for every drive. No fio (same tester as step 20).
+        Dec 10: 6 real copies (100GB + 500GB to the drive and back), 7 small files, 8 camera recording,
+        9 review run (1, then 6, 7, 8 in one walk-away), 10 iPhone/iPad hand checks. Order for every drive:
+        Blackmagic + AJA on the empty drive first, then 9.
 [ ] 19. Final Cut AI - Magnetic Mask Analyze (Neural Engine), BY HAND (Dec 4 2026), ONE run (Adam: "I just do 1 run on that").
         The "magnetic" project (18-sec clip) in Test Library rev:
         1. Quit Final Cut. Right-click Test Library rev > Show Package Contents, drag VideoSegmentationFiles

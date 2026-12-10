@@ -82,7 +82,7 @@ if [[ -t 0 && -z $ATT_NOMENU ]]; then
     print "  8  Free up space (shows first, asks)"
     print "  9  Stacker part 1: closer (restart the Mac first)"
     print " 10  Stacker part 2: stacker (restart the Mac first)"
-    print " 11  External SSD deep test (P7 / P9 and other drives)"
+    print " 11  External SSD tests (P7 / P9: deep test, copies, small files, recording)"
     read -r "?Number: " c
     case $c in
       1)  zsh "$T/att-next.zsh" go ;;
