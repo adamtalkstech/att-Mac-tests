@@ -44,7 +44,7 @@ HERE=${0:A:h}; ROOT=${HERE:h}
 DEV=${ATT_SSD_DEV:-}                     # dev-only: run off a Mac with tiny sizes (ATT_SSD_DEV=1 ATT_SSD_DEV_VOL=/tmp/x)
 if [[ -z $DEV ]]; then source "$ROOT/Tools/att-card.zsh"
 else att_card_start() { print "#### CARD: $* ####"; }; att_card_end() { print "####"; }; att_resume_bg() { :; }; att_cooldown() { :; }; fi
-SUITE="ssd-deep 1.2"
+SUITE="ssd-deep 1.3"
 zmodload zsh/datetime
 [[ -n $DEV ]] && sleep() { :; }   # dev-only: no waiting
 MAC=$(scutil --get ComputerName 2>/dev/null || hostname)
