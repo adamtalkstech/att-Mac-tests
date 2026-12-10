@@ -16,7 +16,7 @@ fmt_t() {  # seconds -> the sheet's style: "16.5s" under a minute, "2:15", "1:02
   awk -v t="$1" 'BEGIN { if (t == "") exit; if (t < 60) { printf "%.1fs", t; exit }
     s = int(t + 0.5); if (s >= 3600) printf "%d:%02d:%02d", s/3600, (s%3600)/60, s%60; else printf "%d:%02d", s/60, s%60 }'; }
 mbs() { awk -v g="$1" -v t="$2" 'BEGIN { if (t > 0) printf "%.0f", g*1024/t }'; }
-stepn() { (( REVIEW )) && print -r -- "$1/8" || print -r -- "1/1"; }
+stepn() { if (( REVIEW )); then print -r -- "$1/8"; elif [[ $MODE == 11 ]]; then print -r -- "$(( $1 - 5 ))/3"; else print -r -- "1/1"; fi; }
 gbof() { [[ -d $1 ]] && du -sk "$1" 2>/dev/null | awk '{printf "%.1f", $1/1048576}' || print 0; }
 nfiles() { find "$1" -type f 2>/dev/null | wc -l | tr -d ' '; }
 used_k() { df -k "$1" | awk 'NR==2{print $3}'; }
@@ -32,7 +32,16 @@ link_info() {
   { system_profiler SPThunderboltDataType SPUSBHostDataType SPNVMeDataType 2>/dev/null
     system_profiler SPUSBDataType 2>/dev/null; } > "$f"
   w=(${=MEDIA}); k=${(L)${w[1,2]}}   # first two words of the drive's own name, e.g. "samsung pssd"
-  [[ -n $k ]] && LINK=$(awk -v k="$k" 'index(tolower($0), k) {hit=NR} hit && NR<=hit+25 && /Link Speed|Speed:/ {sub(/^ +/,""); print; exit}' "$f")
+  local dn=${(L)${MEDIA#* }}           # its device name without the maker, e.g. "pssd p7" (how Thunderbolt/USB lists it)
+  # Dec 10 fix: read the link from the drive's own Thunderbolt/USB4 entry (mode + upstream port speed, e.g.
+  # "USB4 v2, 40 Gb/s"), then from USB ("Link Speed: 10 Gb/s"). The NVMe entry's "Link Speed: 2.5 GT/s" is the
+  # PCIe tunnel's placeholder, not the real link, so it's never used (the P7's first card showed it).
+  LINK=$(awk -v k="$dn" '/^Thunderbolt\/USB4:/ {tb=1} /^[A-Za-z].*:$/ && !/^Thunderbolt/ {tb=0}
+    tb && index(tolower($0), k ":") {hit=1; next}
+    hit && /Mode: [A-Za-z]/ && md=="" {md=$0; sub(/^ *Mode: */,"",md)}
+    hit && /Speed:/ {sp=$0; sub(/^ *Speed: */,"",sp); print (md!="" ? md ", " : "") sp; exit}' "$f")
+  [[ -z $LINK ]] && LINK=$(awk -v k="$dn" '/^USB:/ {u=1} /^[A-Za-z].*:$/ && !/^USB:/ {u=0}
+    u && index(tolower($0), k) {hit=1} hit && /Link Speed:/ {sub(/^ *Link Speed: */,""); print "USB " $0; exit}' "$f")
   [[ -z $LINK ]] && LINK="unknown"
   [[ $LINK == unknown && $BUS == PCI-Express ]] && LINK="USB4/Thunderbolt (PCIe), see system-info.txt"
   TRIM=$(awk -v k="$k" '/^NVMExpress|^ *NVMExpress:/ {nv=1} index(tolower($0), k) && nv {hit=1} hit && /TRIM Support/ {print $NF; exit}' "$f")
@@ -60,11 +69,21 @@ copy_prep() {
   [[ -n $C500_GB ]] && (( ${C500_GB%.*} >= 450 && ${C500_GB%.*} <= 600 )) && C500_STD=1
   [[ -n $DEV ]] && { C100_STD=1; C500_STD=1; }
   [[ -n $C100_GB ]] && C100_N=$(nfiles "$CP100"); [[ -n $C500_GB ]] && C500_N=$(nfiles "$CP500")
-  local big=${C500_GB:-$C100_GB} macfree=$(gib "$HOME" 4)
+  local big=${C500_GB:-$C100_GB} macfree=$(gib "$HOME" 4); MACFREE0=$macfree
   (( ${big%.*} + 20 > $(gib "$VOL" 4) )) && say "   !! The drive has $(gib "$VOL" 4) GB free, not enough for the ${big} GB set. That copy will be skipped."
   C100_CB=0; C500_CB=0
+  # Dec 10: the copy back needs room on this Mac (the P7's 500GB copy back was skipped for space). Ask now,
+  # before you walk away, instead of skipping it silently hours later.
+  local need=$(( ${big%.*} + 30 )) a
+  while [[ -z $DEV ]] && (( macfree < need )); do
+    say "   !! The copy back needs ${need} GB free on this Mac, it has ${macfree} GB."
+    read -r "a?   Free some space (Trash too), then press Return to check again. Or type s to skip the copy back: "
+    [[ $a == [sS]* ]] && break
+    macfree=$(gib "$HOME" 4); MACFREE0=$macfree
+  done
   [[ -n $C100_GB ]] && (( ${C100_GB%.*} + 30 <= macfree )) && C100_CB=1
   [[ -n $C500_GB ]] && (( ${C500_GB%.*} + 30 <= macfree )) && C500_CB=1
+  (( C500_CB || C100_CB )) && say "   Copy back: room for it (${macfree} GB free). Nothing else to answer, you can walk away after the password."
   [[ -n $C100_GB ]] && say "   100GB set: ${C100_GB} GB, ${C100_N} files$( (( C100_STD )) || print " (not ~100 GB, so the card has it but the sheet doesn't)")$( (( C100_CB )) || print ", no copy back (this Mac is short on space)")"
   [[ -n $C500_GB ]] && say "   500GB set: ${C500_GB} GB, ${C500_N} files$( (( C500_STD )) || print " (not ~500 GB, so the card has it but the sheet doesn't)")$( (( C500_CB )) || print ", no copy back (this Mac has ${macfree} GB free, needs $(( ${C500_GB%.*} + 30 )))")"
   [[ -z $C100_GB ]] && say "   100GB set: not found, skipped."
@@ -202,6 +221,9 @@ extra_card_lines() {
   print "Link: ${LINK:-?} | TRIM: ${TRIM:-?} | Mac: $MAC"
   [[ -n $C100_TO ]] && print "100GB copy (${C100_GB} GB, ${C100_N} files): to drive $(fmt_t $C100_TO) ($(mbs $C100_GB $C100_TO) MB/s)${C100_BACK:+ | back to Mac $(fmt_t $C100_BACK) ($(mbs $C100_GB $C100_BACK) MB/s)}"
   [[ -n $C500_TO ]] && print "500GB copy (${C500_GB} GB, ${C500_N} files): to drive $(fmt_t $C500_TO) ($(mbs $C500_GB $C500_TO) MB/s)${C500_BACK:+ | back to Mac $(fmt_t $C500_BACK) ($(mbs $C500_GB $C500_BACK) MB/s)}"
+  # Dec 10: say why a copy back is missing (the P7's first card just left it out)
+  [[ -n $C100_TO ]] && (( ! C100_CB )) && print "100GB copy back skipped: this Mac had ${MACFREE0} GB free, needs $(( ${C100_GB%.*} + 30 ))."
+  [[ -n $C500_TO ]] && (( ! C500_CB )) && print "500GB copy back skipped: this Mac had ${MACFREE0} GB free, needs $(( ${C500_GB%.*} + 30 )). Free space and rerun 6 for it."
   [[ -n $SM_TO ]] && print "Small files (${SM_N} files, ${SM_GB} GB): to drive $(fmt_t $SM_TO) | back to Mac $(fmt_t $SM_BACK)"
   local r v
   for r in 220 500 1000; do v=RATELINE$r; [[ -n ${(P)v} ]] && { v2=RATESECS$r; print "Camera recording ${r} MB/s ($(mmss ${(P)v2})): ${(P)v}"; }; done

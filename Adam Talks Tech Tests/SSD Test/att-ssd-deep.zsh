@@ -25,6 +25,7 @@
 #                       500 and 1,000 MB/s, 10 min each, with a 2-second buffer. Counts lost data.  ~35 min.
 #   9  Review run       everything after Blackmagic + AJA, in the official order: 1, then 6, 7, 8.  ~3-5 hrs.
 #  10  Hand checks      iPhone / iPad questions (you try it, it logs your answers).  2 min.
+#  11  6, 7, 8 in a row (for a drive whose deep test is already done, like the P7 on Dec 10).  ~1 hr.
 #  Every run: link speed + TRIM (from System Information), SSDLOG lines for the SSD sheet, and chart files
 #  (chart-*.csv, Charts/*-compare.csv + .svg: every drive on one chart). The card uploads to the Mac Tests sheet's
 #  Raw Results like every test; the SSD sheet's Auto Log tab pulls the SSDLOG lines from there by itself.
@@ -36,6 +37,9 @@
 #  Results/<Mac>/SSD External/ssd-deep-results.csv. No sheet auto-log (the Mac Tests sheet is per Mac).
 #  Speeds are MB/s the same way the internal SSD test counts them (1 MB = 1,048,576 bytes), so the two compare.
 # =============================================================================
+# Dec 10: the whole script sits in one { } block (closed at the bottom), so zsh reads all of it before it runs.
+# Update Scripts swapping this file mid-run (P7 deep test, 12:30 PM) can then no longer break a running test.
+{
 HERE=${0:A:h}; ROOT=${HERE:h}
 DEV=${ATT_SSD_DEV:-}                     # dev-only: run off a Mac with tiny sizes (ATT_SSD_DEV=1 ATT_SSD_DEV_VOL=/tmp/x)
 if [[ -z $DEV ]]; then source "$ROOT/Tools/att-card.zsh"
@@ -78,16 +82,19 @@ if [[ -z $MODE ]]; then
   print "  8  Camera recording (steady 220 / 500 / 1,000 MB/s, 10 min each)       ~35 min"
   print "  9  Review run       (1, then 6, 7, 8: everything after Blackmagic + AJA) ~3-5 hrs"
   print " 10  Hand checks      (iPhone / iPad answers, 2 min)"
+  print " 11  Everything but the deep test (6, 7, 8 in a row)                 ~1 hr"
   read -r "MODE?Number: "
 fi
-case $MODE in 1|2|3|4|5|6|7|8|9|10) ;; *) die "Pick 1-10. Nothing was run." ;; esac
+case $MODE in 1|2|3|4|5|6|7|8|9|10|11) ;; *) die "Pick 1-11. Nothing was run." ;; esac
 case $MODE in 1) MODENAME="Full deep test" ;; 2) MODENAME="Deep fill only" ;; 3) MODENAME="Fuller drive" ;; 4) MODENAME="Quick check" ;; 5) MODENAME="LED log" ;;
-  6) MODENAME="Real copies (100GB + 500GB)" ;; 7) MODENAME="Small files" ;; 8) MODENAME="Camera recording" ;; 9) MODENAME="Review run (deep test + copies + small files + recording)" ;; 10) MODENAME="Hand checks" ;; esac
+  6) MODENAME="Real copies (100GB + 500GB)" ;; 7) MODENAME="Small files" ;; 8) MODENAME="Camera recording" ;; 9) MODENAME="Review run (deep test + copies + small files + recording)" ;; 10) MODENAME="Hand checks" ;;
+  11) MODENAME="Copies + small files + recording" ;; esac
 # Dec 10: the Review run is mode 1 plus the new tests after it
 REVIEW=0; [[ $MODE == 9 ]] && { REVIEW=1; MODE=1; }
 DO_COPY=0 DO_SMALL=0 DO_RATE=0
 (( REVIEW )) && { DO_COPY=1; DO_SMALL=1; DO_RATE=1; }
 [[ $MODE == 6 ]] && DO_COPY=1; [[ $MODE == 7 ]] && DO_SMALL=1; [[ $MODE == 8 ]] && DO_RATE=1
+[[ $MODE == 11 ]] && { DO_COPY=1; DO_SMALL=1; DO_RATE=1; }
 # Dev-only scaling so the logic can be checked off a Mac in seconds (never set on a test Mac)
 SEQMB=5120; RSECS=30; capgb() { [[ -n $DEV && -z $ATT_SSD_BIN ]] && print 1 || print $1; }; restsecs() { [[ -n $DEV ]] && print 5 || print $1; }
 [[ -n $DEV ]] && { SEQMB=64; RSECS=1; }
@@ -384,3 +391,5 @@ print -r -- "$STAMP,$SUITE,$MODENAME,\"$NAME\",\"$MEDIA\",$FS,$TOT,\"$PORT\",\"$
 zsh "$HERE/att-ssd-chart.zsh" "$OUTROOT" "$RUN" 2>/dev/null && print "Charts: ${RUN:t}/chart-*.csv and Charts/ (every drive, .csv + .svg)"
 print "Saved: $CARD"
 print "All runs: $CSVALL"
+exit 0
+}
