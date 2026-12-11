@@ -26,6 +26,8 @@
 #   9  Review run       everything after Blackmagic + AJA, in the official order: 1, then 6, 7, 8.  ~3-5 hrs.
 #  10  Hand checks      iPhone / iPad questions (you try it, it logs your answers).  2 min.
 #  11  6, 7, 8 in a row (for a drive whose deep test is already done, like the P7 on Dec 10).  ~1 hr.
+#  12  Everything but the copies (Dec 10 evening, for a Mac without the 100GB / 500GB folders, like the
+#      PROLED): 1, then 7, 8, then 3 (fuller drive at 75%) last.  ~3-5 hrs on a 2TB, walk-away.
 #  Every run: link speed + TRIM (from System Information), SSDLOG lines for the SSD sheet, and chart files
 #  (chart-*.csv, Charts/*-compare.csv + .svg: every drive on one chart). The card uploads to the Mac Tests sheet's
 #  Raw Results like every test; the SSD sheet's Auto Log tab pulls the SSDLOG lines from there by itself.
@@ -44,7 +46,7 @@ HERE=${0:A:h}; ROOT=${HERE:h}
 DEV=${ATT_SSD_DEV:-}                     # dev-only: run off a Mac with tiny sizes (ATT_SSD_DEV=1 ATT_SSD_DEV_VOL=/tmp/x)
 if [[ -z $DEV ]]; then source "$ROOT/Tools/att-card.zsh"
 else att_card_start() { print "#### CARD: $* ####"; }; att_card_end() { print "####"; }; att_resume_bg() { :; }; att_cooldown() { :; }; fi
-SUITE="ssd-deep 1.3"
+SUITE="ssd-deep 1.4"
 zmodload zsh/datetime
 [[ -n $DEV ]] && sleep() { :; }   # dev-only: no waiting
 MAC=$(scutil --get ComputerName 2>/dev/null || hostname)
@@ -88,16 +90,21 @@ if [[ -z $MODE ]]; then
   print "  9  Review run       (1, then 6, 7, 8: everything after Blackmagic + AJA) ~3-5 hrs"
   print " 10  Hand checks      (iPhone / iPad answers, 2 min)"
   print " 11  Everything but the deep test (6, 7, 8 in a row)                 ~1 hr"
+  print " 12  Everything but the copies (1, 7, 8, then 3 at 75% full)  ~3-5 hrs on 2TB"
   read -r "MODE?Number: "
 fi
-case $MODE in 1|2|3|4|5|6|7|8|9|10|11) ;; *) die "Pick 1-11. Nothing was run." ;; esac
+case $MODE in 1|2|3|4|5|6|7|8|9|10|11|12) ;; *) die "Pick 1-12. Nothing was run." ;; esac
 case $MODE in 1) MODENAME="Full deep test" ;; 2) MODENAME="Deep fill only" ;; 3) MODENAME="Fuller drive" ;; 4) MODENAME="Quick check" ;; 5) MODENAME="LED log" ;;
   6) MODENAME="Real copies (100GB + 500GB)" ;; 7) MODENAME="Small files" ;; 8) MODENAME="Camera recording" ;; 9) MODENAME="Review run (deep test + copies + small files + recording)" ;; 10) MODENAME="Hand checks" ;;
-  11) MODENAME="Copies + small files + recording" ;; esac
+  11) MODENAME="Copies + small files + recording" ;;
+  12) MODENAME="Everything but the copies (deep test + small files + recording + fuller drive)" ;; esac
 # Dec 10: the Review run is mode 1 plus the new tests after it
 REVIEW=0; [[ $MODE == 9 ]] && { REVIEW=1; MODE=1; }
+# Dec 10 evening: 12 = the Review run without the copies (no copy folders needed), plus the fuller drive (3) at the end
+NOCOPY=0; FULLER=0; [[ $MODE == 12 ]] && { REVIEW=1; NOCOPY=1; FULLER=1; MODE=1; }
 DO_COPY=0 DO_SMALL=0 DO_RATE=0
 (( REVIEW )) && { DO_COPY=1; DO_SMALL=1; DO_RATE=1; }
+(( NOCOPY )) && DO_COPY=0
 [[ $MODE == 6 ]] && DO_COPY=1; [[ $MODE == 7 ]] && DO_SMALL=1; [[ $MODE == 8 ]] && DO_RATE=1
 [[ $MODE == 11 ]] && { DO_COPY=1; DO_SMALL=1; DO_RATE=1; }
 # Dev-only scaling so the logic can be checked off a Mac in seconds (never set on a test Mac)
@@ -307,7 +314,7 @@ case $MODE in
   1) STEPS=5 ;; 2) STEPS=2 ;;
   3) STEPS=3 ;; 4) STEPS=2 ;;
 esac
-(( REVIEW )) && STEPS=8
+(( REVIEW )) && STEPS=8   # mode 12: 5 deep-test steps, small files, recording, fuller drive = 8 too
 
 if [[ $MODE == (1|2|4) ]]; then
   baseline "1/$STEPS"
@@ -347,20 +354,27 @@ fi
 (( DO_SMALL )) && run_small
 (( DO_RATE )) && run_rates
 
-if [[ $MODE == 3 ]]; then
+if [[ $MODE == 3 ]] || (( FULLER )); then
+  if (( FULLER )); then FS1="8/8 (a)" FS2="8/8 (b)" FS3="8/8 (c)"; sleep 120; else FS1="1/3" FS2="2/3" FS3="3/3"; fi
   FGB=$(( TOT * 75 / 100 - $(gib "$VOL" 3) ))
-  (( FGB < 20 )) && [[ -z $DEV ]] && { cleanup; die "The drive is already about 75% full. Empty it and rerun."; }
-  say "\n[1/3] Filling to 75% (${FGB} GB filler, logged too)..."
+  if (( FGB < 20 )) && [[ -z $DEV ]]; then
+    if (( FULLER )); then say "\n[8/8] FULLER DRIVE: the drive is already about 75% full, so it's skipped."; F_SKIP=1
+    else cleanup; die "The drive is already about 75% full. Empty it and rerun."; fi
+  fi
+fi
+if [[ $MODE == 3 ]] || (( FULLER && ! F_SKIP )); then
+  say "\n[$FS1] FULLER DRIVE: filling to 75% (${FGB} GB filler, logged too)..."
   print filler > $PHASEF
   $BIN sus "$T/filler.bin" $(capgb $FGB) | awk '/^S /{print $2","$3","$4; fflush()}' > "$RUN/filler-per-second.csv" &
   fp=$!; while kill -0 $fp 2>/dev/null; do printf "\r   filler: %s GB written     " "$(tail -1 "$RUN/filler-per-second.csv" | cut -d, -f3 | cut -d. -f1)"; sleep 2; done; print ""
   PFULL=$(( $(gib "$VOL" 3) * 100 / TOT ))
   say "   drive is ${PFULL}% full"
-  say "\n[2/3] Rest 10 minutes, then sequential speed at ${PFULL}% full..."
+  say "\n[$FS2] Rest 10 minutes, then sequential speed at ${PFULL}% full..."
   rest 600 "10 min"
-  print baseline > $PHASEF; read _ SW SR <<< "$($BIN seq "$T/seq.bin" $SEQMB 8 3)"; rm -f "$T/seq.bin"; say "   write ${SW} MB/s | read ${SR} MB/s"
+  print baseline > $PHASEF; read _ FSW FSR <<< "$($BIN seq "$T/seq.bin" $SEQMB 8 3)"; rm -f "$T/seq.bin"; say "   write ${FSW} MB/s | read ${FSR} MB/s"
+  [[ $MODE == 3 ]] && { SW=$FSW; SR=$FSR; }   # mode 3 alone: same card as before
   sleep 60; QGB=$(( $(gib "$VOL" 4) - 20 )); (( QGB > 100 )) && QGB=100
-  say "\n[3/3] ${QGB} GB write at ${PFULL}% full, speed every second..."
+  say "\n[$FS3] ${QGB} GB write at ${PFULL}% full, speed every second..."
   run_sus write100-full $QGB; Q_LINE=$(sus_line); say "   $Q_LINE"
 fi
 
@@ -374,7 +388,9 @@ CARD="$RUN/card.txt"
   print "Port: ${PORT:-?} | cable: $CABLE | test time $(mmss $(( (EPOCHSECONDS - START) )) )"
   [[ $FS != APFS && -z $DEV ]] && print "Note: drive is $FS, not APFS (official runs: APFS)."
   (( USED0 * 100 / (TOT > 0 ? TOT : 1) > 10 )) && [[ $MODE != 3 ]] && print "Note: the drive was $(( USED0 * 100 / TOT ))% full at the start (official runs start empty)."
-  [[ -n $SW ]] && print "Sequential (5GB, best of 3): write ${SW} MB/s | read ${SR} MB/s${PFULL:+  (at ${PFULL}% full)}"
+  [[ -n $SW ]] && print "Sequential (5GB, best of 3): write ${SW} MB/s | read ${SR} MB/s$([[ $MODE == 3 && -n $PFULL ]] && print "  (at ${PFULL}% full)")"
+  (( FULLER )) && [[ -n $FSW ]] && print "FULLER DRIVE (${PFULL}% full) sequential (5GB, best of 3): write ${FSW} MB/s | read ${FSR} MB/s"
+  (( F_SKIP )) && print "Fuller drive: skipped, the drive was already about 75% full."
   [[ -n $R1 ]] && print "Random 4K: QD1 read ${R1} / write ${W1} | QD32 read ${R32} / write ${W32} MB/s"
   [[ -n $CGB ]] && print "Real copy ${SRC:t} (${CGB} GB): ${CSECS} s"
   [[ -n $D_LINE ]] && print "DEEP FILL ${DGB} GB: $D_LINE"
@@ -389,10 +405,10 @@ CARD="$RUN/card.txt"
   att_card_end; } | tee "$CARD"
 CSVALL="$OUTROOT/ssd-deep-results.csv"
 # Dec 10: new columns go on the end; an older file gets the new header line (its old rows just stop sooner)
-HDR="date,suite,mode,drive,media,fs,volume_GB,port,cable,mac,seq_write,seq_read,rnd_qd1_r,rnd_qd1_w,rnd_qd32_r,rnd_qd32_w,copy_GB,copy_s,deep_GB,deep_avg,deep_cache_runs_out_GB,deep_after_cache,deep_worst10s,deep_secs,b2b_GB,b2b_avg,b2b_cache_GB,rec10_GB,rec10_avg,rec10_cache_GB,rec30_avg,rec30_cache_GB,full_pct,write100_line,temp_start,temp_max,temp_end,run_folder,link,trim,c100_GB,c100_to_s,c100_back_s,c500_GB,c500_to_s,c500_back_s,small_files,small_GB,small_to_s,small_back_s,rec220,rec500,rec1000"
+HDR="date,suite,mode,drive,media,fs,volume_GB,port,cable,mac,seq_write,seq_read,rnd_qd1_r,rnd_qd1_w,rnd_qd32_r,rnd_qd32_w,copy_GB,copy_s,deep_GB,deep_avg,deep_cache_runs_out_GB,deep_after_cache,deep_worst10s,deep_secs,b2b_GB,b2b_avg,b2b_cache_GB,rec10_GB,rec10_avg,rec10_cache_GB,rec30_avg,rec30_cache_GB,full_pct,write100_line,temp_start,temp_max,temp_end,run_folder,link,trim,c100_GB,c100_to_s,c100_back_s,c500_GB,c500_to_s,c500_back_s,small_files,small_GB,small_to_s,small_back_s,rec220,rec500,rec1000,full_seq_write,full_seq_read"
 if [[ ! -f $CSVALL ]]; then print -r -- $HDR > $CSVALL
 elif [[ $(head -1 $CSVALL) != $HDR ]]; then { print -r -- $HDR; tail -n +2 $CSVALL; } > $CSVALL.tmp && mv $CSVALL.tmp $CSVALL; fi
-print -r -- "$STAMP,$SUITE,$MODENAME,\"$NAME\",\"$MEDIA\",$FS,$TOT,\"$PORT\",\"$CABLE\",\"$MAC\",$SW,$SR,$R1,$W1,$R32,$W32,$CGB,$CSECS,$DGB,$D_AVG,$D_CLIFF,$D_AFTER,$D_WORST,$D_SECS,$BGB,$B_AVG,$B_CLIFF,$RGB,$R10_AVG,$R10_CLIFF,$R30_AVG,$R30_CLIFF,$PFULL,\"$Q_LINE\",$TEMP0,$MAXT,$TEMPEND,\"${RUN:t}\",\"$LINK\",\"$TRIM\",$C100_GB,$C100_TO,$C100_BACK,$C500_GB,$C500_TO,$C500_BACK,$SM_N,$SM_GB,$SM_TO,$SM_BACK,\"$RATE220\",\"$RATE500\",\"$RATE1000\"" >> $CSVALL
+print -r -- "$STAMP,$SUITE,$MODENAME,\"$NAME\",\"$MEDIA\",$FS,$TOT,\"$PORT\",\"$CABLE\",\"$MAC\",$SW,$SR,$R1,$W1,$R32,$W32,$CGB,$CSECS,$DGB,$D_AVG,$D_CLIFF,$D_AFTER,$D_WORST,$D_SECS,$BGB,$B_AVG,$B_CLIFF,$RGB,$R10_AVG,$R10_CLIFF,$R30_AVG,$R30_CLIFF,$PFULL,\"$Q_LINE\",$TEMP0,$MAXT,$TEMPEND,\"${RUN:t}\",\"$LINK\",\"$TRIM\",$C100_GB,$C100_TO,$C100_BACK,$C500_GB,$C500_TO,$C500_BACK,$SM_N,$SM_GB,$SM_TO,$SM_BACK,\"$RATE220\",\"$RATE500\",\"$RATE1000\",$FSW,$FSR" >> $CSVALL
 zsh "$HERE/att-ssd-chart.zsh" "$OUTROOT" "$RUN" 2>/dev/null && print "Charts: ${RUN:t}/chart-*.csv and Charts/ (every drive, .csv + .svg)"
 print "Saved: $CARD"
 print "All runs: $CSVALL"
