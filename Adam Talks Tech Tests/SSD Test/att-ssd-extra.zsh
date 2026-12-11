@@ -16,7 +16,7 @@ fmt_t() {  # seconds -> the sheet's style: "16.5s" under a minute, "2:15", "1:02
   awk -v t="$1" 'BEGIN { if (t == "") exit; if (t < 60) { printf "%.1fs", t; exit }
     s = int(t + 0.5); if (s >= 3600) printf "%d:%02d:%02d", s/3600, (s%3600)/60, s%60; else printf "%d:%02d", s/60, s%60 }'; }
 mbs() { awk -v g="$1" -v t="$2" 'BEGIN { if (t > 0) printf "%.0f", g*1024/t }'; }
-stepn() { if (( REVIEW )); then print -r -- "$1/8"; elif [[ $MODE == 11 ]]; then print -r -- "$(( $1 - 5 ))/3"; else print -r -- "1/1"; fi; }
+stepn() { if (( NOCOPY )); then print -r -- "$(( $1 - 1 ))/8"; elif (( REVIEW )); then print -r -- "$1/8"; elif [[ $MODE == 11 ]]; then print -r -- "$(( $1 - 5 ))/3"; else print -r -- "1/1"; fi; }
 gbof() { [[ -d $1 ]] && du -sk "$1" 2>/dev/null | awk '{printf "%.1f", $1/1048576}' || print 0; }
 nfiles() { find "$1" -type f 2>/dev/null | wc -l | tr -d ' '; }
 used_k() { df -k "$1" | awk 'NR==2{print $3}'; }

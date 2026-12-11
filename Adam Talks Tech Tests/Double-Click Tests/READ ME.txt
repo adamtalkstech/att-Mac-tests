@@ -49,6 +49,8 @@ Update Scripts.command (in the main folder) keeps these current.
    Dec 10: also 6 real copies (100GB + 500GB folders to the drive, 100GB back), 7 small files, 8 camera
    recording (steady 220/500/1,000 MB/s), 9 review run (1 then 6, 7, 8 in one walk-away), 10 iPhone/iPad
    hand checks, 11 = 6+7+8 (deep test already done). Every question comes at the start, then it's walk-away.
+   Dec 10 night: 12 = everything but the copies (1, 7, 8, then 3 fuller drive at 75%), for a Mac without the
+   100GB / 500GB folders. About 3-5 hours on a 2TB.
    Charts and SSD sheet lines come out of every run.
    Results in Results/<Mac>/SSD External. Drive empty + APFS first.
 21 Puget Bench (pick an app, hands off)  (Dec 4)
