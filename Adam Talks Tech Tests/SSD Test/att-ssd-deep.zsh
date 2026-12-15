@@ -46,7 +46,7 @@ HERE=${0:A:h}; ROOT=${HERE:h}
 DEV=${ATT_SSD_DEV:-}                     # dev-only: run off a Mac with tiny sizes (ATT_SSD_DEV=1 ATT_SSD_DEV_VOL=/tmp/x)
 if [[ -z $DEV ]]; then source "$ROOT/Tools/att-card.zsh"
 else att_card_start() { print "#### CARD: $* ####"; }; att_card_end() { print "####"; }; att_resume_bg() { :; }; att_cooldown() { :; }; fi
-SUITE="ssd-deep 1.4"
+SUITE="ssd-deep 1.5"
 zmodload zsh/datetime
 [[ -n $DEV ]] && sleep() { :; }   # dev-only: no waiting
 MAC=$(scutil --get ComputerName 2>/dev/null || hostname)
@@ -182,13 +182,30 @@ if [[ -z $DEV ]]; then
   caffeinate -dimsu -w $$ &!
   pmset -g batt | grep -q "Battery Power" && say "!! This Mac is on battery. Plug it in for official runs."
 fi
+# Dec 15 (v1.5): Spotlight back on for the drive. mdutil talks to Spotlight (mds), which the test pauses, and waits
+# forever while it's paused: the P9's review run froze here after its last step (no card, no upload). So call
+# att_resume_bg first, and never wait more than 30 s.
+spot_on() {
+  (( SPOT )) || return 0
+  local p w=0
+  sudo -n mdutil -i on "$VOL" >/dev/null 2>&1 & p=$!
+  while kill -0 $p 2>/dev/null || ps -p $p >/dev/null 2>&1; do   # ps too: sudo runs as root, so kill -0 can't see it
+    if (( w >= 30 )); then
+      kill $p 2>/dev/null || sudo -n kill $p 2>/dev/null
+      say "   Spotlight didn't answer in 30 s, so it may still be off on this drive. Harmless: the results are fine."
+      break
+    fi
+    command sleep 1; (( w++ ))
+  done
+  SPOT=0
+}
 cleanup() {
   [[ -n $TEMPPID ]] && kill $TEMPPID 2>/dev/null
+  att_resume_bg   # before spot_on (see above)
   rm -rf "$T" 2>/dev/null
   [[ -n $CBDIR ]] && rm -rf "$CBDIR" 2>/dev/null   # Dec 10: copy-back folder on this Mac
-  (( SPOT )) && sudo -n mdutil -i on "$VOL" >/dev/null 2>&1
+  spot_on
   [[ -n $KEEP ]] && kill $KEEP 2>/dev/null
-  att_resume_bg
 }
 trap 'print "\n\nStopped. Cleaning up the test files on the drive..."; cleanup; exit 130' INT TERM HUP
 rm -rf "$T"; mkdir -p "$T" || die "Can't write to $VOL"
@@ -206,7 +223,7 @@ if [[ $MODE == 5 ]]; then
   sudo -n purge 2>/dev/null; say "   Reading it back now..."; $BIN copy "$T/led.bin" /dev/null >/dev/null 2>&1 & p=$!; sleep 3; ask "While READING (copying off the drive)"; wait $p
   rm -rf "$T"; sleep 2
   if [[ -z $DEV ]]; then
-    say "   Ejecting the drive now (like Finder > Eject)..."; (( SPOT )) && sudo -n mdutil -i on "$VOL" >/dev/null 2>&1; SPOT=0
+    say "   Ejecting the drive now (like Finder > Eject)..."; att_resume_bg; spot_on
     diskutil eject "$VOL" >/dev/null 2>&1; sleep 3; ask "After EJECT (still plugged in)"
     print "\n>> Now unplug the drive, wait 5 seconds, and plug it back in. Watch the light as it goes in."
     read -r "?   Press Return once it's plugged back in."; ask "Right as you PLUG IT IN (first few seconds)"

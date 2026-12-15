@@ -41,7 +41,7 @@ link_info() {
     hit && /Mode: [A-Za-z]/ && md=="" {md=$0; sub(/^ *Mode: */,"",md)}
     hit && /Speed:/ {sp=$0; sub(/^ *Speed: */,"",sp); print (md!="" ? md ", " : "") sp; exit}' "$f")
   [[ -z $LINK ]] && LINK=$(awk -v k="$dn" '/^USB:/ {u=1} /^[A-Za-z].*:$/ && !/^USB:/ {u=0}
-    u && index(tolower($0), k) {hit=1} hit && /Link Speed:/ {sub(/^ *Link Speed: */,""); print "USB " $0; exit}' "$f")
+    u && index(tolower($0), k) {hit=1} hit && /480 Mb/ {hit=0; next} hit && /Link Speed:/ {sub(/^ *Link Speed: */,""); print "USB " $0; exit}' "$f")
   [[ -z $LINK ]] && LINK="unknown"
   [[ $LINK == unknown && $BUS == PCI-Express ]] && LINK="USB4/Thunderbolt (PCIe), see system-info.txt"
   TRIM=$(awk -v k="$k" '/^NVMExpress|^ *NVMExpress:/ {nv=1} index(tolower($0), k) && nv {hit=1} hit && /TRIM Support/ {print $NF; exit}' "$f")

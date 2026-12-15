@@ -261,8 +261,8 @@ cleanup() {
   (( SPOT_RESTORE )) && sudo -n mdutil -i on "$VOL" >/dev/null 2>&1
   [[ -n "$SUDO_KEEPALIVE" ]] && kill $SUDO_KEEPALIVE 2>/dev/null
 }
-trap 'print; warn "Stopped. Cleaning up test files..."; cleanup; exit 130' INT TERM
-trap 'cleanup; att_resume_bg 2>/dev/null' EXIT
+trap 'print; warn "Stopped. Cleaning up test files..."; att_resume_bg 2>/dev/null; cleanup; exit 130' INT TERM
+trap 'att_resume_bg 2>/dev/null; cleanup' EXIT   # Dec 15: wake Spotlight first, mdutil hangs while mds is paused
 
 {
   echo "ATT SSD Test Suite v$SUITE_VERSION"
