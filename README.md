@@ -40,7 +40,7 @@ Start with `Adam Talks Tech Tests/00 START HERE - Run Order.txt`.
   each Mac's row) and Drive. They aren't stored in this repo.
 - **Retests:** the results sheet is the list. A blank cell or one marked NOT CLEAN / RERUN /
   NOT VALID / PROVISIONAL puts that test back on the Mac's `00 RUN THIS NEXT (this Mac).txt`.
-- **Blockers:** tracked in Adam's Notion (Tests Left by Mac, Video Blockers by video).
+- **Blockers:** Video Blockers in Adam's Notion is the one live list. What each Mac still needs comes from the sheet through Run This Next. (Tests Left is archived, history only.)
 - **New test ideas:** `Adam Talks Tech Tests/Experiments/` until they're proven.
 
 Full map: `Adam Talks Tech Tests/_Read Me First/WHERE THINGS LIVE.txt`. Both are copies of Adam's
